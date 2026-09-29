@@ -7,13 +7,13 @@
 
 ## Thông tin chung
 
-| STT | Tên          | Chức vụ       | Liên hệ                         |
-| --- | ------------ | ------------- | ------------------------------- |
-| 1   |              | Project Owner | thuyhien2005lv@gmail.com        |
-| 2   | Võ Minh Hiếu | Developer     | hieub2303811@student.ctu.edu.vn |
-| 3   |              |               |                                 |
-| 4   |              |               |                                 |
-| 5   |              |               |                                 |
+| STT | Tên                | Chức vụ                              | Liên hệ                         |
+| --- |--------------------|--------------------------------------|---------------------------------|
+| 1   | Trần Thị Thúy Hiền | Scrum Master (SM) & Development Team | thuyhien2005lv@gmail.com        |
+| 2   | Võ Minh Hiếu       | Development Team (Git Lead)          | hieub2303811@student.ctu.edu.vn |
+| 3   | Trần Minh Thư      | Development Team                     | tranminhthu05st@gmail.com       |
+| 4   | Trần Tường Vy      | Development Team                     | trantuongvy131@gmail.com        |
+| 5   | Tiêu Bình Vỹ       | Development Team                     | tieubinhvy@gmail.com            |
 
 
 ---
