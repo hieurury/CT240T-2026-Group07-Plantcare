@@ -57,4 +57,8 @@ public class User {
     @Column(name = "user_status")
     private UserStatus userStatus;
 
+    @ManyToMany(mappedBy = "users", fetch = FetchType.LAZY)
+    @Builder.Default
+    private java.util.Set<Plant> plants = new java.util.HashSet<>();
+
 }

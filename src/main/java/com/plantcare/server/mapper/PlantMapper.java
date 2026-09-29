@@ -13,6 +13,12 @@ public class PlantMapper {
             return null;
         }
 
+        java.util.List<Integer> userIds = (entity.getUsers() != null)
+                ? entity.getUsers().stream().map(com.plantcare.server.entity.User::getId).toList()
+                : java.util.Collections.emptyList();
+
+        Integer primaryUserId = userIds.isEmpty() ? null : userIds.get(0);
+
         return PlantResponse.builder()
                 .id(entity.getId())
                 .plantName(entity.getPlant_name())
@@ -22,6 +28,8 @@ public class PlantMapper {
                 .notes(entity.getNotes())
                 .isDeleted(entity.getIs_deleted())
                 .plantTypeId(entity.getPlant_type_id())
+                .userId(primaryUserId)
+                .userIds(userIds)
                 .createdAt(entity.getCreated_at())
                 .build();
     }
@@ -54,9 +62,6 @@ public class PlantMapper {
         entity.setNotes(request.getNotes());
         if (request.getPlantTypeId() != null) {
             entity.setPlant_type_id(request.getPlantTypeId());
-        }
-        if (request.getUserId() != null) {
-            entity.setUser_id(request.getUserId());
         }
     }
 }

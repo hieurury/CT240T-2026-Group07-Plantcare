@@ -26,4 +26,16 @@ public class PlantRequest {
     private Integer plantTypeId;
 
     private Integer userId;
+
+    private java.util.List<Integer> userIds;
+
+    public java.util.List<Integer> getAllUserIds() {
+        if (userIds != null && !userIds.isEmpty()) {
+            return userIds;
+        }
+        if (userId != null) {
+            return java.util.List.of(userId);
+        }
+        return java.util.Collections.emptyList();
+    }
 }

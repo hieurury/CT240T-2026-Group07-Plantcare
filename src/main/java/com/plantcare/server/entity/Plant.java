@@ -49,7 +49,13 @@ public class Plant {
     @Column(name = "plant_type_id")
     private Integer plant_type_id;
 
-    @Column(name = "user_id")
-    private Integer user_id;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "user_plants",
+        joinColumns = @JoinColumn(name = "plant_id"),
+        inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    @Builder.Default
+    private java.util.Set<User> users = new java.util.HashSet<>();
 
 }
