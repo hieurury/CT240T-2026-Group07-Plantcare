@@ -6,11 +6,14 @@ import com.plantcare.server.dto.response.AuthResponse;
 import com.plantcare.server.entity.User;
 import com.plantcare.server.enums.Role;
 import com.plantcare.server.enums.UserStatus;
+import com.plantcare.server.exception.BusinessException;
+import com.plantcare.server.exception.ErrorCode;
 import com.plantcare.server.repository.UserRepository;
 import com.plantcare.server.service.interfaces.AuthService;
 import com.plantcare.server.service.interfaces.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,7 +30,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponse register(RegisterRequest request) {
         if (repository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email đã tồn tại!");
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS, "Email đã tồn tại: " + request.getEmail());
         }
 
         // Tao User moi tu request va luu vao database
@@ -57,18 +60,25 @@ public class AuthServiceImpl implements AuthService {
     // Dang Nhap
     @Override
     public AuthResponse login(LoginRequest request) {
-        // Thực hiện xác thực thông tin đăng nhập qua Spring Security AuthenticationManager
-        authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(
-                request.getEmail(),
-                request.getPassword()
-            )
-        );
+        try {
+            authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                    request.getEmail(),
+                    request.getPassword()
+                )
+            );
+        } catch (BadCredentialsException e) {
+            throw new BusinessException(
+                ErrorCode.INVALID_CREDENTIALS,
+                "Email hoặc mật khẩu không đúng"
+            );
+        }
 
-        //Lấy thông tin User từ database
         User existingUser = repository.findByEmail(request.getEmail())
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với email: " + request.getEmail()));
-
+            .orElseThrow(() -> new BusinessException(
+                ErrorCode.EMAIL_NOT_FOUND,
+                "Không tìm thấy người dùng với email: " + request.getEmail()
+            ));
         // Tao JWT Token cho User
         String jwtToken = jwtService.generateToken(existingUser);
 

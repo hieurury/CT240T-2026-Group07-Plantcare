@@ -31,6 +31,8 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final UserRepository userRepository;
 
+    private final CustomAuthenticationEntryPoint authenticationEntryPoint;
+
     // 1. Mã hóa Password bằng BCrypt
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -106,7 +108,12 @@ public class SecurityConfig {
 
                     .anyRequest().authenticated()
             )
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+
+            // ======== Exception Handling ==========
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint(authenticationEntryPoint)
+            );
 
         return http.build();
     }
