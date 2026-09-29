@@ -7,7 +7,14 @@ public enum ErrorCode {
     EMAIL_ALREADY_EXISTS(409, "Email already exists"),
     EMAIL_NOT_FOUND(404, "Email not found"),
     INVALID_CREDENTIALS(400, "Invalid credentials"),
-    INVALID_EMAIL(400, "Invalid email");
+    INVALID_EMAIL(400, "Invalid email"),
+
+    // ======== PLANT TYPE ========
+    PLANT_TYPE_NOT_FOUND(404, "Plant type not found"),
+    PLANT_TYPE_ALREADY_EXISTS(409, "Plant type already exists"),
+
+    // ======== PLANT ========
+    PLANT_NOT_FOUND(404, "Plant not found");
 
     private final int status;
     private final String message;

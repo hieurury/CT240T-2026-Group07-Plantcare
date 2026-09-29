@@ -101,8 +101,8 @@ public class SecurityConfig {
 
 
                     // ========== PUBLIC  =========
-                    .requestMatchers("/plant/**").permitAll()
-                    .requestMatchers("/plant-type/**").permitAll()
+                    .requestMatchers("/plant/**", "/plants/**").permitAll()
+                    .requestMatchers("/plant-type/**", "/plant-types/**").permitAll()
                     .requestMatchers("/disease/**").permitAll()
 
 
