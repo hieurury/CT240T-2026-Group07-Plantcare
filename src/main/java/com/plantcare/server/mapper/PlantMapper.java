@@ -9,9 +9,6 @@ import org.springframework.stereotype.Component;
 public class PlantMapper {
 
     public PlantResponse toResponse(Plant entity) {
-        if (entity == null) {
-            return null;
-        }
 
         return PlantResponse.builder()
                 .id(entity.getId())

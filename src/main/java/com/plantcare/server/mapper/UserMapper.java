@@ -10,13 +10,12 @@ public class UserMapper {
 
     public UserResponse toResponse(User user) {
         return new UserResponse(
-            user.getFullName(),
-            user.getEmail(),
-            user.getPhone(),
-            user.getAvatar_url(),
-            user.getRole().name(),
-            user.getUserStatus().name()
-        );
+                user.getFullName(),
+                user.getEmail(),
+                user.getPhone(),
+                user.getAvatar_url(),
+                user.getRole().name(),
+                user.getUserStatus().name());
     }
 
     public void update(User entity, UserRequest request) {

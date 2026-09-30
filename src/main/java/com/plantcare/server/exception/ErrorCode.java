@@ -14,7 +14,11 @@ public enum ErrorCode {
     PLANT_TYPE_ALREADY_EXISTS(409, "Plant type already exists"),
 
     // ======== PLANT ========
-    PLANT_NOT_FOUND(404, "Plant not found");
+    PLANT_NOT_FOUND(404, "Plant not found"),
+
+    // ======== USER PLANT ========
+    USER_PLANT_NOT_FOUND(404, "User-plant relationship not found"),
+    USER_PLANT_ALREADY_EXISTS(409, "User is already assigned to this plant");
 
     private final int status;
     private final String message;

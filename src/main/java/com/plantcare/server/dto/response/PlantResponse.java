@@ -29,10 +29,6 @@ public class PlantResponse {
 
     private Integer plantTypeId;
 
-    private Integer userId;
-
-    private java.util.List<Integer> userIds;
-
     private LocalDate createdAt;
 
     private LocalDate updatedAt;
