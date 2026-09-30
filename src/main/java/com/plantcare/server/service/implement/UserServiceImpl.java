@@ -24,8 +24,7 @@ public class UserServiceImpl implements UserService {
 
         return repository.findByEmail(email)
                 .orElseThrow(() -> new BusinessException(
-                    ErrorCode.EMAIL_NOT_FOUND, "Không tìm thấy người dùng với email: " + email
-                ));
+                        ErrorCode.EMAIL_NOT_FOUND, "Không tìm thấy người dùng với email: " + email));
     }
 
     public UserResponse getMe() {
@@ -37,8 +36,7 @@ public class UserServiceImpl implements UserService {
                 user.getPhone(),
                 user.getAvatar_url(),
                 user.getRole().name(),
-                user.getUserStatus().name()
-        );
+                user.getUserStatus().name());
     }
 
     public UserResponse update(UserRequest request) {

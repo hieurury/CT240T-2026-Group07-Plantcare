@@ -15,15 +15,7 @@ public class UserPlantResponse {
 
     private Integer userId;
 
-    private String userFullName;
-
-    private String userEmail;
-
     private Integer plantId;
 
     private String plantName;
-
-    private PlantResponse plant;
-
-    private LocalDate createdAt;
 }

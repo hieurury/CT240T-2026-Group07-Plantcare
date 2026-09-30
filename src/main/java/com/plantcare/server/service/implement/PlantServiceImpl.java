@@ -3,6 +3,7 @@ package com.plantcare.server.service.implement;
 import com.plantcare.server.dto.request.PlantRequest;
 import com.plantcare.server.dto.response.PlantResponse;
 import com.plantcare.server.entity.Plant;
+import com.plantcare.server.entity.PlantType;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
 import com.plantcare.server.mapper.PlantMapper;
@@ -40,12 +41,14 @@ public class PlantServiceImpl implements PlantService {
 
     @Override
     public PlantResponse create(PlantRequest request) {
-        if (request.getPlantTypeId() != null && !plantTypeRepository.existsById(request.getPlantTypeId())) {
-            throw new BusinessException(
-                    ErrorCode.PLANT_TYPE_NOT_FOUND, "Không tìm thấy loại cây với ID: " + request.getPlantTypeId());
+        PlantType plantType = null;
+        if (request.getPlantTypeId() != null) {
+            plantType = plantTypeRepository.findById(request.getPlantTypeId())
+                    .orElseThrow(() -> new BusinessException(
+                            ErrorCode.PLANT_TYPE_NOT_FOUND, "Không tìm thấy loại cây với ID: " + request.getPlantTypeId()));
         }
 
-        Plant plant = plantMapper.toEntity(request);
+        Plant plant = plantMapper.toEntity(request, plantType);
 
         return plantMapper.toResponse(plantRepository.save(plant));
     }
@@ -56,12 +59,14 @@ public class PlantServiceImpl implements PlantService {
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.PLANT_NOT_FOUND, "Không tìm thấy cây với ID: " + id));
 
-        if (request.getPlantTypeId() != null && !plantTypeRepository.existsById(request.getPlantTypeId())) {
-            throw new BusinessException(
-                    ErrorCode.PLANT_TYPE_NOT_FOUND, "Không tìm thấy loại cây với ID: " + request.getPlantTypeId());
+        PlantType plantType = null;
+        if (request.getPlantTypeId() != null) {
+            plantType = plantTypeRepository.findById(request.getPlantTypeId())
+                    .orElseThrow(() -> new BusinessException(
+                            ErrorCode.PLANT_TYPE_NOT_FOUND, "Không tìm thấy loại cây với ID: " + request.getPlantTypeId()));
         }
 
-        plantMapper.update(plant, request);
+        plantMapper.update(plant, request, plantType);
 
         return plantMapper.toResponse(plantRepository.save(plant));
     }

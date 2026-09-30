@@ -17,7 +17,7 @@ import java.io.Serializable;
 @Builder
 public class UserPlantId implements Serializable {
 
-    private Integer user;
+    private Integer userId;
 
-    private Integer plant;
+    private Integer plantId;
 }

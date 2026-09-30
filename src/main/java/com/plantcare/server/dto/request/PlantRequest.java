@@ -16,7 +16,6 @@ import java.time.LocalDate;
 public class PlantRequest {
 
     @NotBlank(message = "Tên cây không được để trống")
-    @Size(max = 100, message = "Tên cây tối đa 100 ký tự")
     private String plantName;
 
     private LocalDate plantingDate;

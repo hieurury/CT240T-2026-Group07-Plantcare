@@ -11,7 +11,7 @@ public interface UserPlantService {
 
     UserPlantResponse getById(Integer userId, Integer plantId);
 
-    List<UserPlantResponse> getByUserId(Integer userId);
+    List<UserPlantResponse> getAllByUserId(Integer userId);
 
     List<UserPlantResponse> getByPlantId(Integer plantId);
 

@@ -17,13 +17,19 @@ import java.time.LocalDate;
 public class UserPlant {
 
     @Id
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id")
+    private Integer userId;
 
     @Id
+    @Column(name = "plant_id")
+    private Integer plantId;
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "plant_id", nullable = false)
+    @JoinColumn(name = "user_id", insertable = false, updatable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "plant_id", insertable = false, updatable = false)
     private Plant plant;
 
     @CreationTimestamp

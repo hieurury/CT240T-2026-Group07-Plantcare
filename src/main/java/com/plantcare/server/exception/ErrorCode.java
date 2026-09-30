@@ -8,6 +8,7 @@ public enum ErrorCode {
     EMAIL_NOT_FOUND(404, "Email not found"),
     INVALID_CREDENTIALS(400, "Invalid credentials"),
     INVALID_EMAIL(400, "Invalid email"),
+    FORBIDDEN(403, "Access denied"),
 
     // ======== PLANT TYPE ========
     PLANT_TYPE_NOT_FOUND(404, "Plant type not found"),

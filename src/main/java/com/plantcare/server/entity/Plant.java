@@ -54,7 +54,8 @@ public class Plant {
     private LocalDate updatedAt;
 
     // khoa ngoai
-    @Column(name = "plant_type_id")
-    private Integer plantTypeId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "plant_type_id")
+    private PlantType plantType;
 
 }

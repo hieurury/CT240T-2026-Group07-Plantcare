@@ -6,6 +6,7 @@ import com.plantcare.server.entity.Plant;
 import com.plantcare.server.entity.User;
 import com.plantcare.server.entity.UserPlant;
 import com.plantcare.server.entity.UserPlantId;
+import com.plantcare.server.enums.Role;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
 import com.plantcare.server.mapper.UserPlantMapper;
@@ -14,6 +15,7 @@ import com.plantcare.server.repository.UserPlantRepository;
 import com.plantcare.server.repository.UserRepository;
 import com.plantcare.server.service.interfaces.UserPlantService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,27 @@ public class UserPlantServiceImpl implements UserPlantService {
     private final PlantRepository plantRepository;
     private final UserPlantMapper userPlantMapper;
 
+    // lấy thông tin người dùng hiện tại đang thực hiện truy cập dữ liệu
+    public User getCurrentUser() {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.EMAIL_NOT_FOUND, "Không tìm thấy người dùng với email: " + email));
+    }
+
+    // kiểm tra quyền hạn của họ đối với dữ liệu đang muốn lấy
+    // ADMIN thì được tất
+    // Chủ cây cũng lấy được
+    // không phải 1 trong 2 thì không được
+    private void validateOwnerOrAdmin(Integer targetUserId) {
+        User currentUser = getCurrentUser();
+        if (currentUser.getRole() != Role.ROLE_ADMIN && !currentUser.getId().equals(targetUserId)) {
+            throw new BusinessException(
+                    ErrorCode.FORBIDDEN, "Bạn không có quyền thao tác trên cây của người dùng khác");
+        }
+    }
+
     @Override
     public List<UserPlantResponse> getAll() {
         return userPlantRepository.findAll()
@@ -38,15 +61,20 @@ public class UserPlantServiceImpl implements UserPlantService {
 
     @Override
     public UserPlantResponse getById(Integer userId, Integer plantId) {
+        validateOwnerOrAdmin(userId); // check quyền trước
+
         UserPlantId userPlantId = new UserPlantId(userId, plantId);
         UserPlant userPlant = userPlantRepository.findById(userPlantId)
                 .orElseThrow(() -> new BusinessException(
-                        ErrorCode.USER_PLANT_NOT_FOUND, "Không tìm thấy liên kết giữa User ID " + userId + " và Plant ID " + plantId));
+                        ErrorCode.USER_PLANT_NOT_FOUND,
+                        "Không tìm thấy liên kết giữa User ID " + userId + " và Plant ID " + plantId));
         return userPlantMapper.toResponse(userPlant);
     }
 
     @Override
-    public List<UserPlantResponse> getByUserId(Integer userId) {
+    public List<UserPlantResponse> getAllByUserId(Integer userId) {
+        validateOwnerOrAdmin(userId); // check quyền
+
         if (!userRepository.existsById(userId)) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với ID: " + userId);
         }
@@ -71,6 +99,8 @@ public class UserPlantServiceImpl implements UserPlantService {
     @Override
     @Transactional
     public UserPlantResponse create(UserPlantRequest request) {
+        validateOwnerOrAdmin(request.getUserId());// check quyền
+
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với ID: " + request.getUserId()));
@@ -86,6 +116,8 @@ public class UserPlantServiceImpl implements UserPlantService {
         }
 
         UserPlant userPlant = UserPlant.builder()
+                .userId(user.getId())
+                .plantId(plant.getId())
                 .user(user)
                 .plant(plant)
                 .build();
@@ -96,10 +128,13 @@ public class UserPlantServiceImpl implements UserPlantService {
     @Override
     @Transactional
     public void delete(Integer userId, Integer plantId) {
+        validateOwnerOrAdmin(userId);// check quyền
+
         UserPlantId userPlantId = new UserPlantId(userId, plantId);
         if (!userPlantRepository.existsById(userPlantId)) {
             throw new BusinessException(
-                    ErrorCode.USER_PLANT_NOT_FOUND, "Không tìm thấy liên kết giữa User ID " + userId + " và Plant ID " + plantId);
+                    ErrorCode.USER_PLANT_NOT_FOUND,
+                    "Không tìm thấy liên kết giữa User ID " + userId + " và Plant ID " + plantId);
         }
         userPlantRepository.deleteById(userPlantId);
     }

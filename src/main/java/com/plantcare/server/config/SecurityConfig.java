@@ -39,18 +39,18 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // 2. Chuyển đổi User Entity -> Spring Security UserDetails (không đụng vào Entity User gốc)
+    // 2. Chuyển đổi User Entity -> Spring Security UserDetails (không đụng vào
+    // Entity User gốc)
     @Bean
     public UserDetailsService userDetailsService() {
         return email -> {
             User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy người dùng với email: " + email));
+                    .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy người dùng với email: " + email));
 
             return new org.springframework.security.core.userdetails.User(
-                user.getEmail(),
-                user.getPassword_hash(),
-                List.of(new SimpleGrantedAuthority(user.getRole().name()))
-            );
+                    user.getEmail(),
+                    user.getPassword_hash(),
+                    List.of(new SimpleGrantedAuthority(user.getRole().name())));
         };
     }
 
@@ -74,47 +74,43 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authenticationProvider(authenticationProvider())
-            .authorizeHttpRequests(auth -> auth
-                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authenticationProvider(authenticationProvider())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                    // ======== AUTH =========
-                    .requestMatchers("/auth/**").permitAll()
-                    .requestMatchers("/test/**").permitAll()
-//                .requestMatchers("/payos/**").permitAll()
+                        // ======== AUTH =========
+                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/test/**").permitAll()
+                        // .requestMatchers("/payos/**").permitAll()
 
+                        // ========= Swagger ==========
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-resources/**",
+                                "/webjars/**")
+                        .permitAll()
 
-                    // ========= Swagger ==========
-                    .requestMatchers(
-                        "/v3/api-docs/**",
-                        "/swagger-ui/**",
-                        "/swagger-ui.html",
-                        "/swagger-resources/**",
-                        "/webjars/**"
-                    ).permitAll()
+                        // ========== ROLE_ADMIN ONLY =========
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
 
+                        // ========== ROLE_USER =========
+                        .requestMatchers("/user-plant/**", "/user-plants/**").hasRole("USER")
 
-                    // ========== ROLE_ADMIN ONLY =========
-                    .requestMatchers("/admin/**").hasRole("ADMIN")
+                        // ========== PUBLIC =========
+                        .requestMatchers("/plant/**", "/plants/**").permitAll()
+                        .requestMatchers("/plant-type/**", "/plant-types/**").permitAll()
+                        .requestMatchers("/disease/**").permitAll()
 
+                        .anyRequest().authenticated())
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
 
-                    // ========== PUBLIC  =========
-                    .requestMatchers("/plant/**", "/plants/**").permitAll()
-                    .requestMatchers("/plant-type/**", "/plant-types/**").permitAll()
-                    .requestMatchers("/user-plant/**", "/user-plants/**").permitAll()
-                    .requestMatchers("/disease/**").permitAll()
-
-
-                    .anyRequest().authenticated()
-            )
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-
-            // ======== Exception Handling ==========
-            .exceptionHandling(exception -> exception
-                .authenticationEntryPoint(authenticationEntryPoint)
-            );
+                // ======== Exception Handling ==========
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(authenticationEntryPoint));
 
         return http.build();
     }
