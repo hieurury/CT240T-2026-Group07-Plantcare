@@ -38,7 +38,7 @@ public class PlantTypeServiceImpl implements PlantTypeService {
 
     @Override
     public PlantTypeResponse create(PlantTypeRequest request) {
-        if (request.getCommonName() != null && repository.existsBycommon_name(request.getCommonName())) {
+        if (request.getCommonName() != null && repository.existsByCommonName(request.getCommonName())) {
             throw new BusinessException(
                     ErrorCode.PLANT_TYPE_ALREADY_EXISTS,
                     "Loại cây với tên '" + request.getCommonName() + "' đã tồn tại");

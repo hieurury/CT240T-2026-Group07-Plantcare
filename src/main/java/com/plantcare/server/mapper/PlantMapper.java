@@ -13,55 +13,39 @@ public class PlantMapper {
             return null;
         }
 
-        java.util.List<Integer> userIds = (entity.getUsers() != null)
-                ? entity.getUsers().stream().map(com.plantcare.server.entity.User::getId).toList()
-                : java.util.Collections.emptyList();
-
-        Integer primaryUserId = userIds.isEmpty() ? null : userIds.get(0);
-
         return PlantResponse.builder()
                 .id(entity.getId())
-                .plantName(entity.getPlant_name())
-                .plantingDate(entity.getPlanting_date())
+                .plantName(entity.getPlantName())
+                .plantingDate(entity.getPlantingDate())
                 .location(entity.getLocation())
-                .imageUrl(entity.getImage_url())
+                .imageUrl(entity.getImageUrl())
                 .notes(entity.getNotes())
-                .isDeleted(entity.getIs_deleted())
-                .plantTypeId(entity.getPlant_type_id())
-                .userId(primaryUserId)
-                .userIds(userIds)
-                .createdAt(entity.getCreated_at())
+                .isDeleted(entity.getIsDeleted())
+                .plantTypeId(entity.getPlantTypeId())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
                 .build();
     }
 
     public Plant toEntity(PlantRequest request) {
-        if (request == null) {
-            return null;
-        }
 
         return Plant.builder()
-                .plant_name(request.getPlantName())
-                .planting_date(request.getPlantingDate())
+                .plantName(request.getPlantName())
+                .plantingDate(request.getPlantingDate())
                 .location(request.getLocation())
-                .image_url(request.getImageUrl())
+                .imageUrl(request.getImageUrl())
                 .notes(request.getNotes())
-                .plant_type_id(request.getPlantTypeId())
-                .is_deleted(false)
+                .plantTypeId(request.getPlantTypeId())
+                .isDeleted(false)
                 .build();
     }
 
     public void update(Plant entity, PlantRequest request) {
-        if (entity == null || request == null) {
-            return;
-        }
-
-        entity.setPlant_name(request.getPlantName());
-        entity.setPlanting_date(request.getPlantingDate());
+        entity.setPlantName(request.getPlantName());
+        entity.setPlantingDate(request.getPlantingDate());
         entity.setLocation(request.getLocation());
-        entity.setImage_url(request.getImageUrl());
+        entity.setImageUrl(request.getImageUrl());
         entity.setNotes(request.getNotes());
-        if (request.getPlantTypeId() != null) {
-            entity.setPlant_type_id(request.getPlantTypeId());
-        }
+        entity.setPlantTypeId(request.getPlantTypeId());
     }
 }

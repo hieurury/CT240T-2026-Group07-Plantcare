@@ -1,9 +1,8 @@
 package com.plantcare.server.entity;
 
-import com.plantcare.server.enums.Role;
-import com.plantcare.server.enums.UserStatus;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -23,39 +22,39 @@ public class Plant {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "plant_name")
-    private String plant_name;
+    @NotBlank(message = "Tên cây không được để trống")
+    @Size(max = 100, message = "Tên cây tối đa 100 ký tự")
+    @Column(name = "plant_name", nullable = false, length = 100)
+    private String plantName;
 
     @Column(name = "planting_date")
-    private LocalDate planting_date;
+    private LocalDate plantingDate;
 
-    @Column(name = "location")
+    @Size(max = 100, message = "Vị trí tối đa 100 ký tự")
+    @Column(name = "location", length = 100)
     private String location;
 
-    @Column(name = "image_url")
-    private String image_url;
+    @Size(max = 500, message = "Đường dẫn ảnh tối đa 500 ký tự")
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
 
-    @Column(name = "notes")
+    @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
-    @Column(name = "is_deleted")
-    private Boolean is_deleted;
+    @Builder.Default
+    @Column(name = "is_deleted", nullable = false)
+    private Boolean isDeleted = false;
 
     @CreationTimestamp
-    @Column(name = "created_at")
-    private LocalDate created_at;
+    @Column(name = "created_at", updatable = false)
+    private LocalDate createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private LocalDate updatedAt;
 
     // khoa ngoai
     @Column(name = "plant_type_id")
-    private Integer plant_type_id;
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "user_plants",
-        joinColumns = @JoinColumn(name = "plant_id"),
-        inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    @Builder.Default
-    private java.util.Set<User> users = new java.util.HashSet<>();
+    private Integer plantTypeId;
 
 }

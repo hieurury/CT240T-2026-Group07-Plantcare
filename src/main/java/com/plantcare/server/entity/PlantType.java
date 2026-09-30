@@ -1,9 +1,9 @@
 package com.plantcare.server.entity;
 
-import com.plantcare.server.enums.Role;
-import com.plantcare.server.enums.UserStatus;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -23,33 +23,39 @@ public class PlantType {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "common_name")
-    private String common_name;
+    @NotBlank(message = "Tên thông thường không được để trống")
+    @Size(max = 100, message = "Tên thông thường tối đa 100 ký tự")
+    @Column(name = "common_name", nullable = false, unique = true, length = 100)
+    private String commonName;
 
-    @Column(name = "scienific_name")
-    private String scienific_name;
+    @Size(max = 150, message = "Tên khoa học tối đa 150 ký tự")
+    @Column(name = "scienific_name", length = 150)
+    private String scienificName;
 
-    @Column(name = "description")
+    @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "light_requirement")
-    private String light_requirement;
+    @Size(max = 100, message = "Yêu cầu ánh sáng tối đa 100 ký tự")
+    @Column(name = "light_requirement", length = 100)
+    private String lightRequirement;
 
     @Column(name = "watering_interval_day")
-    private Integer watering_interval_day;
+    private Integer wateringIntervalDay;
 
-    @Column(name = "soil_type")
-    private String soil_type;
+    @Size(max = 100, message = "Loại đất tối đa 100 ký tự")
+    @Column(name = "soil_type", length = 100)
+    private String soilType;
 
     @CreationTimestamp
-    @Column(name = "created_at")
-    private LocalDate created_at;
+    @Column(name = "created_at", updatable = false)
+    private LocalDate createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at")
-    private LocalDate updated_at;
+    private LocalDate updatedAt;
 
-    @Column(name = "default_image_url")
-    private String default_image_url;
+    @Size(max = 500, message = "Đường dẫn ảnh mặc định tối đa 500 ký tự")
+    @Column(name = "default_image_url", length = 500)
+    private String defaultImageUrl;
 
 }

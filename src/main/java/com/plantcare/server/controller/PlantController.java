@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping({"/plants", "/plant"})
+@RequestMapping({ "/plants", "/plant" })
 @RequiredArgsConstructor
 @CrossOrigin
 public class PlantController {
@@ -18,16 +18,7 @@ public class PlantController {
 
     // [GET] /plants
     @GetMapping
-    public List<PlantResponse> getAll(
-        @RequestParam(required = false) Integer userId,
-        @RequestParam(required = false) Integer plantTypeId
-    ) {
-        if (userId != null) {
-            return plantService.getByUserId(userId);
-        }
-        if (plantTypeId != null) {
-            return plantService.getByPlantTypeId(plantTypeId);
-        }
+    public List<PlantResponse> getAll() {
         return plantService.getAll();
     }
 

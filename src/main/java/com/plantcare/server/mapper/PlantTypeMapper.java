@@ -9,51 +9,42 @@ import org.springframework.stereotype.Component;
 public class PlantTypeMapper {
 
     public PlantTypeResponse toResponse(PlantType entity) {
-        if (entity == null) {
-            return null;
-        }
 
         return PlantTypeResponse.builder()
                 .id(entity.getId())
-                .commonName(entity.getCommon_name())
-                .scienificName(entity.getScienific_name())
+                .commonName(entity.getCommonName())
+                .scienificName(entity.getScienificName())
                 .description(entity.getDescription())
-                .lightRequirement(entity.getLight_requirement())
-                .wateringIntervalDay(entity.getWatering_interval_day())
-                .soilType(entity.getSoil_type())
-                .defaultImageUrl(entity.getDefault_image_url())
-                .createdAt(entity.getCreated_at())
-                .updatedAt(entity.getUpdated_at())
+                .lightRequirement(entity.getLightRequirement())
+                .wateringIntervalDay(entity.getWateringIntervalDay())
+                .soilType(entity.getSoilType())
+                .defaultImageUrl(entity.getDefaultImageUrl())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
                 .build();
     }
 
     public PlantType toEntity(PlantTypeRequest request) {
-        if (request == null) {
-            return null;
-        }
 
         return PlantType.builder()
-                .common_name(request.getCommonName())
-                .scienific_name(request.getScienificName())
+                .commonName(request.getCommonName())
+                .scienificName(request.getScienificName())
                 .description(request.getDescription())
-                .light_requirement(request.getLightRequirement())
-                .watering_interval_day(request.getWateringIntervalDay())
-                .soil_type(request.getSoilType())
-                .default_image_url(request.getDefaultImageUrl())
+                .lightRequirement(request.getLightRequirement())
+                .wateringIntervalDay(request.getWateringIntervalDay())
+                .soilType(request.getSoilType())
+                .defaultImageUrl(request.getDefaultImageUrl())
                 .build();
     }
 
     public void update(PlantType entity, PlantTypeRequest request) {
-        if (entity == null || request == null) {
-            return;
-        }
 
-        entity.setCommon_name(request.getCommonName());
-        entity.setScienific_name(request.getScienificName());
+        entity.setCommonName(request.getCommonName());
+        entity.setScienificName(request.getScienificName());
         entity.setDescription(request.getDescription());
-        entity.setLight_requirement(request.getLightRequirement());
-        entity.setWatering_interval_day(request.getWateringIntervalDay());
-        entity.setSoil_type(request.getSoilType());
-        entity.setDefault_image_url(request.getDefaultImageUrl());
+        entity.setLightRequirement(request.getLightRequirement());
+        entity.setWateringIntervalDay(request.getWateringIntervalDay());
+        entity.setSoilType(request.getSoilType());
+        entity.setDefaultImageUrl(request.getDefaultImageUrl());
     }
 }

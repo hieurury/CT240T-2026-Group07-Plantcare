@@ -35,7 +35,8 @@ public class User {
     private String password_hash;
 
     @Column(name = "phone")
-//    @Pattern(regexp = "^[0-9]{10}$", message = "Phone number must contain exactly 10 digits")
+    // @Pattern(regexp = "^[0-9]{10}$", message = "Phone number must contain exactly
+    // 10 digits")
     private String phone;
 
     @Column(name = "avatar_url")
@@ -56,9 +57,4 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(name = "user_status")
     private UserStatus userStatus;
-
-    @ManyToMany(mappedBy = "users", fetch = FetchType.LAZY)
-    @Builder.Default
-    private java.util.Set<Plant> plants = new java.util.HashSet<>();
-
 }

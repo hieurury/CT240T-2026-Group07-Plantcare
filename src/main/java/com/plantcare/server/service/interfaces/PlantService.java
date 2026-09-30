@@ -9,10 +9,6 @@ public interface PlantService {
 
     List<PlantResponse> getAll();
 
-    List<PlantResponse> getByUserId(Integer userId);
-
-    List<PlantResponse> getByPlantTypeId(Integer plantTypeId);
-
     PlantResponse getById(Integer id);
 
     PlantResponse create(PlantRequest request);
