@@ -1,0 +1,60 @@
+package com.plantcare.server.controller;
+
+import com.plantcare.server.dto.request.UserPlantRequest;
+import com.plantcare.server.dto.response.UserPlantResponse;
+import com.plantcare.server.service.interfaces.UserPlantService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping({ "/user-plants", "/user-plant" })
+@RequiredArgsConstructor
+@CrossOrigin
+public class UserPlantController {
+
+    private final UserPlantService userPlantService;
+
+    // [GET] /user-plants
+    @GetMapping
+    public List<UserPlantResponse> getAll() {
+        return userPlantService.getAll();
+    }
+
+    // [GET] /user-plants?userId=1&plantId=2 hoặc
+    // /user-plants/detail?userId=1&plantId=2
+    @GetMapping(value = { "", "/detail" }, params = { "userId", "plantId" })
+    public UserPlantResponse getById(
+            @RequestParam Integer userId,
+            @RequestParam Integer plantId) {
+        return userPlantService.getById(userId, plantId);
+    }
+
+    // [GET] /user-plants/user/{userId}
+    @GetMapping("/user/{userId}")
+    public List<UserPlantResponse> getByUserId(@PathVariable Integer userId) {
+        return userPlantService.getAllByUserId(userId);
+    }
+
+    // [GET] /user-plants/plant/{plantId}
+    @GetMapping("/plant/{plantId}")
+    public List<UserPlantResponse> getByPlantId(@PathVariable Integer plantId) {
+        return userPlantService.getByPlantId(plantId);
+    }
+
+    // [POST] /user-plants
+    @PostMapping
+    public UserPlantResponse create(@Valid @RequestBody UserPlantRequest request) {
+        return userPlantService.create(request);
+    }
+
+    // [DELETE] /user-plants?userId=1&plantId=2
+    @DeleteMapping
+    public void delete(
+            @RequestParam Integer userId,
+            @RequestParam Integer plantId) {
+        userPlantService.delete(userId, plantId);
+    }
+}

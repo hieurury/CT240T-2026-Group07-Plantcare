@@ -1,0 +1,16 @@
+{
+  "React Component": {
+    "prefix": "react",
+    "scope": "typescriptreact,javascriptreact,typescript,javascript",
+    "description": "Khởi tạo React Component dạng export function",
+    "body": [
+      "export default function ${TM_FILENAME_BASE}() {",
+      "  return (",
+      "    <div>",
+      "      $0",
+      "    </div>",
+      "  )",
+      "}"
+    ]
+  }
+}
