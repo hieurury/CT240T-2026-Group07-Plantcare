@@ -10,10 +10,7 @@ import java.util.Optional;
 @Repository
 public interface PlantRepository extends JpaRepository<Plant, Integer> {
 
-    List<Plant> findByIsDeletedFalse();
+    List<Plant> findAllByIsDeletedFalse();
 
     Optional<Plant> findByIdAndIsDeletedFalse(Integer id);
-
-    List<Plant> findByPlantTypeIdAndIsDeletedFalse(Integer plantTypeId);
-
 }
