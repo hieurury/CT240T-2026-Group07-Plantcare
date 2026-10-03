@@ -21,8 +21,11 @@ public enum ErrorCode {
 
     // ======== USER PLANT ========
     USER_PLANT_NOT_FOUND(404, "User-plant relationship not found"),
-    USER_PLANT_ALREADY_EXISTS(409, "User is already assigned to this plant");
+    USER_PLANT_ALREADY_EXISTS(409, "User is already assigned to this plant"),
 
+    // ======== CARE SCHEDULE ========
+    CARE_SCHEDULE_NOT_FOUND(404, "Care schedule not found"),
+    CARE_SCHEDULE_ALREADY_EXISTS(409, "Care schedule already exists");
 
     private final int status;
     private final String message;
