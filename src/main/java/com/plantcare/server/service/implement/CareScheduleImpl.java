@@ -59,7 +59,7 @@ public class CareScheduleImpl implements CareScheduleService {
     }
 
     @Override
-    public List<CareScheduleResponse> getByPlantId(Integer plantId) {
+    public List<CareScheduleResponse> getAllByPlantId(Integer plantId) {
         return repository.findByPlantId(plantId)
                 .stream()
                 .map(mapper::toResponse)

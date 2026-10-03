@@ -17,6 +17,6 @@ public interface CareScheduleService {
     void delete(Integer id);
 
     // timf kiem
-    List<CareScheduleResponse> getByPlantId(Integer plantId);
+    List<CareScheduleResponse> getAllByPlantId(Integer plantId);
 
 }
