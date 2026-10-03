@@ -1,7 +1,6 @@
 package com.plantcare.server.controller;
 
 import com.plantcare.server.dto.request.CareScheduleRequest;
-import com.plantcare.server.dto.request.CareScheduleRequest;
 import com.plantcare.server.dto.response.CareScheduleResponse;
 import com.plantcare.server.service.interfaces.CareScheduleService;
 import lombok.RequiredArgsConstructor;
