@@ -9,10 +9,6 @@ import java.util.Optional;
 @Repository
 public interface PlantTypeRepository extends JpaRepository<PlantType, Integer> {
 
-    Optional<PlantType> findByCommonName(String commonName);
-
-    Optional<PlantType> findByScienificName(String scienificName);
-
     Boolean existsByCommonName(String commonName);
 
     Boolean existsByScienificName(String scienificName);

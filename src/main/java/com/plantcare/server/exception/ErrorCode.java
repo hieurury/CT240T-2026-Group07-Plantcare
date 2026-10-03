@@ -3,7 +3,6 @@ package com.plantcare.server.exception;
 public enum ErrorCode {
     // ======== USER ========
     USER_NOT_FOUND(404, "User not found"),
-    USER_ALREADY_EXISTS(409, "User already exists"),
     EMAIL_ALREADY_EXISTS(409, "Email already exists"),
     EMAIL_NOT_FOUND(404, "Email not found"),
     INVALID_CREDENTIALS(400, "Invalid credentials"),
@@ -17,9 +16,13 @@ public enum ErrorCode {
     // ======== PLANT ========
     PLANT_NOT_FOUND(404, "Plant not found"),
 
+    // ======== DISEASE ========
+    DISEASE_NOT_FOUND(404, "Disease not found"),
+
     // ======== USER PLANT ========
     USER_PLANT_NOT_FOUND(404, "User-plant relationship not found"),
     USER_PLANT_ALREADY_EXISTS(409, "User is already assigned to this plant");
+
 
     private final int status;
     private final String message;

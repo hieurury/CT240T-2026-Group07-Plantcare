@@ -25,7 +25,7 @@ public class PlantServiceImpl implements PlantService {
 
     @Override
     public List<PlantResponse> getAll() {
-        return plantRepository.findByIsDeletedFalse()
+        return plantRepository.findAllByIsDeletedFalse()
                 .stream()
                 .map(plantMapper::toResponse)
                 .toList();

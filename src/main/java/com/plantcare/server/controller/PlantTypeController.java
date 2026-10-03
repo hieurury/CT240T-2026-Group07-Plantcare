@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping({"/plant-types", "/plant-type"})
+@RequestMapping({"/plant-types"})
 @RequiredArgsConstructor
 @CrossOrigin
 public class PlantTypeController {
