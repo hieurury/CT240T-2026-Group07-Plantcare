@@ -3,7 +3,8 @@ package com.plantcare.server.exception;
 public enum ErrorCode {
     // ======== USER ========
     USER_NOT_FOUND(404, "User not found"),
-    USER_ALREADY_EXISTS(409, "User already exists"),
+    USER_LOCKED(403, "User account is locked"),
+
     EMAIL_ALREADY_EXISTS(409, "Email already exists"),
     EMAIL_NOT_FOUND(404, "Email not found"),
     INVALID_CREDENTIALS(400, "Invalid credentials"),

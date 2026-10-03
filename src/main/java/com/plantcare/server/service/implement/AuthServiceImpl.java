@@ -79,6 +79,13 @@ public class AuthServiceImpl implements AuthService {
                 ErrorCode.EMAIL_NOT_FOUND,
                 "Không tìm thấy người dùng với email: " + request.getEmail()
             ));
+
+        if (existingUser.getUserStatus() == UserStatus.LOCKED) {
+            throw new BusinessException(
+                ErrorCode.USER_LOCKED,
+                "Tài khoản người dùng bị khóa: " + request.getEmail()
+            );
+        }
         // Tao JWT Token cho User
         String jwtToken = jwtService.generateToken(existingUser);
 
