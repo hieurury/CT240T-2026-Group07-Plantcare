@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping({ "/user-plants", "/user-plant" })
+@RequestMapping({ "/user-plants" })
 @RequiredArgsConstructor
 @CrossOrigin
 public class UserPlantController {
