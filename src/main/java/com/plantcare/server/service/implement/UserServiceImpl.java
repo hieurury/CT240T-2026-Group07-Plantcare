@@ -3,6 +3,7 @@ package com.plantcare.server.service.implement;
 import com.plantcare.server.dto.request.UserRequest;
 import com.plantcare.server.dto.response.UserResponse;
 import com.plantcare.server.entity.User;
+import com.plantcare.server.enums.UserStatus;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
 import com.plantcare.server.mapper.UserMapper;
@@ -22,9 +23,15 @@ public class UserServiceImpl implements UserService {
     public User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        return repository.findByEmail(email)
+        User user = repository.findByEmail(email)
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.EMAIL_NOT_FOUND, "Không tìm thấy người dùng với email: " + email));
+
+        if (user.getUserStatus() == UserStatus.LOCKED) {
+             throw new BusinessException(ErrorCode.USER_LOCKED, "Tài khoản người dùng bị khóa: " + email);
+        }
+
+        return user;
     }
 
     public UserResponse getMe() {
