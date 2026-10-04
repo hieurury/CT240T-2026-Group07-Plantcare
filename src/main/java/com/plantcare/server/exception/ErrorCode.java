@@ -25,7 +25,10 @@ public enum ErrorCode {
 
     // ======== CARE SCHEDULE ========
     CARE_SCHEDULE_NOT_FOUND(404, "Care schedule not found"),
-    CARE_SCHEDULE_ALREADY_EXISTS(409, "Care schedule already exists");
+    CARE_SCHEDULE_ALREADY_EXISTS(409, "Care schedule already exists"),
+
+    // ======== CARE LOG ========
+    CARE_LOG_NOT_FOUND(404, "Care log not found");
 
     private final int status;
     private final String message;
