@@ -67,4 +67,12 @@ public class CareLogImpl implements CareLogService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARE_LOG_NOT_FOUND));
     }
 
+    @Override
+    public void delete(Integer id) {
+        if (!repository.existsById(id)) {
+            throw new BusinessException(ErrorCode.CARE_LOG_NOT_FOUND);
+        }
+        repository.deleteById(id);
+    }
+
 }

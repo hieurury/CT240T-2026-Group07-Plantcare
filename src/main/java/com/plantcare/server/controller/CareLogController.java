@@ -46,4 +46,10 @@ public class CareLogController {
             @Valid @RequestBody CareLogRequest request) {
         return ResponseEntity.ok(careLogService.update(id, request));
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCareLog(@PathVariable Integer id) {
+        careLogService.delete(id);
+        return ResponseEntity.ok().build();
+    }
 }
