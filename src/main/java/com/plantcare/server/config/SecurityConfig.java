@@ -104,6 +104,9 @@ public class SecurityConfig {
                         .requestMatchers("/plant/**", "/plants/**").permitAll()
                         .requestMatchers("/plant-type/**", "/plant-types/**").permitAll()
                         .requestMatchers("/disease/**").permitAll()
+                        .requestMatchers("/ai/diagnose").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/ai/**").authenticated()
 
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)

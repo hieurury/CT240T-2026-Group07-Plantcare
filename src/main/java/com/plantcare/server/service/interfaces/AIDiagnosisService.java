@@ -1,0 +1,18 @@
+package com.plantcare.server.service.interfaces;
+
+import com.plantcare.server.dto.response.AIDiagnosisHistoryResponse;
+import com.plantcare.server.dto.response.DiagnosisResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
+
+public interface AIDiagnosisService {
+
+    DiagnosisResponse diagnose(MultipartFile imageFile, Integer plantId);
+
+    Page<AIDiagnosisHistoryResponse> getUserHistory(Pageable pageable);
+
+    DiagnosisResponse getHistoryDetail(Integer id);
+
+    DiagnosisResponse consultGemini(Integer historyId);
+}
