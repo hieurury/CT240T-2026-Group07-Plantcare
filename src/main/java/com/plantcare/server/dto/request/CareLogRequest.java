@@ -2,8 +2,6 @@ package com.plantcare.server.dto.request;
 
 import java.time.LocalDate;
 
-import com.plantcare.server.entity.CareSchedule;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,5 +19,5 @@ public class CareLogRequest {
 
     private String logImageUrl;
 
-    private CareSchedule careScheduleId;
+    private Integer careScheduleId;
 }

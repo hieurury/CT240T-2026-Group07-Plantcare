@@ -35,6 +35,6 @@ public class CareLog {
     // khoa ngoai
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "care_schedule_id", nullable = false)
-    private CareSchedule careScheduleId;
+    private CareSchedule careSchedule;
 
 }

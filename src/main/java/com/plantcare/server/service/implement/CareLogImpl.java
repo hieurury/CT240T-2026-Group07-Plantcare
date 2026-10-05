@@ -7,10 +7,12 @@ import org.springframework.stereotype.Service;
 import com.plantcare.server.dto.request.CareLogRequest;
 import com.plantcare.server.dto.response.CareLogResponse;
 import com.plantcare.server.entity.CareLog;
+import com.plantcare.server.entity.CareSchedule;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
 import com.plantcare.server.mapper.CareLogMapper;
 import com.plantcare.server.repository.CareLogRepository;
+import com.plantcare.server.repository.CareScheduleRepository;
 import com.plantcare.server.service.interfaces.CareLogService;
 
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class CareLogImpl implements CareLogService {
 
     private final CareLogRepository repository;
+    private final CareScheduleRepository careScheduleRepository;
     private final CareLogMapper mapper;
 
     @Override
@@ -40,16 +43,20 @@ public class CareLogImpl implements CareLogService {
 
     @Override
     public CareLogResponse create(CareLogRequest request) {
-        CareLog entity = mapper.toEntity(request);
+        CareSchedule careSchedule = careScheduleRepository.findById(request.getCareScheduleId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.CARE_SCHEDULE_NOT_FOUND));
+        CareLog entity = mapper.toEntity(request, careSchedule);
 
         return mapper.toResponse(repository.save(entity));
     }
 
     @Override
     public CareLogResponse update(Integer id, CareLogRequest request) {
+        CareSchedule careSchedule = careScheduleRepository.findById(request.getCareScheduleId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.CARE_SCHEDULE_NOT_FOUND));
         CareLog entity = repository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARE_LOG_NOT_FOUND));
-        mapper.update(entity, request);
+        mapper.update(entity, request, careSchedule);
         return mapper.toResponse(repository.save(entity));
     }
 

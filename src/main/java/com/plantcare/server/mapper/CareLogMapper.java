@@ -3,18 +3,20 @@ package com.plantcare.server.mapper;
 import com.plantcare.server.dto.request.CareLogRequest;
 import com.plantcare.server.dto.response.CareLogResponse;
 import com.plantcare.server.entity.CareLog;
+import com.plantcare.server.entity.CareSchedule;
+
 import org.springframework.stereotype.Component;
 
 @Component
 public class CareLogMapper {
 
-    public CareLog toEntity(CareLogRequest request) {
+    public CareLog toEntity(CareLogRequest request, CareSchedule careSchedule) {
         CareLog entity = new CareLog();
 
         entity.setPerformedAt(request.getPerformedAt());
         entity.setHealthNote(request.getHealthNote());
         entity.setLogImageUrl(request.getLogImageUrl());
-        entity.setCareScheduleId(request.getCareScheduleId());
+        entity.setCareSchedule(careSchedule);
 
         return entity;
     }
@@ -28,10 +30,10 @@ public class CareLogMapper {
                 entity.getCreatedAt());
     }
 
-    public void update(CareLog entity, CareLogRequest request) {
+    public void update(CareLog entity, CareLogRequest request, CareSchedule careSchedule) {
         entity.setPerformedAt(request.getPerformedAt());
         entity.setHealthNote(request.getHealthNote());
         entity.setLogImageUrl(request.getLogImageUrl());
-        entity.setCareScheduleId(request.getCareScheduleId());
+        entity.setCareSchedule(careSchedule);
     }
 }
