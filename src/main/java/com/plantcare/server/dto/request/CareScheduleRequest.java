@@ -14,8 +14,6 @@ import lombok.NoArgsConstructor;
 @Builder
 public class CareScheduleRequest {
 
-    private Plant plantId;
-
     private Integer intervalDay;
 
     private String reminderTime;
@@ -25,4 +23,6 @@ public class CareScheduleRequest {
     private LocalDate nextDueDate;
 
     private Boolean isActive;
+
+    private Integer plantId;
 }
