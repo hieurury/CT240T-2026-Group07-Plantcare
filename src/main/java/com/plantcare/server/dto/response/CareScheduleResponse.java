@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 public class CareScheduleResponse {
     private Integer id;
 
-    private Plant plantId;
+    private Integer plantId;
 
     private Integer intervalDay;
 

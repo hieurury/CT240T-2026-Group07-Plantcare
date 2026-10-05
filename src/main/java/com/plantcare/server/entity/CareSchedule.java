@@ -42,6 +42,6 @@ public class CareSchedule {
     // khoa ngoai
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "plant_id", nullable = false)
-    private Plant plantId;
+    private Plant plant;
 
 }
