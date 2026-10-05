@@ -2,6 +2,7 @@ package com.plantcare.server.service.implement;
 
 import com.plantcare.server.dto.request.UserPlantRequest;
 import com.plantcare.server.dto.response.UserPlantResponse;
+import com.plantcare.server.enums.PlantHealthStatus;
 import com.plantcare.server.entity.Plant;
 import com.plantcare.server.entity.User;
 import com.plantcare.server.entity.UserPlant;
@@ -115,9 +116,14 @@ public class UserPlantServiceImpl implements UserPlantService {
                     ErrorCode.USER_PLANT_ALREADY_EXISTS, "Người dùng đã được gán với cây này");
         }
 
+        PlantHealthStatus healthStatus = request.getHealthStatus() != null
+                ? request.getHealthStatus()
+                : PlantHealthStatus.HEALTHY;
+
         UserPlant userPlant = UserPlant.builder()
                 .userId(user.getId())
                 .plantId(plant.getId())
+                .healthStatus(healthStatus)
                 .user(user)
                 .plant(plant)
                 .build();
@@ -127,14 +133,32 @@ public class UserPlantServiceImpl implements UserPlantService {
 
     @Override
     @Transactional
-    public void delete(Integer userId, Integer plantId) {
-        validateOwnerOrAdmin(userId);// check quyền
+    public UserPlantResponse update(UserPlantRequest request) {
+        validateOwnerOrAdmin(request.getUserId());// check quyền
 
-        UserPlantId userPlantId = new UserPlantId(userId, plantId);
+        UserPlantId userPlantId = new UserPlantId(request.getUserId(), request.getPlantId());
+        UserPlant userPlant = userPlantRepository.findById(userPlantId)
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.USER_PLANT_NOT_FOUND,
+                        "Không tìm thấy liên kết giữa User ID " + request.getUserId() + " và Plant ID "
+                                + request.getPlantId()));
+
+        userPlantMapper.update(userPlant, request);
+
+        return userPlantMapper.toResponse(userPlantRepository.save(userPlant));
+    }
+
+    @Override
+    @Transactional
+    public void delete(UserPlantRequest request) {
+        validateOwnerOrAdmin(request.getUserId());// check quyền
+
+        UserPlantId userPlantId = new UserPlantId(request.getUserId(), request.getPlantId());
         if (!userPlantRepository.existsById(userPlantId)) {
             throw new BusinessException(
                     ErrorCode.USER_PLANT_NOT_FOUND,
-                    "Không tìm thấy liên kết giữa User ID " + userId + " và Plant ID " + plantId);
+                    "Không tìm thấy liên kết giữa User ID " + request.getUserId() + " và Plant ID "
+                            + request.getPlantId());
         }
         userPlantRepository.deleteById(userPlantId);
     }

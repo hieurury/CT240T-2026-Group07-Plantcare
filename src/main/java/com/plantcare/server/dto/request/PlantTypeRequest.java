@@ -1,5 +1,8 @@
 package com.plantcare.server.dto.request;
 
+import org.springframework.web.multipart.MultipartFile;
+
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,8 +14,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PlantTypeRequest {
 
+    @NotBlank(message = "Tên thường gọi không được để trống")
     private String commonName;
 
+    @NotBlank(message = "Tên khoa học không được để trống")
     private String scienificName;
 
     private String description;
@@ -23,5 +28,5 @@ public class PlantTypeRequest {
 
     private String soilType;
 
-    private String defaultImageUrl;
+    private MultipartFile defaultImageUrl;
 }

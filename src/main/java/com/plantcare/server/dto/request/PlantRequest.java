@@ -9,6 +9,8 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 
+import org.springframework.web.multipart.MultipartFile;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -23,8 +25,7 @@ public class PlantRequest {
     @Size(max = 100, message = "Vị trí tối đa 100 ký tự")
     private String location;
 
-    @Size(max = 500, message = "Đường dẫn ảnh tối đa 500 ký tự")
-    private String imageUrl;
+    private MultipartFile image;
 
     private String notes;
 

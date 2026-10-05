@@ -50,11 +50,33 @@ public class UserPlantController {
         return userPlantService.create(request);
     }
 
+    // [PUT] /user-plants?userId=1&plantId=2
+    @PutMapping
+    public UserPlantResponse update(
+            @RequestParam Integer userId,
+            @RequestParam Integer plantId,
+            @Valid @RequestBody UserPlantRequest request) {
+        return userPlantService.update(request);
+    }
+
+    // [PUT] /user-plants/{userId}/{plantId}
+    @PutMapping("/{userId}/{plantId}")
+    public UserPlantResponse updateByPath(
+            @PathVariable Integer userId,
+            @PathVariable Integer plantId,
+            @Valid @RequestBody UserPlantRequest request) {
+        return userPlantService.update(request);
+    }
+
     // [DELETE] /user-plants?userId=1&plantId=2
     @DeleteMapping
-    public void delete(
-            @RequestParam Integer userId,
-            @RequestParam Integer plantId) {
-        userPlantService.delete(userId, plantId);
+    public void delete(@RequestBody UserPlantRequest request) {
+        userPlantService.delete(request);
+    }
+
+    // [DELETE] /user-plants/{userId}/{plantId}
+    @DeleteMapping("/{userId}/{plantId}")
+    public void deleteByPath(@RequestBody UserPlantRequest request) {
+        userPlantService.delete(request);
     }
 }

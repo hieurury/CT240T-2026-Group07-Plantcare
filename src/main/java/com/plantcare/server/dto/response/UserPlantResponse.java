@@ -1,11 +1,10 @@
 package com.plantcare.server.dto.response;
 
+import com.plantcare.server.enums.PlantHealthStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -18,4 +17,6 @@ public class UserPlantResponse {
     private Integer plantId;
 
     private String plantName;
+
+    private PlantHealthStatus healthStatus;
 }

@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import com.plantcare.server.enums.PlantHealthStatus;
+
 import java.time.LocalDate;
 
 @Entity
@@ -23,6 +25,10 @@ public class UserPlant {
     @Id
     @Column(name = "plant_id")
     private Integer plantId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "health_status")
+    private PlantHealthStatus healthStatus;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", insertable = false, updatable = false)

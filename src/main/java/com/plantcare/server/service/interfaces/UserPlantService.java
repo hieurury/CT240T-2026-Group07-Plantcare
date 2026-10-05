@@ -17,5 +17,7 @@ public interface UserPlantService {
 
     UserPlantResponse create(UserPlantRequest request);
 
-    void delete(Integer userId, Integer plantId);
+    UserPlantResponse update(UserPlantRequest request);
+
+    void delete(UserPlantRequest request);
 }
