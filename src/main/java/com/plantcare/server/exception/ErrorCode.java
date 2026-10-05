@@ -38,6 +38,9 @@ public enum ErrorCode {
     AI_FEEDBACK_ALREADY_EXISTS(409, "Ca chẩn đoán này đã được gửi phản hồi trước đó"),
     AI_FEEDBACK_NOT_FOUND(404, "Không tìm thấy bản ghi phản hồi AI");
 
+    // ======== CARE SCHEDULE ========
+    CARE_SCHEDULE_NOT_FOUND(404, "Care schedule not found"),
+    CARE_SCHEDULE_ALREADY_EXISTS(409, "Care schedule already exists");
 
     private final int status;
     private final String message;
