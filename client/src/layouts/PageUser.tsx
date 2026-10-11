@@ -1,6 +1,6 @@
+import { Outlet } from "react-router-dom";
 import UserFooter from "../components/users/UserFooter";
 import UserHeader from "../components/users/UserHeader";
-import UserMainContent from "../components/users/UserMainContent";
 
 export default function PageUser() {
   return (
@@ -10,7 +10,7 @@ export default function PageUser() {
       <UserHeader />
 
       {/* CONTENT USER */}
-      <UserMainContent />
+      <Outlet />
 
       {/* FOOTER USER */}
       <UserFooter />

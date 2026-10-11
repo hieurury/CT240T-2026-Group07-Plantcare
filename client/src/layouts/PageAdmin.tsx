@@ -1,6 +1,6 @@
+import { Outlet } from "react-router-dom";
 import AdminFooter from "../components/admin/AdminFooter";
 import AdminHeader from "../components/admin/AdminHeader";
-import AdminMainContent from "../components/admin/AdminMainContent";
 
 export default function PageAdmin() {
   return (
@@ -10,7 +10,7 @@ export default function PageAdmin() {
       {/* ADMIN HEADER */}
       <AdminHeader />
       {/* ADMIN CONTENT */}
-      <AdminMainContent />
+      <Outlet />
       {/* ADMIN FOOTER */}
       <AdminFooter />
     </div>
