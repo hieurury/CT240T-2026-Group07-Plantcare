@@ -1,41 +1,75 @@
-# CT240 Front-End
+# React + TypeScript + Vite
 
-Dự án giao diện người dùng cho môn học CT240.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-## Công nghệ sử dụng
+Currently, two official plugins are available:
 
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Router
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## Cấu trúc thư mục
+## React Compiler
 
-- `src/assets`: Tài nguyên hình ảnh, media
-- `src/pages`: Các trang giao diện
-- `src/router`: Cấu hình định tuyến
-- `src/services`: Gọi API và kết nối Backend
-- `src/store`: Quản lý trạng thái (state management)
-- `src/types`: Định nghĩa kiểu dữ liệu TypeScript
-- `src/ui`: Layouts và các component dùng chung
-- `src/utils`: Các hàm tiện ích hỗ trợ
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## Hướng dẫn cài đặt và khởi chạy
+## Expanding the ESLint configuration
 
-Yêu cầu môi trường: Node.js (phiên bản 18 trở lên).
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
 
-1. Cài đặt các gói phụ thuộc:
-```bash
-npm install
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
+
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+
 ```
 
-2. Khởi chạy môi trường phát triển:
-```bash
-npm run dev
-```
+You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
 
-3. Xây dựng dự án:
-```bash
-npm run build
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+
 ```
