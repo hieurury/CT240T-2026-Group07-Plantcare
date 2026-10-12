@@ -1,6 +1,7 @@
 package com.plantcare.server.service.implement;
 
 import com.plantcare.server.dto.request.UserPlantRequest;
+import com.plantcare.server.dto.response.PlantResponse;
 import com.plantcare.server.dto.response.UserPlantResponse;
 import com.plantcare.server.enums.PlantHealthStatus;
 import com.plantcare.server.entity.Plant;
@@ -10,6 +11,7 @@ import com.plantcare.server.entity.UserPlantId;
 import com.plantcare.server.enums.Role;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
+import com.plantcare.server.mapper.PlantMapper;
 import com.plantcare.server.mapper.UserPlantMapper;
 import com.plantcare.server.repository.PlantRepository;
 import com.plantcare.server.repository.UserPlantRepository;
@@ -30,6 +32,7 @@ public class UserPlantServiceImpl implements UserPlantService {
     private final UserRepository userRepository;
     private final PlantRepository plantRepository;
     private final UserPlantMapper userPlantMapper;
+    private final PlantMapper plantMapper;
 
     // lấy thông tin người dùng hiện tại đang thực hiện truy cập dữ liệu
     public User getCurrentUser() {
@@ -83,6 +86,21 @@ public class UserPlantServiceImpl implements UserPlantService {
                 .stream()
                 .filter(up -> up.getPlant() != null && !Boolean.TRUE.equals(up.getPlant().getIsDeleted()))
                 .map(userPlantMapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlantResponse> getAllPlantByUserId(Integer userId) {
+        validateOwnerOrAdmin(userId); // check quyền
+
+        if (!userRepository.existsById(userId)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với ID: " + userId);
+        }
+        return userPlantRepository.findByUserId(userId)
+                .stream()
+                .filter(up -> up.getPlant() != null && !Boolean.TRUE.equals(up.getPlant().getIsDeleted()))
+                .map(up -> plantMapper.toResponse(up.getPlant()))
                 .toList();
     }
 

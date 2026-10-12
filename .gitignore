@@ -67,6 +67,9 @@ bin/
 !.env.template
 *.local
 
+.vscode
+.agents
+
 ### --- Logs & Diagnostics --- ###
 logs/
 *.log

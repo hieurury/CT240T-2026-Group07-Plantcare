@@ -36,7 +36,7 @@ public enum ErrorCode {
     AI_INFERENCE_FAILED(500, "Lỗi xảy ra trong quá trình mô hình AI xử lý hình ảnh"),
     AI_DIAGNOSIS_NOT_FOUND(404, "Không tìm thấy lịch sử chẩn đoán AI"),
     AI_FEEDBACK_ALREADY_EXISTS(409, "Ca chẩn đoán này đã được gửi phản hồi trước đó"),
-    AI_FEEDBACK_NOT_FOUND(404, "Không tìm thấy bản ghi phản hồi AI");
+    AI_FEEDBACK_NOT_FOUND(404, "Không tìm thấy bản ghi phản hồi AI"),
 
     // ======== CARE SCHEDULE ========
     CARE_SCHEDULE_NOT_FOUND(404, "Care schedule not found"),

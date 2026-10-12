@@ -1,6 +1,7 @@
 package com.plantcare.server.service.interfaces;
 
 import com.plantcare.server.dto.request.UserPlantRequest;
+import com.plantcare.server.dto.response.PlantResponse;
 import com.plantcare.server.dto.response.UserPlantResponse;
 
 import java.util.List;
@@ -12,6 +13,8 @@ public interface UserPlantService {
     UserPlantResponse getById(Integer userId, Integer plantId);
 
     List<UserPlantResponse> getAllByUserId(Integer userId);
+
+    List<PlantResponse> getAllPlantByUserId(Integer userId);
 
     List<UserPlantResponse> getByPlantId(Integer plantId);
 

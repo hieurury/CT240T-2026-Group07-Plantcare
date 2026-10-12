@@ -1,6 +1,7 @@
 package com.plantcare.server.controller;
 
 import com.plantcare.server.dto.request.UserPlantRequest;
+import com.plantcare.server.dto.response.PlantResponse;
 import com.plantcare.server.dto.response.UserPlantResponse;
 import com.plantcare.server.service.interfaces.UserPlantService;
 import jakarta.validation.Valid;
@@ -36,6 +37,12 @@ public class UserPlantController {
     @GetMapping("/user/{userId}")
     public List<UserPlantResponse> getByUserId(@PathVariable Integer userId) {
         return userPlantService.getAllByUserId(userId);
+    }
+
+    // [GET] /user-plants/user/{userId}/plants
+    @GetMapping("/user/{userId}/plants")
+    public List<PlantResponse> getAllPlantByUserId(@PathVariable Integer userId) {
+        return userPlantService.getAllPlantByUserId(userId);
     }
 
     // [GET] /user-plants/plant/{plantId}
