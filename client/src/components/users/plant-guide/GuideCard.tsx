@@ -11,9 +11,11 @@ import footerWarningIcon from "../../../assets/plant-guide/icons/footer-warning.
 import footerNeemIcon from "../../../assets/plant-guide/icons/footer-neem.svg";
 import footerWaterIcon from "../../../assets/plant-guide/icons/footer-water.svg";
 import footerLightIcon from "../../../assets/plant-guide/icons/footer-light.svg";
-import { getPlantGuideDetailPath } from "../../../constants/plantGuide";
+import {
+  getPlantGuideDetailPath,
+  SEVERITY_META,
+} from "../../../constants/plantGuide";
 import type {
-  DiseaseSeverity,
   GuideCardData,
   GuideFootnoteIcon,
   GuideTagIcon,
@@ -40,27 +42,6 @@ const FOOTNOTE_ICONS: Record<Exclude<GuideFootnoteIcon, "alert">, string> = {
   light: footerLightIcon,
 };
 
-const SEVERITY_STYLES: Record<
-  DiseaseSeverity,
-  { label: string; pill: string; dot: string }
-> = {
-  mild: {
-    label: "Nhẹ",
-    pill: "border-[#b9e6cb] bg-[#dcf5e5] text-[#064e3b]",
-    dot: "bg-[#064e3b]",
-  },
-  moderate: {
-    label: "Trung bình",
-    pill: "border-[#fde68a] bg-[#fef9c3] text-[#854d0e]",
-    dot: "bg-[#eab308]",
-  },
-  severe: {
-    label: "Nguy hiểm",
-    pill: "border-[#fbcfd5] bg-[#ffe4e6] text-[#9f1239]",
-    dot: "bg-[#e11d48]",
-  },
-};
-
 const PILL_BASE =
   "absolute top-[13px] flex h-[22px] items-center gap-[5px] rounded-full px-[9px] text-[11px] font-medium leading-[11px]";
 
@@ -85,13 +66,13 @@ export default function GuideCard({ item }: GuideCardProps) {
 
         {item.kind === "disease" ? (
           <span
-            className={`${PILL_BASE} left-[13px] border ${SEVERITY_STYLES[item.severity].pill}`}
+            className={`${PILL_BASE} left-[13px] border ${SEVERITY_META[item.severity].pill}`}
           >
             <span
               aria-hidden="true"
-              className={`size-1.5 rounded-[3px] ${SEVERITY_STYLES[item.severity].dot}`}
+              className={`size-1.5 rounded-[3px] ${SEVERITY_META[item.severity].dot}`}
             />
-            Mức độ: {SEVERITY_STYLES[item.severity].label}
+            Mức độ: {SEVERITY_META[item.severity].label}
           </span>
         ) : (
           <span
