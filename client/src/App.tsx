@@ -1,11 +1,10 @@
-import { useState } from "react";
-
 import "./App.css";
 import { Route, Routes } from "react-router-dom";
 import PageAdmin from "./layouts/PageAdmin";
 import PageUser from "./layouts/PageUser";
 import UserMainContent from "./components/users/UserMainContent";
 import AdminMainContent from "./components/admin/AdminMainContent";
+import MyGarden from "./pages/MyGarden";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 
@@ -15,6 +14,7 @@ function App() {
       <Routes>
         <Route path="/" element={<PageUser />}>
           <Route index element={<UserMainContent />} />
+          <Route path="my-garden" element={<MyGarden />} />
         </Route>
         <Route path="/admin" element={<PageAdmin />}>
           <Route index element={<AdminMainContent />} />
