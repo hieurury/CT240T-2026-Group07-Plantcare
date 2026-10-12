@@ -44,8 +44,8 @@ public class DiseaseController {
     @PutMapping("/{diseaseCode}")
     // [PUT] /disease/{diseaseCode}
     public DiseaseResponse update(
-        @PathVariable String diseaseCode,
-        @RequestBody DiseaseRequest request) {
+            @PathVariable String diseaseCode,
+            @RequestBody DiseaseRequest request) {
         return service.update(diseaseCode, request);
     }
 }

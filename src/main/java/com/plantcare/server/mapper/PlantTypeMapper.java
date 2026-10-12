@@ -24,7 +24,7 @@ public class PlantTypeMapper {
                 .build();
     }
 
-    public PlantType toEntity(PlantTypeRequest request) {
+    public PlantType toEntity(PlantTypeRequest request, String defaultImageUrl) {
 
         return PlantType.builder()
                 .commonName(request.getCommonName())
@@ -33,11 +33,11 @@ public class PlantTypeMapper {
                 .lightRequirement(request.getLightRequirement())
                 .wateringIntervalDay(request.getWateringIntervalDay())
                 .soilType(request.getSoilType())
-                .defaultImageUrl(request.getDefaultImageUrl())
+                .defaultImageUrl(defaultImageUrl)
                 .build();
     }
 
-    public void update(PlantType entity, PlantTypeRequest request) {
+    public void update(PlantType entity, PlantTypeRequest request, String defaultImageUrl) {
 
         entity.setCommonName(request.getCommonName());
         entity.setScienificName(request.getScienificName());
@@ -45,6 +45,6 @@ public class PlantTypeMapper {
         entity.setLightRequirement(request.getLightRequirement());
         entity.setWateringIntervalDay(request.getWateringIntervalDay());
         entity.setSoilType(request.getSoilType());
-        entity.setDefaultImageUrl(request.getDefaultImageUrl());
+        entity.setDefaultImageUrl(defaultImageUrl);
     }
 }

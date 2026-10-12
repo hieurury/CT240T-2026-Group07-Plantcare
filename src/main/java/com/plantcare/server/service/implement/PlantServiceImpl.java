@@ -12,6 +12,7 @@ import com.plantcare.server.repository.PlantTypeRepository;
 import com.plantcare.server.service.interfaces.PlantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -22,6 +23,28 @@ public class PlantServiceImpl implements PlantService {
     private final PlantRepository plantRepository;
     private final PlantTypeRepository plantTypeRepository;
     private final PlantMapper plantMapper;
+
+    // theem anh
+    private String saveImage(MultipartFile file) {
+        if (file == null || file.isEmpty())
+            return null;
+        try {
+            String uploadDir = "uploads/";
+            java.io.File dir = new java.io.File(uploadDir);
+            if (!dir.exists())
+                dir.mkdirs();
+
+            // Tạo tên file duy nhất tránh trùng lặp
+            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
+            java.nio.file.Path path = java.nio.file.Paths.get(uploadDir + fileName);
+            java.nio.file.Files.copy(file.getInputStream(), path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+            // đường dẫn trả về sau khi lưu
+            return "/uploads/" + fileName;
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể lưu file ảnh: " + e.getMessage());
+        }
+    }
 
     @Override
     public List<PlantResponse> getAll() {
@@ -45,10 +68,14 @@ public class PlantServiceImpl implements PlantService {
         if (request.getPlantTypeId() != null) {
             plantType = plantTypeRepository.findById(request.getPlantTypeId())
                     .orElseThrow(() -> new BusinessException(
-                            ErrorCode.PLANT_TYPE_NOT_FOUND, "Không tìm thấy loại cây với ID: " + request.getPlantTypeId()));
+                            ErrorCode.PLANT_TYPE_NOT_FOUND,
+                            "Không tìm thấy loại cây với ID: " + request.getPlantTypeId()));
         }
 
-        Plant plant = plantMapper.toEntity(request, plantType);
+        // luu anh lay link
+        String imageUrl = saveImage(request.getImage());
+
+        Plant plant = plantMapper.toEntity(request, plantType, imageUrl);
 
         return plantMapper.toResponse(plantRepository.save(plant));
     }
@@ -63,10 +90,13 @@ public class PlantServiceImpl implements PlantService {
         if (request.getPlantTypeId() != null) {
             plantType = plantTypeRepository.findById(request.getPlantTypeId())
                     .orElseThrow(() -> new BusinessException(
-                            ErrorCode.PLANT_TYPE_NOT_FOUND, "Không tìm thấy loại cây với ID: " + request.getPlantTypeId()));
+                            ErrorCode.PLANT_TYPE_NOT_FOUND,
+                            "Không tìm thấy loại cây với ID: " + request.getPlantTypeId()));
         }
+        // luu anh lay link
+        String imageUrl = saveImage(request.getImage());
 
-        plantMapper.update(plant, request, plantType);
+        plantMapper.update(plant, request, plantType, imageUrl);
 
         return plantMapper.toResponse(plantRepository.save(plant));
     }

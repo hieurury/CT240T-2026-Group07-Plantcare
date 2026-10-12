@@ -3,13 +3,15 @@ package com.plantcare.server.controller;
 import com.plantcare.server.dto.request.PlantRequest;
 import com.plantcare.server.dto.response.PlantResponse;
 import com.plantcare.server.service.interfaces.PlantService;
+
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@RequestMapping({ "/plants"})
+@RequestMapping({ "/plants" })
 @RequiredArgsConstructor
 @CrossOrigin
 public class PlantController {
@@ -30,13 +32,13 @@ public class PlantController {
 
     // [POST] /plants
     @PostMapping
-    public PlantResponse create(@RequestBody PlantRequest request) {
+    public PlantResponse create(@ModelAttribute @Valid PlantRequest request) {
         return plantService.create(request);
     }
 
     // [PUT] /plants/{id}
     @PutMapping("/{id}")
-    public PlantResponse update(@PathVariable Integer id, @RequestBody PlantRequest request) {
+    public PlantResponse update(@PathVariable Integer id, @ModelAttribute @Valid PlantRequest request) {
         return plantService.update(id, request);
     }
 
