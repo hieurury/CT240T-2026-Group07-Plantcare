@@ -1,13 +1,128 @@
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap");
 @import "tailwindcss";
 
-body {
-  font-family: "Be Vietnam Pro", sans-serif;
-}
-
 :root {
+  /* Bảng màu gốc của người dùng */
   --color-primary: #047857;
   --color-secondary: #d1fae5;
   --color-background: #d2e6dc;
   --color-text: #3f5f54;
+
+  /* Brand Scale đồng bộ dựa trên --color-primary (#047857) và --color-secondary (#d1fae5) */
+  --pc-primary-50:  #ecfdf5;
+  --pc-primary-100: var(--color-secondary); /* #d1fae5 */
+  --pc-primary-200: #a7f3d0;
+  --pc-primary-300: #6ee7b7;
+  --pc-primary-400: #10b981;
+  --pc-primary-500: var(--color-primary);   /* #047857 - nút & hành động chính */
+  --pc-primary-600: #065f46;               /* hover */
+  --pc-primary-700: #064e3b;               /* active */
+  --pc-primary-800: #022c22;
+  --pc-primary-900: #011f18;
+
+  /* Neutrals & Surfaces đồng bộ với --color-background (#d2e6dc) */
+  --pc-bg:            var(--color-background); /* #d2e6dc - nền toàn trang */
+  --pc-surface:       #ffffff;                 /* thẻ, panel nổi trên nền xanh dịu */
+  --pc-surface-muted: #e4efe9;                 /* ô nhập input, hover row, chip */
+  --pc-surface-sunken:#c7dbd1;                 /* trạng thái nhấn, skeleton */
+  
+  /* Text đồng bộ với --color-text (#3f5f54) */
+  --pc-text:          #20382f;                 /* tiêu đề đậm, tương phản cao AAA */
+  --pc-text-muted:    var(--color-text);       /* #3f5f54 - văn bản mô tả, meta */
+  --pc-text-faint:    #6c8a7e;                 /* placeholder, chú thích mờ */
+  --pc-text-on-primary: #ffffff;
+
+  /* Semantic */
+  --pc-warning-bg: #fff7ed;
+  --pc-warning:    #c2410c;
+  --pc-danger-bg:  #fef2f2;
+  --pc-danger:     #b91c1c;
+
+  /* Radius tokens (góc bo sắc hiện đại) */
+  --pc-radius-none: 0;
+  --pc-radius-sm: 2px;
+  --pc-radius-md: 4px;
+  --pc-radius-lg: 8px;
+  --pc-radius-full: 9999px;
+
+  /* Shadow tokens (bóng đổ mang sắc độ xanh xám tự nhiên trên nền #d2e6dc) */
+  --pc-shadow-color: 25 50 40;
+  --pc-shadow-xs: 0 1px 2px rgb(var(--pc-shadow-color) / 0.06);
+  --pc-shadow-sm: 0 1px 3px rgb(var(--pc-shadow-color) / 0.08), 0 1px 2px rgb(var(--pc-shadow-color) / 0.04);
+  --pc-shadow-md: 0 4px 12px rgb(var(--pc-shadow-color) / 0.09), 0 2px 4px rgb(var(--pc-shadow-color) / 0.04);
+  --pc-shadow-lg: 0 12px 28px rgb(var(--pc-shadow-color) / 0.12), 0 4px 8px rgb(var(--pc-shadow-color) / 0.05);
+  --pc-shadow-inset: inset 0 1px 2px rgb(var(--pc-shadow-color) / 0.08);
+  --pc-ring-focus: 0 0 0 3px #a7f3d0;
+
+  /* Motion */
+  --pc-duration-fast: 120ms;
+  --pc-duration-base: 200ms;
+  --pc-duration-slow: 320ms;
+  --pc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --pc-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@theme {
+  --color-primary-50: var(--pc-primary-50);
+  --color-primary-100: var(--pc-primary-100);
+  --color-primary-200: var(--pc-primary-200);
+  --color-primary-300: var(--pc-primary-300);
+  --color-primary-400: var(--pc-primary-400);
+  --color-primary-500: var(--pc-primary-500);
+  --color-primary-600: var(--pc-primary-600);
+  --color-primary-700: var(--pc-primary-700);
+  --color-primary-800: var(--pc-primary-800);
+  --color-primary-900: var(--pc-primary-900);
+
+  --color-app: var(--pc-bg);
+  --color-surface: var(--pc-surface);
+  --color-surface-muted: var(--pc-surface-muted);
+  --color-surface-sunken: var(--pc-surface-sunken);
+
+  --color-ink: var(--pc-text);
+  --color-ink-muted: var(--pc-text-muted);
+  --color-ink-faint: var(--pc-text-faint);
+
+  --color-warning: var(--pc-warning);
+  --color-warning-bg: var(--pc-warning-bg);
+  --color-danger: var(--pc-danger);
+  --color-danger-bg: var(--pc-danger-bg);
+
+  --radius-sm: var(--pc-radius-sm);
+  --radius-md: var(--pc-radius-md);
+  --radius-lg: var(--pc-radius-lg);
+
+  --shadow-xs: var(--pc-shadow-xs);
+  --shadow-sm: var(--pc-shadow-sm);
+  --shadow-md: var(--pc-shadow-md);
+  --shadow-lg: var(--pc-shadow-lg);
+  --shadow-inset: var(--pc-shadow-inset);
+  --shadow-focus: var(--pc-ring-focus);
+}
+
+body {
+  font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--pc-bg);
+  color: var(--pc-text);
+  margin: 0;
+  min-height: 100vh;
+}
+
+@keyframes pc-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.pc-skeleton {
+  background-color: var(--pc-surface-sunken);
+  animation: pc-pulse 1.4s var(--pc-ease-in-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

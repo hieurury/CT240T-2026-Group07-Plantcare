@@ -1,6 +1,7 @@
 package com.plantcare.server.controller;
 
 import com.plantcare.server.dto.request.UserPlantRequest;
+import com.plantcare.server.dto.response.PlantResponse;
 import com.plantcare.server.dto.response.UserPlantResponse;
 import com.plantcare.server.service.interfaces.UserPlantService;
 import jakarta.validation.Valid;
@@ -38,6 +39,12 @@ public class UserPlantController {
         return userPlantService.getAllByUserId(userId);
     }
 
+    // [GET] /user-plants/user/{userId}/plants
+    @GetMapping("/user/{userId}/plants")
+    public List<PlantResponse> getAllPlantByUserId(@PathVariable Integer userId) {
+        return userPlantService.getAllPlantByUserId(userId);
+    }
+
     // [GET] /user-plants/plant/{plantId}
     @GetMapping("/plant/{plantId}")
     public List<UserPlantResponse> getByPlantId(@PathVariable Integer plantId) {
@@ -50,11 +57,33 @@ public class UserPlantController {
         return userPlantService.create(request);
     }
 
+    // [PUT] /user-plants?userId=1&plantId=2
+    @PutMapping
+    public UserPlantResponse update(
+            @RequestParam Integer userId,
+            @RequestParam Integer plantId,
+            @Valid @RequestBody UserPlantRequest request) {
+        return userPlantService.update(request);
+    }
+
+    // [PUT] /user-plants/{userId}/{plantId}
+    @PutMapping("/{userId}/{plantId}")
+    public UserPlantResponse updateByPath(
+            @PathVariable Integer userId,
+            @PathVariable Integer plantId,
+            @Valid @RequestBody UserPlantRequest request) {
+        return userPlantService.update(request);
+    }
+
     // [DELETE] /user-plants?userId=1&plantId=2
     @DeleteMapping
-    public void delete(
-            @RequestParam Integer userId,
-            @RequestParam Integer plantId) {
-        userPlantService.delete(userId, plantId);
+    public void delete(@RequestBody UserPlantRequest request) {
+        userPlantService.delete(request);
+    }
+
+    // [DELETE] /user-plants/{userId}/{plantId}
+    @DeleteMapping("/{userId}/{plantId}")
+    public void deleteByPath(@RequestBody UserPlantRequest request) {
+        userPlantService.delete(request);
     }
 }

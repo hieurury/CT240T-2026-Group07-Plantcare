@@ -3,6 +3,7 @@ import { Route, Routes, Navigate } from "react-router-dom";
 import PageUser from "./layouts/PageUser";
 import UserMainContent from "./components/users/UserMainContent";
 import AdminMainContent from "./components/admin/AdminMainContent";
+import MyGarden from "./pages/MyGarden";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import PlantGuide from "./pages/PlantGuide";
@@ -25,6 +26,7 @@ function App() {
         {/* Main User Site (Cẩm nang cây trồng, Trang chủ) */}
         <Route path="/" element={<PageUser />}>
           <Route index element={<UserMainContent />} />
+          <Route path="my-garden" element={<MyGarden />} />
           <Route path="plant-guide" element={<PlantGuide />} />
           <Route path="plant-guide/:id" element={<PlantGuideDetail />} />
         </Route>

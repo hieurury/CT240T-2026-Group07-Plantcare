@@ -26,16 +26,12 @@ public class PlantMapper {
                 .build();
     }
 
-    public Plant toEntity(PlantRequest request) {
-        return toEntity(request, null);
-    }
-
-    public Plant toEntity(PlantRequest request, PlantType plantType) {
+    public Plant toEntity(PlantRequest request, PlantType plantType, String imageUrl) {
         Plant entity = Plant.builder()
                 .plantName(request.getPlantName())
                 .plantingDate(request.getPlantingDate())
                 .location(request.getLocation())
-                .imageUrl(request.getImageUrl())
+                .imageUrl(imageUrl)
                 .notes(request.getNotes())
                 .plantType(plantType)
                 .isDeleted(false)
@@ -44,15 +40,11 @@ public class PlantMapper {
         return entity;
     }
 
-    public void update(Plant entity, PlantRequest request) {
-        update(entity, request, null);
-    }
-
-    public void update(Plant entity, PlantRequest request, PlantType plantType) {
+    public void update(Plant entity, PlantRequest request, PlantType plantType, String imageUrl) {
         entity.setPlantName(request.getPlantName());
         entity.setPlantingDate(request.getPlantingDate());
         entity.setLocation(request.getLocation());
-        entity.setImageUrl(request.getImageUrl());
+        entity.setImageUrl(imageUrl);
         entity.setNotes(request.getNotes());
         entity.setPlantType(plantType);
     }

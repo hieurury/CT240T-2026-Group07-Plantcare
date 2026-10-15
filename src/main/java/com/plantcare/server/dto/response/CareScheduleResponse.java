@@ -1,7 +1,6 @@
 package com.plantcare.server.dto.response;
 
 import java.time.LocalDate;
-import com.plantcare.server.entity.Plant;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
