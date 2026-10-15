@@ -1,7 +1,3 @@
-import axios from 'axios';
-
-const API_BASE_URL = 'http://localhost:8081/api';
-
 // Bật cờ mock data để dùng mock data trước theo yêu cầu của bạn
 const USE_MOCK = true;
 
@@ -82,14 +78,8 @@ export const MOCK_USER_PLANTS: Plant[] = [
   },
 ];
 
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('token');
-  return {
-    headers: {
-      Authorization: token ? `Bearer ${token}` : '',
-    },
-  };
-};
+import { apiClient } from './apiClient';
+import { authStore } from '../store/authStore';
 
 export const getCurrentUserId = (): number => {
   const directId = localStorage.getItem('userId');
@@ -97,16 +87,9 @@ export const getCurrentUserId = (): number => {
     return Number(directId);
   }
 
-  try {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      const parsed = JSON.parse(userStr);
-      if (parsed && parsed.id) {
-        return Number(parsed.id);
-      }
-    }
-  } catch {
-    // Ignore JSON parse error
+  const user = authStore.getUser();
+  if (user && user.id) {
+    return Number(user.id);
   }
 
   return 28;
@@ -122,10 +105,10 @@ export const gardenService = {
     }
 
     const uid = userId || getCurrentUserId();
-    const response = await axios.get<Plant[]>(
-      `${API_BASE_URL}/user-plants/user/${uid}/plants`,
-      getAuthHeaders()
+    const response = await apiClient.get<Plant[]>(
+      `/user-plants/user/${uid}/plants`
     );
     return response.data;
   },
 };
+
