@@ -1,24 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Droplets,
-  FlaskConical,
   Plus,
-  Scissors,
-  Sparkles,
-  Sun,
-  AlertTriangle,
   Clock,
   Radio,
   Coffee,
+  Loader2,
+  X,
+  Trash2,
 } from 'lucide-react';
+import {
+  gardenApiService,
+  type CareScheduleDTO,
+  type PlantDTO,
+} from '../../../services/gardenService';
 
 interface ScheduleTask {
   id: string;
-  type: 'water' | 'sunlight' | 'fertilizer' | 'ai-check' | 'mist' | 'prune' | 'garden-water';
+  scheduleId: number;
+  plantId: number;
+  type: 'water' | 'fertilizer' | 'prune' | 'general';
   typeLabel: string;
   time: string;
   plantName: string;
@@ -30,6 +35,7 @@ interface ScheduleTask {
 interface ScheduleDay {
   dayName: string;
   dateStr: string;
+  fullDate: string; // YYYY-MM-DD
   isCompletedDay?: boolean;
   badgeCount?: string;
   isRestDay?: boolean;
@@ -37,200 +43,232 @@ interface ScheduleDay {
 }
 
 export const CareScheduleView: React.FC = () => {
-  const [scheduleDays, setScheduleDays] = useState<ScheduleDay[]>([
-    {
-      dayName: 'Thứ 2',
-      dateStr: '14/10',
-      isCompletedDay: true,
-      tasks: [
-        {
-          id: 'task-mon-1',
-          type: 'water',
-          typeLabel: 'Tưới nước',
-          time: '08:30',
-          plantName: 'Lưỡi Hổ',
-          note: '150ml vòi phun sương',
-          completed: true,
-        },
-      ],
-    },
-    {
-      dayName: 'Thứ 3',
-      dateStr: '15/10',
-      isCompletedDay: true,
-      tasks: [
-        {
-          id: 'task-tue-1',
-          type: 'sunlight',
-          typeLabel: 'Phơi nắng',
-          time: '07:00',
-          plantName: 'Sen Đá Ngọc',
-          note: 'Ban công Đông (1.5h)',
-          completed: true,
-        },
-      ],
-    },
-    {
-      dayName: 'Thứ 4',
-      dateStr: '16/10',
-      badgeCount: '4 việc',
-      tasks: [
-        {
-          id: 'task-wed-1',
-          type: 'water',
-          typeLabel: 'Tưới nước',
-          time: '08:00',
-          plantName: 'Monstera Deliciosa',
-          note: '350ml nước lọc ẩm',
-          completed: false,
-        },
-        {
-          id: 'task-wed-2',
-          type: 'fertilizer',
-          typeLabel: 'Bón phân',
-          time: '10:00',
-          plantName: 'Cây Kim Tiền',
-          note: 'NPK 20-20-20 pha loãng',
-          completed: false,
-        },
-        {
-          id: 'task-wed-3',
-          type: 'ai-check',
-          typeLabel: 'AI Kiểm tra',
-          time: '15:00',
-          plantName: 'Cây Lan Ý',
-          note: 'Kiểm tra đốm nâu lá',
-          completed: false,
-          isAlert: true,
-        },
-        {
-          id: 'task-wed-4',
-          type: 'mist',
-          typeLabel: 'Phun sương',
-          time: '17:30',
-          plantName: 'Trầu Bà Thạch',
-          note: 'Cấp ẩm chiều ban công',
-          completed: false,
-        },
-      ],
-    },
-    {
-      dayName: 'Thứ 5',
-      dateStr: '17/10',
-      badgeCount: '1 việc',
-      tasks: [
-        {
-          id: 'task-thu-1',
-          type: 'water',
-          typeLabel: 'Tưới nước',
-          time: '08:30',
-          plantName: 'Trầu Bà Cẩm Thạch',
-          note: '200ml ẩm gốc, kiểm tra rễ',
-          completed: false,
-        },
-      ],
-    },
-    {
-      dayName: 'Thứ 6',
-      dateStr: '18/10',
-      badgeCount: '1 việc',
-      tasks: [
-        {
-          id: 'task-fri-1',
-          type: 'prune',
-          typeLabel: 'Cắt tỉa',
-          time: '16:30',
-          plantName: 'Bàng Singapore',
-          note: 'Tỉa lá già, vệ sinh kéo cồn',
-          completed: false,
-        },
-      ],
-    },
-    {
-      dayName: 'Thứ 7',
-      dateStr: '19/10',
-      badgeCount: '1 việc',
-      tasks: [
-        {
-          id: 'task-sat-1',
-          type: 'garden-water',
-          typeLabel: 'Tưới vườn',
-          time: '08:00',
-          plantName: 'Toàn bộ Vườn Đứng',
-          note: 'Chế độ tưới chậm 15 phút',
-          completed: false,
-        },
-      ],
-    },
-    {
-      dayName: 'Chủ Nhật',
-      dateStr: '20/10',
-      isRestDay: true,
-      tasks: [],
-    },
-  ]);
+  const [loading, setLoading] = useState(true);
+  const [plants, setPlants] = useState<PlantDTO[]>([]);
+  const [schedules, setSchedules] = useState<CareScheduleDTO[]>([]);
+  const [scheduleDays, setScheduleDays] = useState<ScheduleDay[]>([]);
 
-  const toggleTask = (dayIndex: number, taskId: string) => {
+  // Modal tạo lịch mới
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [newPlantId, setNewPlantId] = useState<number>(0);
+  const [newInterval, setNewInterval] = useState<number>(3);
+  const [newTime, setNewTime] = useState<string>('08:00');
+  const [newDosage, setNewDosage] = useState<string>('Tưới 200ml nước đều quanh gốc cây');
+  const [newStartDate, setNewStartDate] = useState<string>(
+    new Date().toISOString().split('T')[0]
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Sinh 7 ngày của tuần hiện tại
+  const generateCurrentWeekDays = useCallback(
+    (fetchedSchedules: CareScheduleDTO[], fetchedPlants: PlantDTO[]) => {
+      const plantMap = new Map<number, PlantDTO>(fetchedPlants.map((p) => [p.id, p]));
+      const now = new Date();
+      // Bắt đầu từ thứ 2 của tuần này
+      const currentDay = now.getDay();
+      const distanceToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + distanceToMonday);
+
+      const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+      const days: ScheduleDay[] = [];
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const fullDate = `${yyyy}-${mm}-${dd}`;
+        const dateStr = `${dd}/${mm}`;
+
+        // Lọc các lịch trùng ngày đến hạn hoặc theo chu kỳ
+        const dayTasks: ScheduleTask[] = [];
+
+        fetchedSchedules.forEach((sch) => {
+          if (!sch.isActive) return;
+          const p = plantMap.get(sch.plantId);
+          const pName = p ? p.plantName : `Cây #${sch.plantId}`;
+
+          let matches = false;
+          if (sch.nextDueDate === fullDate) {
+            matches = true;
+          } else if (sch.nextDueDate) {
+            const dueDate = new Date(sch.nextDueDate);
+            const diffDays = Math.round(
+              (d.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24)
+            );
+            if (diffDays >= 0 && sch.intervalDay > 0 && diffDays % sch.intervalDay === 0) {
+              matches = true;
+            }
+          }
+
+          if (matches) {
+            dayTasks.push({
+              id: `task-${sch.id}-${fullDate}`,
+              scheduleId: sch.id,
+              plantId: sch.plantId,
+              type: 'water',
+              typeLabel: 'Tưới nước',
+              time: sch.reminderTime ? sch.reminderTime.substring(0, 5) : '08:00',
+              plantName: pName,
+              note: sch.dosageNotes || 'Tưới ẩm gốc và kiểm tra lá',
+              completed: false,
+            });
+          }
+        });
+
+        days.push({
+          dayName: dayNames[i],
+          dateStr,
+          fullDate,
+          badgeCount: dayTasks.length > 0 ? `${dayTasks.length} việc` : undefined,
+          isRestDay: dayTasks.length === 0,
+          tasks: dayTasks,
+        });
+      }
+
+      setScheduleDays(days);
+    },
+    []
+  );
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [allPlants, allSchedules] = await Promise.all([
+        gardenApiService.getUserPlants(),
+        gardenApiService.getCareSchedules(),
+      ]);
+
+      setPlants(allPlants);
+      setSchedules(allSchedules);
+      if (allPlants.length > 0 && newPlantId === 0) {
+        setNewPlantId(allPlants[0].id);
+      }
+
+      generateCurrentWeekDays(allSchedules, allPlants);
+    } catch (err) {
+      console.error('Lỗi khi tải lịch chăm sóc:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [generateCurrentWeekDays, newPlantId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Đánh dấu hoàn thành task và ghi nhận Care Log lên backend
+  const toggleTask = async (dayIndex: number, taskId: string, scheduleId: number) => {
+    const day = scheduleDays[dayIndex];
+    const task = day?.tasks.find((t) => t.id === taskId);
+    const newStatus = !task?.completed;
+
     setScheduleDays((prev) =>
-      prev.map((day, idx) => {
-        if (idx !== dayIndex) return day;
+      prev.map((d, idx) => {
+        if (idx !== dayIndex) return d;
         return {
-          ...day,
-          tasks: day.tasks.map((task) =>
-            task.id === taskId ? { ...task, completed: !task.completed } : task
-          ),
+          ...d,
+          tasks: d.tasks.map((t) => (t.id === taskId ? { ...t, completed: newStatus } : t)),
         };
       })
     );
-  };
 
-  const getTaskIcon = (type: ScheduleTask['type']) => {
-    switch (type) {
-      case 'water':
-      case 'garden-water':
-      case 'mist':
-        return <Droplets size={12} className="text-[#0284c7]" />;
-      case 'sunlight':
-        return <Sun size={12} className="text-[#eab308]" />;
-      case 'fertilizer':
-        return <FlaskConical size={12} className="text-[#059669]" />;
-      case 'ai-check':
-        return <Sparkles size={12} className="text-danger" />;
-      case 'prune':
-        return <Scissors size={12} className="text-[#d97706]" />;
+    if (newStatus) {
+      try {
+        await gardenApiService.createCareLog({
+          careScheduleId: scheduleId,
+          performedAt: day.fullDate,
+          healthNote: `Hoàn tất chăm sóc theo lịch ngày ${day.dateStr}`,
+        });
+      } catch (err) {
+        console.warn('Lỗi khi tạo nhật ký:', err);
+      }
     }
   };
 
+  // Tạo lịch chăm sóc mới vào server
+  const handleCreateSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPlantId) return;
+
+    try {
+      setIsSubmitting(true);
+      await gardenApiService.createCareSchedule({
+        plantId: Number(newPlantId),
+        intervalDay: Number(newInterval),
+        reminderTime: `${newTime}:00`,
+        dosageNotes: newDosage.trim(),
+        nextDueDate: newStartDate,
+        isActive: true,
+      });
+
+      setIsCreateModalOpen(false);
+      await loadData();
+    } catch (err) {
+      console.error('Không thể tạo lịch chăm sóc:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Xóa lịch chăm sóc
+  const handleDeleteSchedule = async (scheduleId: number) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa lịch chăm sóc này?')) return;
+    try {
+      await gardenApiService.deleteCareSchedule(scheduleId);
+      await loadData();
+    } catch (err) {
+      console.error('Lỗi khi xóa lịch chăm sóc:', err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[350px] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+        <p className="text-xs text-ink-muted">Đang tải bảng lịch chu kỳ chăm sóc từ máy chủ...</p>
+      </div>
+    );
+  }
+
+  const totalTasksInWeek = scheduleDays.reduce((acc, d) => acc + d.tasks.length, 0);
+  const completedTasksInWeek = scheduleDays.reduce(
+    (acc, d) => acc + d.tasks.filter((t) => t.completed).length,
+    0
+  );
+  const completionPercent =
+    totalTasksInWeek > 0 ? Math.round((completedTasksInWeek / totalTasksInWeek) * 100) : 0;
+
   return (
     <div className="space-y-6">
-      {/* 1. Header row with title & Create button */}
+      {/* 1. Tiêu đề và nút Tạo lịch mới */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-ink flex items-center gap-2">
-              <span>Lịch chăm sóc vườn cây</span>
-              <Calendar size={20} className="text-primary-600" />
-            </h2>
-          </div>
+          <h2 className="text-xl sm:text-2xl font-bold text-ink flex items-center gap-2">
+            <span>Lịch chăm sóc vườn cây</span>
+            <Calendar size={20} className="text-primary-600" />
+          </h2>
           <p className="mt-1 text-xs text-ink-muted">
-            Quản lý chu kỳ nước, dinh dưỡng & sức khỏe từng cây theo lịch khoa học
+            Quản lý chu kỳ nước, dinh dưỡng & sức khỏe từng cây theo dữ liệu thực từ máy chủ
           </p>
         </div>
 
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-500 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-600 active:scale-98 shrink-0"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 px-3.5 text-xs font-semibold text-white shadow-sm transition active:scale-98 shrink-0 cursor-pointer"
         >
           <Plus size={15} />
           <span>Tạo lịch chăm sóc mới</span>
         </button>
       </div>
 
-      {/* 2. Main Calendar Week Board */}
+      {/* 2. Bảng Lịch Tuần (Main Week Board) */}
       <div className="rounded-xl bg-surface p-5 sm:p-6 shadow-sm border border-surface-muted/60 space-y-4">
-        {/* Navigation & Status Indicators */}
+        {/* Navigation & Thống kê tuần */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-surface-muted pb-3.5">
-          {/* Week range */}
           <div className="flex items-center gap-3">
             <div className="flex items-center rounded-lg border border-surface-muted bg-surface-muted/40 p-0.5">
               <button
@@ -249,11 +287,10 @@ export const CareScheduleView: React.FC = () => {
               </button>
             </div>
             <h3 className="text-sm sm:text-base font-bold text-ink">
-              14 Tháng 10 – 20 Tháng 10, 2026
+              Lịch trình 7 ngày tuần này
             </h3>
           </div>
 
-          {/* Legend dots */}
           <div className="flex items-center gap-4 text-xs text-ink-muted">
             <span className="flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-primary-600" />
@@ -266,32 +303,26 @@ export const CareScheduleView: React.FC = () => {
           </div>
         </div>
 
-        {/* 7 Days Grid */}
+        {/* 7 Cột Ngày */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
           {scheduleDays.map((day, dayIdx) => (
             <div
               key={day.dayName}
-              className={`flex flex-col rounded-xl border p-3 min-h-[290px] transition ${
-                day.dayName === 'Thứ 4'
-                  ? 'bg-surface border-primary-300 shadow-xs ring-1 ring-primary-100'
-                  : 'bg-surface-muted/30 border-surface-muted/70 hover:bg-surface hover:border-primary-200'
+              className={`flex flex-col rounded-xl border p-3 min-h-[280px] transition ${
+                day.tasks.length > 0
+                  ? 'bg-surface border-primary-200/80 shadow-xs ring-1 ring-primary-100/50'
+                  : 'bg-surface-muted/30 border-surface-muted/70'
               }`}
             >
-              {/* Day Header */}
+              {/* Tiêu đề ngày */}
               <div className="flex items-center justify-between border-b border-surface-muted/70 pb-2 mb-2.5">
                 <div>
                   <p className="text-xs font-semibold text-ink">{day.dayName}</p>
                   <p className="text-[11px] text-ink-faint font-medium">{day.dateStr}</p>
                 </div>
 
-                {day.isCompletedDay && (
-                  <span className="flex size-5 items-center justify-center rounded-full bg-primary-100 text-primary-700">
-                    <Check size={12} strokeWidth={2.5} />
-                  </span>
-                )}
-
                 {day.badgeCount && (
-                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
+                  <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[10px] font-semibold text-primary-800">
                     {day.badgeCount}
                   </span>
                 )}
@@ -303,38 +334,33 @@ export const CareScheduleView: React.FC = () => {
                 )}
               </div>
 
-              {/* Tasks List */}
+              {/* Danh sách nhiệm vụ trong ngày */}
               <div className="flex-1 space-y-2">
                 {day.isRestDay ? (
                   <div className="flex flex-col items-center justify-center h-full text-center p-3 text-ink-faint border border-dashed border-surface-muted rounded-lg">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-surface-muted mb-2 text-ink-muted">
-                      <Coffee size={16} />
+                    <span className="flex size-7 items-center justify-center rounded-full bg-surface-muted mb-1 text-ink-muted">
+                      <Coffee size={14} />
                     </span>
-                    <p className="text-xs font-bold text-ink">Ngày nghỉ của cây</p>
-                    <p className="text-[11px] text-ink-muted mt-1 leading-snug">
-                      Không có tác vụ nặng. Để đất thông thoáng tự nhiên.
+                    <p className="text-xs font-semibold text-ink">Ngày nghỉ</p>
+                    <p className="text-[10px] text-ink-faint mt-0.5">
+                      Đất thông thoáng tự nhiên.
                     </p>
                   </div>
                 ) : (
                   day.tasks.map((task) => (
                     <div
                       key={task.id}
-                      onClick={() => toggleTask(dayIdx, task.id)}
+                      onClick={() => toggleTask(dayIdx, task.id, task.scheduleId)}
                       className={`group flex flex-col p-2.5 rounded-lg border text-xs transition cursor-pointer ${
                         task.completed
                           ? 'bg-surface-muted/60 border-transparent opacity-85'
-                          : task.isAlert
-                          ? 'bg-[#fff5f5] border-danger/30 hover:border-danger/60'
-                          : 'bg-surface border-surface-muted hover:border-primary-200 hover:shadow-xs'
+                          : 'bg-surface border-surface-muted hover:border-primary-300 hover:shadow-xs'
                       }`}
                     >
-                      {/* Top line: Type + Time */}
                       <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="flex items-center gap-1 font-semibold text-ink-muted">
-                          {getTaskIcon(task.type)}
-                          <span className={task.isAlert ? 'text-danger' : ''}>
-                            {task.typeLabel}
-                          </span>
+                        <span className="flex items-center gap-1 font-semibold text-primary-700">
+                          <Droplets size={12} className="text-primary-600" />
+                          <span>{task.typeLabel}</span>
                         </span>
                         <span className="text-[10px] text-ink-faint flex items-center gap-0.5">
                           <Clock size={10} />
@@ -342,37 +368,42 @@ export const CareScheduleView: React.FC = () => {
                         </span>
                       </div>
 
-                      {/* Plant name */}
                       <p
                         className={`font-bold text-xs truncate ${
-                          task.completed
-                            ? 'line-through text-ink-muted'
-                            : task.isAlert
-                            ? 'text-danger'
-                            : 'text-ink'
+                          task.completed ? 'line-through text-ink-muted' : 'text-ink'
                         }`}
                       >
                         {task.plantName}
                       </p>
 
-                      {/* Instruction note */}
                       <p className="text-[10px] text-ink-faint mt-0.5 line-clamp-2 leading-tight">
                         {task.note}
                       </p>
 
-                      {/* Completed button / checkbox */}
                       <div className="mt-2 pt-1 border-t border-surface-muted/50 flex items-center justify-between">
                         {task.completed ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary-700">
                             <Check size={11} strokeWidth={2.5} />
-                            <span>Đã hoàn thành</span>
+                            <span>Đã xong</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[10px] text-ink-faint group-hover:text-primary-700">
                             <span className="size-3.5 rounded border border-ink-faint/50 group-hover:border-primary-500 flex items-center justify-center" />
-                            <span>Chưa thực hiện</span>
+                            <span>Chưa làm</span>
                           </span>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteSchedule(task.scheduleId);
+                          }}
+                          title="Xóa lịch này"
+                          className="text-ink-faint hover:text-red-600 p-0.5 rounded transition"
+                        >
+                          <Trash2 size={12} />
+                        </button>
                       </div>
                     </div>
                   ))
@@ -383,98 +414,157 @@ export const CareScheduleView: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Bottom 3 Summary Widgets */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Widget 1: Tiến độ tuần này */}
+      {/* 3. Khối tóm tắt tiến độ */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="rounded-xl bg-surface p-5 shadow-sm border border-surface-muted/60 space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
               <Calendar size={15} className="text-primary-600" />
-              <span>Tiến độ tuần này</span>
+              <span>Tiến độ chăm sóc tuần này</span>
             </h4>
             <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[11px] font-bold text-primary-800">
-              38% xong
+              {completionPercent}% hoàn thành
             </span>
           </div>
 
           <div>
             <p className="text-2xl font-bold text-ink">
-              3<span className="text-sm font-normal text-ink-faint">/8</span>{' '}
+              {completedTasksInWeek}
+              <span className="text-sm font-normal text-ink-faint">/{totalTasksInWeek}</span>{' '}
               <span className="text-xs font-medium text-ink-muted">
-                Tác vụ đã hoàn tất đúng kế hoạch
+                Tác vụ đã hoàn tất và ghi log
               </span>
             </p>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-              <div className="h-full bg-primary-500 rounded-full w-[38%]" />
+              <div
+                className="h-full bg-primary-500 rounded-full transition-all duration-300"
+                style={{ width: `${completionPercent}%` }}
+              />
             </div>
-            <p className="mt-2 text-[11px] text-ink-faint">Còn 5 tác vụ trong 4 ngày tới</p>
-          </div>
-        </div>
-
-        {/* Widget 2: Cần chú ý nhất hôm nay */}
-        <div className="rounded-xl bg-[#fffaf5] p-5 shadow-sm border border-[#fed7aa]/60 space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs sm:text-sm font-bold text-[#c2410c] flex items-center gap-1.5">
-              <AlertTriangle size={15} className="text-[#ea580c]" />
-              <span>Cần chú ý nhất hôm nay</span>
-            </h4>
-            <span className="rounded-full bg-[#ffedd5] px-2 py-0.5 text-[11px] font-bold text-[#c2410c]">
-              Ưu tiên cao
-            </span>
-          </div>
-
-          <div>
-            <p className="font-bold text-sm text-ink">Cây Lan Ý (Chậu 04)</p>
-            <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-              Chẩn đoán bệnh Đốm lá Cercospora. Hẹn quét AI tái khám sinh học lúc 15:00 hôm nay sau 48h cách ly.
+            <p className="mt-2 text-[11px] text-ink-faint">
+              Còn {totalTasksInWeek - completedTasksInWeek} tác vụ đang chờ thực hiện
             </p>
-            <div className="mt-2.5 flex items-center justify-between pt-2 border-t border-[#fed7aa]/40">
-              <span className="text-[11px] font-semibold text-[#c2410c]">
-                Tình trạng: Đang theo dõi sát
-              </span>
-              <button
-                type="button"
-                className="text-xs font-bold text-danger hover:underline"
-              >
-                Xem hồ sơ bệnh
-              </button>
-            </div>
           </div>
         </div>
 
-        {/* Widget 3: Dự báo vi khí hậu & Tưới AI */}
-        <div className="rounded-xl bg-[#f0fdf4] p-5 shadow-sm border border-primary-200/60 space-y-3">
+        <div className="rounded-xl bg-primary-50/40 p-5 shadow-sm border border-primary-200/50 space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-xs sm:text-sm font-bold text-primary-900 flex items-center gap-1.5">
               <Radio size={15} className="text-primary-600" />
-              <span>Dự báo vi khí hậu & Tưới AI</span>
+              <span>Tổng số lịch đang hoạt động</span>
             </h4>
             <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[11px] font-bold text-primary-800">
-              Khuyến dùng
+              {schedules.filter((s) => s.isActive).length} chu kỳ
             </span>
           </div>
 
           <div>
-            <div className="flex items-center gap-3 text-xs font-semibold text-primary-800">
-              <span className="flex items-center gap-1">
-                <Droplets size={12} className="text-[#0284c7]" />
-                <span>76% Độ ẩm</span>
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <Sun size={12} className="text-[#eab308]" />
-                <span>28°C Nhiệt độ</span>
-              </span>
-            </div>
-            <p className="text-xs text-primary-950/90 mt-1.5 leading-relaxed">
-              Độ ẩm không khí cao. <strong className="text-primary-900">Giảm 20% lượng nước tưới sáng nay</strong> để tránh ngập úng rễ và phòng ngừa nấm mốc.
-            </p>
-            <p className="mt-2 text-[10px] text-primary-700 italic">
-              Cập nhật tự động từ trạm cảm biến ban công
+            <p className="text-xs text-primary-950/90 leading-relaxed">
+              Các lịch chăm sóc được đồng bộ tự động với máy chủ cơ sở dữ liệu. Bấm vào từng tác vụ để xác nhận hoàn thành và lưu vào nhật ký chăm sóc.
             </p>
           </div>
         </div>
       </div>
+
+      {/* 4. Modal Tạo Lịch Chăm Sóc Mới */}
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in">
+          <div className="w-full max-w-md bg-surface rounded-2xl shadow-xl border border-surface-muted p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-surface-muted pb-3">
+              <h3 className="text-base font-bold text-ink">Thiết lập lịch chăm sóc mới</h3>
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(false)}
+                className="p-1 text-ink-faint hover:text-ink rounded-lg transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSchedule} className="space-y-3.5">
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-ink">Chọn cây cần lập lịch</label>
+                <select
+                  value={newPlantId}
+                  onChange={(e) => setNewPlantId(Number(e.target.value))}
+                  className="w-full p-2.5 rounded-xl border border-surface-muted bg-surface text-ink text-xs focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none"
+                >
+                  {plants.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.plantName} ({p.location || 'Trong nhà'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-ink">Chu kỳ (Số ngày/lần)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="60"
+                    required
+                    value={newInterval}
+                    onChange={(e) => setNewInterval(Number(e.target.value))}
+                    className="w-full p-2.5 rounded-xl border border-surface-muted bg-surface text-ink text-xs focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-ink">Giờ nhắc nhở</label>
+                  <input
+                    type="time"
+                    required
+                    value={newTime}
+                    onChange={(e) => setNewTime(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-surface-muted bg-surface text-ink text-xs focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-ink">Ngày bắt đầu áp dụng</label>
+                <input
+                  type="date"
+                  required
+                  value={newStartDate}
+                  onChange={(e) => setNewStartDate(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-surface-muted bg-surface text-ink text-xs focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-ink">Ghi chú liều lượng / dặn dò</label>
+                <textarea
+                  rows={2}
+                  value={newDosage}
+                  onChange={(e) => setNewDosage(e.target.value)}
+                  placeholder="Ví dụ: Tưới 200ml nước đều quanh chậu"
+                  className="w-full p-2.5 rounded-xl border border-surface-muted bg-surface text-ink text-xs focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none resize-none"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-surface-muted">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateModalOpen(false)}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold text-ink-muted hover:bg-surface-muted transition"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubmitting ? 'Đang lưu...' : 'Lưu lịch chăm sóc'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

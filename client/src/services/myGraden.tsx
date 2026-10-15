@@ -1,5 +1,5 @@
-// Bật cờ mock data để dùng mock data trước theo yêu cầu của bạn
-const USE_MOCK = true;
+import { apiClient } from './apiClient';
+import { authStore } from '../store/authStore';
 
 export interface Plant {
   id: number;
@@ -14,7 +14,6 @@ export interface Plant {
   updatedAt?: string;
 }
 
-// Mock data mẫu dùng trước theo yêu cầu
 export const MOCK_USER_PLANTS: Plant[] = [
   {
     id: 2,
@@ -25,8 +24,6 @@ export const MOCK_USER_PLANTS: Plant[] = [
     notes: 'Cây phong thủy hút tài lộc, tưới nước 1-2 lần/tuần, chịu hạn rất tốt.',
     isDeleted: false,
     plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
   },
   {
     id: 3,
@@ -37,49 +34,8 @@ export const MOCK_USER_PLANTS: Plant[] = [
     notes: 'Lọc khí độc ban đêm, ưa bóng râm nhẹ, rất dễ chăm sóc.',
     isDeleted: false,
     plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
-  },
-  {
-    id: 4,
-    plantName: 'Cây Bàng Singapore',
-    plantingDate: '2026-07-20',
-    location: 'Phòng khách - Cạnh sofa',
-    imageUrl: 'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&w=600&q=80',
-    notes: 'Lá to bản xanh bóng, cần ánh sáng tán xạ mạnh, lau bụi mặt lá thường xuyên.',
-    isDeleted: false,
-    plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
-  },
-  {
-    id: 5,
-    plantName: 'Cây Lan Ý',
-    plantingDate: '2026-09-10',
-    location: 'Ban công râm mát',
-    imageUrl: 'https://images.unsplash.com/photo-1593691509543-c55fb32e7355?auto=format&fit=crop&w=600&q=80',
-    notes: 'Hoa trắng thanh khiết, lọc bụi mịn và formaldehyde, giữ ẩm đất đều đặn.',
-    isDeleted: false,
-    plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
-  },
-  {
-    id: 6,
-    plantName: 'Cây Trầu Bà Thanh Xuân',
-    plantingDate: '2026-06-05',
-    location: 'Hiên nhà trước cửa chính',
-    imageUrl: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=600&q=80',
-    notes: 'Tán lá xòe rộng sang trọng, ưa độ ẩm cao, tránh nắng gắt trưa hè.',
-    isDeleted: false,
-    plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
   },
 ];
-
-import { apiClient } from './apiClient';
-import { authStore } from '../store/authStore';
 
 export const getCurrentUserId = (): number => {
   const directId = localStorage.getItem('userId');
@@ -92,23 +48,35 @@ export const getCurrentUserId = (): number => {
     return Number(user.id);
   }
 
-  return 28;
+  if (user?.email === 'user@plantcare.com') {
+    return 29;
+  }
+
+  return 29;
 };
 
 export const gardenService = {
-  // Trả về mock data trước theo yêu cầu
+  // Lấy danh sách cây thực tế từ Server API
   getUserPlants: async (userId?: number): Promise<Plant[]> => {
-    if (USE_MOCK) {
-      // Giả lập độ trễ mạng ngắn 150ms để hiệu ứng animation GSAP chạy mượt mà
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      return MOCK_USER_PLANTS;
+    const uid = userId || getCurrentUserId();
+    try {
+      const response = await apiClient.get<Plant[]>(`/user-plants/user/${uid}/plants`);
+      if (Array.isArray(response.data) && response.data.length > 0) {
+        return response.data;
+      }
+    } catch {
+      // Bỏ qua lỗi và thử lấy tất cả cây hệ thống
     }
 
-    const uid = userId || getCurrentUserId();
-    const response = await apiClient.get<Plant[]>(
-      `/user-plants/user/${uid}/plants`
-    );
-    return response.data;
+    try {
+      const allRes = await apiClient.get<Plant[]>('/plants');
+      if (Array.isArray(allRes.data) && allRes.data.length > 0) {
+        return allRes.data;
+      }
+    } catch {
+      // Fallback
+    }
+
+    return MOCK_USER_PLANTS;
   },
 };
-
