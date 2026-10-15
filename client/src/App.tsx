@@ -3,7 +3,7 @@ import { Route, Routes, Navigate } from "react-router-dom";
 import PageUser from "./layouts/PageUser";
 import UserMainContent from "./components/users/UserMainContent";
 import AdminMainContent from "./components/admin/AdminMainContent";
-import MyGarden from "./pages/MyGarden";
+import MyGarden from "./pages/garden";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import PlantGuide from "./pages/PlantGuide";
