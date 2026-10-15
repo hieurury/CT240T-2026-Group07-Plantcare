@@ -15,6 +15,10 @@ export default function UserHeader() {
       to: "/plant-guide",
     },
     {
+      label: "Bác sĩ AI (Chẩn đoán)",
+      to: "/diagnose",
+    },
+    {
       label: "Tài khoản",
       to: "/account",
     },
