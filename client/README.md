@@ -26,16 +26,19 @@ Dự án giao diện người dùng cho môn học CT240.
 Yêu cầu môi trường: Node.js (phiên bản 18 trở lên).
 
 1. Cài đặt các gói phụ thuộc:
+
 ```bash
 npm install
 ```
 
 2. Khởi chạy môi trường phát triển:
+
 ```bash
 npm run dev
 ```
 
 3. Xây dựng dự án:
+
 ```bash
 npm run build
 ```
