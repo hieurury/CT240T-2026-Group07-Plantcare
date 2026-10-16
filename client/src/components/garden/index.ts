@@ -2,6 +2,7 @@
 export { default as GardenGreetingHero } from './common/GardenGreetingHero';
 export { default as GardenTabsBar, type GardenTabType } from './common/GardenTabsBar';
 export { default as PlantDetailModal } from './common/PlantDetailModal';
+export { default as AddPlantModal } from './common/AddPlantModal';
 export { default as PottedPlantIllustration } from './common/PottedPlantIllustration';
 
 // Tab 1: Vườn cây của tôi (Overview)

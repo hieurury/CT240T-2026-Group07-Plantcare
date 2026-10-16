@@ -12,9 +12,9 @@ interface GardenOverviewViewProps {
   stats: GardenStats;
   tasks: CareTaskItem[];
   plants: GardenPlantItem[];
-  aiAlert: AiDiagnosisAlert;
-  environment: GardenEnvironment;
-  assistantTip: PlantAssistantTip;
+  aiAlert?: AiDiagnosisAlert | null;
+  environment?: GardenEnvironment | null;
+  assistantTip?: PlantAssistantTip | null;
   onToggleTask: (taskId: string) => void;
   onSelectPlant: (plant: GardenPlantItem) => void;
 }
@@ -47,13 +47,13 @@ export const GardenOverviewView: React.FC<GardenOverviewViewProps> = ({
 
         {/* Right Column (~35%) */}
         <div className="lg:col-span-4 space-y-6">
-          <AiDiagnosisAlertWidget alert={aiAlert} />
+          {aiAlert && <AiDiagnosisAlertWidget alert={aiAlert} />}
           <SelectedPlantWidget
             plant={plants[0]}
             onOpenDetail={onSelectPlant}
           />
-          <GardenEnvironmentWidget environment={environment} />
-          <PlantAssistantTipWidget tip={assistantTip} />
+          {environment && <GardenEnvironmentWidget environment={environment} />}
+          {assistantTip && <PlantAssistantTipWidget tip={assistantTip} />}
         </div>
       </div>
     </div>

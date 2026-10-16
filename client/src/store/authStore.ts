@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { AuthResponse, AuthState, User } from '../types/auth';
-import { isTokenExpired } from '../utils/token';
+import { isTokenExpired, decodeJwtPayload } from '../utils/token';
 
 const TOKEN_KEY = 'token';
 const USER_KEY = 'user';
@@ -13,6 +13,14 @@ const getInitialState = (): AuthState => {
     const user: User | null = userStr ? JSON.parse(userStr) : null;
 
     if (token && !isTokenExpired(token)) {
+      if (user && !user.id) {
+        const payload = decodeJwtPayload(token);
+        const extractedId = (payload?.userId as number | undefined) || (payload?.id as number | undefined);
+        if (extractedId) {
+          user.id = Number(extractedId);
+          localStorage.setItem(USER_KEY, JSON.stringify(user));
+        }
+      }
       return {
         user,
         token,
@@ -53,7 +61,17 @@ export const authStore = {
   isAuthenticated: (): boolean => currentState.isAuthenticated,
 
   setAuth: (authData: AuthResponse): void => {
+    let userId = authData.id || authData.userId;
+    if (!userId && authData.token) {
+      const payload = decodeJwtPayload(authData.token);
+      const extractedId = (payload?.userId as number | undefined) || (payload?.id as number | undefined);
+      if (extractedId) {
+        userId = Number(extractedId);
+      }
+    }
+
     const user: User = {
+      id: userId,
       email: authData.email,
       fullName: authData.fullName,
       role: authData.role,

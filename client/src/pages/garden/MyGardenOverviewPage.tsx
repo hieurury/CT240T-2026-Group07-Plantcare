@@ -2,12 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   GardenOverviewView,
   PlantDetailModal,
+  AddPlantModal,
 } from '../../components/garden';
-import {
-  mockAiAlert,
-  mockEnvironmentSensors,
-  mockAssistantTip,
-} from '../../data/mockGardenData';
 import type { GardenPlantItem, CareTaskItem, GardenStats } from '../../types/garden';
 import type { Plant } from '../../services/myGraden';
 import {
@@ -15,7 +11,7 @@ import {
   type PlantDTO,
   type CareScheduleDTO,
 } from '../../services/gardenService';
-import { Loader2, Plus, Sprout, X } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 
 export const MyGardenOverviewPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
@@ -24,15 +20,15 @@ export const MyGardenOverviewPage: React.FC = () => {
   const [tasks, setTasks] = useState<CareTaskItem[]>([]);
   const [selectedPlant, setSelectedPlant] = useState<GardenPlantItem | null>(null);
 
-  // Modal thêm cây vào vườn
+  // Modal thêm cây mới vào vườn
   const [isAddPlantOpen, setIsAddPlantOpen] = useState<boolean>(false);
-  const [availablePlants, setAvailablePlants] = useState<PlantDTO[]>([]);
-  const [isAdding, setIsAdding] = useState<boolean>(false);
 
   // Tải dữ liệu thực từ server
-  const loadGardenData = useCallback(async () => {
+  const loadGardenData = useCallback(async (showFullLoader = true) => {
     try {
-      setLoading(true);
+      if (showFullLoader) {
+        setLoading(true);
+      }
       const [plantsData, schedulesData] = await Promise.all([
         gardenApiService.getUserPlants(),
         gardenApiService.getCareSchedules(),
@@ -44,15 +40,18 @@ export const MyGardenOverviewPage: React.FC = () => {
       // Chuyển đổi CareSchedules thành danh sách Task cho hôm nay
       const plantMap = new Map<number, PlantDTO>(plantsData.map((p) => [p.id, p]));
 
-      const todayTasks: CareTaskItem[] = schedulesData.map((s) => {
-        const p = plantMap.get(s.plantId);
+      // Chỉ lấy task và lịch của các cây thuộc sở hữu của người dùng hiện tại
+      const userSchedules = schedulesData.filter((s) => plantMap.has(s.plantId));
+
+      const todayTasks: CareTaskItem[] = userSchedules.map((s) => {
+        const p = plantMap.get(s.plantId)!;
         return {
           id: String(s.id),
           type: 'water',
           title: s.dosageNotes || 'Tưới nước định kỳ cho cây',
-          plantName: p?.plantName || `Cây #${s.plantId}`,
+          plantName: p.plantName,
           time: s.reminderTime ? s.reminderTime.substring(0, 5) : '08:00',
-          location: p?.location || 'Trong nhà',
+          location: p.location || 'Trong nhà',
           completed: false,
         };
       });
@@ -69,7 +68,7 @@ export const MyGardenOverviewPage: React.FC = () => {
     loadGardenData();
 
     const handleOpen = () => {
-      handleOpenAddPlant();
+      setIsAddPlantOpen(true);
     };
 
     window.addEventListener('garden:open-add-plant', handleOpen);
@@ -80,14 +79,12 @@ export const MyGardenOverviewPage: React.FC = () => {
 
   // Đánh dấu hoàn thành task và ghi log vào server
   const handleToggleTask = async (taskId: string) => {
-    const currentTask = tasks.find((t) => t.id === taskId);
-    const newStatus = !currentTask?.completed;
-
     setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, completed: newStatus } : t))
+      prev.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t))
     );
 
-    if (newStatus) {
+    const task = tasks.find((t) => t.id === taskId);
+    if (task && !task.completed) {
       try {
         const todayStr = new Date().toISOString().split('T')[0];
         await gardenApiService.createCareLog({
@@ -101,64 +98,76 @@ export const MyGardenOverviewPage: React.FC = () => {
     }
   };
 
-  // Mở modal thêm cây
-  const handleOpenAddPlant = async () => {
-    setIsAddPlantOpen(true);
-    try {
-      const all = await gardenApiService.getAllSystemPlants();
-      setAvailablePlants(all);
-    } catch (err) {
-      console.error('Không thể tải danh sách cẩm nang cây:', err);
+  const handlePlantAdded = async (newPlant?: PlantDTO) => {
+    if (newPlant) {
+      setRealPlants((prev) => [newPlant, ...prev.filter((p) => p.id !== newPlant.id)]);
     }
-  };
-
-  // Thêm cây vào vườn người dùng qua API
-  const handleAddPlantToGarden = async (plantId: number) => {
-    try {
-      setIsAdding(true);
-      await gardenApiService.addUserPlant(plantId, 'HEALTHY');
-      await loadGardenData();
-      setIsAddPlantOpen(false);
-    } catch (err) {
-      console.error('Lỗi khi thêm cây vào vườn:', err);
-    } finally {
-      setIsAdding(false);
-    }
+    await loadGardenData(false);
   };
 
   // Chuyển đổi dữ liệu Plants từ server sang GardenPlantItem
-  const uiPlants: GardenPlantItem[] = realPlants.map((plant) => ({
-    id: String(plant.id),
-    name: plant.plantName,
-    scientificName: plant.notes ? plant.notes.split('.')[0] : 'Cây cảnh nội thất',
-    category: 'indoor',
-    categoryLabel: 'Trong nhà',
-    location: plant.location || 'Trong nhà',
-    imageUrl:
-      plant.imageUrl ||
-      'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&w=600&q=80',
-    healthStatus: 'healthy',
-    healthPercent: 95,
-    healthBadgeLabel: 'Khoẻ mạnh 95%',
-    growthScore: 90,
-    nextActionType: 'water',
-    nextActionLabel: 'Chu kỳ nước khoa học',
-    age: plant.plantingDate ? `Trồng ngày ${plant.plantingDate}` : 'Đang phát triển',
-    leafCount: '8 - 12 lá',
-    soilMoisture: '65% Đạt chuẩn',
-    leafStatus: 'Xanh bóng, không đốm bệnh',
-  }));
+  const uiPlants: GardenPlantItem[] = realPlants.map((plant) => {
+    const isDiseased = plant.healthStatus === 'DISEASED';
+    const isNeedCare = plant.healthStatus === 'NEED_CARE';
+    const healthStatus = isDiseased ? 'infected' : isNeedCare ? 'attention' : 'healthy';
+    const healthBadge = isDiseased
+      ? 'Cần xử lý bệnh'
+      : isNeedCare
+      ? 'Cần chú ý'
+      : 'Khoẻ mạnh';
+    const healthPercent = isDiseased ? 45 : isNeedCare ? 75 : 95;
+
+    return {
+      id: String(plant.id),
+      name: plant.plantName,
+      scientificName: plant.notes ? plant.notes.split('.')[0] : 'Cây cảnh nội thất',
+      category: 'indoor',
+      categoryLabel: 'Trong nhà',
+      location: plant.location || 'Trong nhà',
+      imageUrl:
+        plant.imageUrl ||
+        'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&w=600&q=80',
+      healthStatus,
+      healthPercent,
+      healthBadgeLabel: healthBadge,
+      growthScore: isDiseased ? 50 : isNeedCare ? 75 : 90,
+      nextActionType: 'water',
+      nextActionLabel: 'Chu kỳ nước khoa học',
+      age: plant.plantingDate ? `Trồng ngày ${plant.plantingDate}` : 'Đang phát triển',
+      leafCount: '8 - 12 lá',
+      soilMoisture: '65% Đạt chuẩn',
+      leafStatus: isDiseased ? 'Có đốm lá hoặc dấu hiệu bệnh' : 'Xanh tươi, phát triển tốt',
+    };
+  });
+
+  // Lọc lịch chăm sóc của các cây thực sự thuộc sở hữu của người dùng này
+  const userActiveSchedulesCount = realSchedules.filter(
+    (s) => s.isActive && realPlants.some((p) => p.id === s.plantId)
+  ).length;
+
+  const healthyCount = realPlants.filter(
+    (p) => p.healthStatus === 'HEALTHY' || !p.healthStatus
+  ).length;
+  const attentionCount = realPlants.filter((p) => p.healthStatus === 'NEED_CARE').length;
+  const infectedCount = realPlants.filter((p) => p.healthStatus === 'DISEASED').length;
 
   // Thống kê thực tế từ dữ liệu
   const calculatedStats: GardenStats = {
     totalPlants: realPlants.length,
-    totalSubtypesLabel: `${realPlants.length} cây cảnh quan`,
-    healthyCount: realPlants.length,
-    healthyRateLabel: realPlants.length > 0 ? '100% Khỏe mạnh' : 'Chưa có cây',
-    attentionCount: realSchedules.filter((s) => s.isActive).length,
-    attentionNote: `${realSchedules.filter((s) => s.isActive).length} lịch chu kỳ đang hoạt động`,
-    infectedCount: 0,
-    infectedNote: 'Không phát hiện mầm bệnh',
+    totalSubtypesLabel: `${realPlants.length} cây trong vườn`,
+    healthyCount: healthyCount,
+    healthyRateLabel:
+      realPlants.length > 0
+        ? `${Math.round((healthyCount / realPlants.length) * 100)}% Khỏe mạnh`
+        : 'Chưa có cây',
+    attentionCount: attentionCount + userActiveSchedulesCount,
+    attentionNote:
+      userActiveSchedulesCount > 0
+        ? `${userActiveSchedulesCount} lịch chu kỳ đang hoạt động`
+        : 'Chưa có lịch chăm sóc nào',
+    infectedCount: infectedCount,
+    infectedNote:
+      infectedCount > 0 ? `${infectedCount} cây cần theo dõi` : 'Không phát hiện mầm bệnh',
   };
 
   const modalPlant: Plant | null = selectedPlant
@@ -196,7 +205,7 @@ export const MyGardenOverviewPage: React.FC = () => {
 
         <button
           type="button"
-          onClick={handleOpenAddPlant}
+          onClick={() => setIsAddPlantOpen(true)}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-sm transition active:scale-98 cursor-pointer"
         >
           <Plus size={15} />
@@ -208,87 +217,18 @@ export const MyGardenOverviewPage: React.FC = () => {
         stats={calculatedStats}
         tasks={tasks}
         plants={uiPlants}
-        aiAlert={mockAiAlert}
-        environment={mockEnvironmentSensors}
-        assistantTip={mockAssistantTip}
         onToggleTask={handleToggleTask}
         onSelectPlant={setSelectedPlant}
       />
 
       <PlantDetailModal plant={modalPlant} onClose={() => setSelectedPlant(null)} />
 
-      {/* Modal Thêm Cây Thực Vào Vườn */}
-      {isAddPlantOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="w-full max-w-lg bg-surface rounded-2xl shadow-xl border border-surface-muted p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-surface-muted pb-3">
-              <div className="flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg bg-primary-100 text-primary-700">
-                  <Sprout size={16} />
-                </span>
-                <h3 className="text-base font-bold text-ink">Thêm cây vào vườn của bạn</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddPlantOpen(false)}
-                className="p-1 text-ink-faint hover:text-ink rounded-lg transition"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <p className="text-xs text-ink-muted">
-              Chọn từ danh mục cây trồng có sẵn trong hệ thống để đưa vào theo dõi và lên lịch chăm sóc:
-            </p>
-
-            <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
-              {availablePlants.length === 0 ? (
-                <p className="text-xs text-ink-faint text-center py-6">Đang tải danh mục cây...</p>
-              ) : (
-                availablePlants.map((plant) => {
-                  const alreadyInGarden = realPlants.some((p) => p.id === plant.id);
-                  return (
-                    <div
-                      key={plant.id}
-                      className="flex items-center justify-between p-3 rounded-xl border border-surface-muted hover:border-primary-200 bg-surface transition"
-                    >
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={
-                            plant.imageUrl ||
-                            'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&w=120&q=80'
-                          }
-                          alt={plant.plantName}
-                          className="w-11 h-11 rounded-lg object-cover bg-surface-muted"
-                        />
-                        <div>
-                          <p className="font-bold text-xs sm:text-sm text-ink">{plant.plantName}</p>
-                          <p className="text-[11px] text-ink-muted line-clamp-1">
-                            {plant.location || 'Trong nhà'} • {plant.notes || 'Cây phong thủy'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={alreadyInGarden || isAdding}
-                        onClick={() => handleAddPlantToGarden(plant.id)}
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                          alreadyInGarden
-                            ? 'bg-surface-muted text-ink-faint cursor-not-allowed'
-                            : 'bg-primary-50 text-primary-700 hover:bg-primary-600 hover:text-white'
-                        }`}
-                      >
-                        {alreadyInGarden ? 'Đã có' : 'Thêm'}
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Modal Thêm Cây Mới Vào Vườn */}
+      <AddPlantModal
+        isOpen={isAddPlantOpen}
+        onClose={() => setIsAddPlantOpen(false)}
+        onPlantAdded={handlePlantAdded}
+      />
     </div>
   );
 };

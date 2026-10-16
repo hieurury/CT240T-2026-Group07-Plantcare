@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import type { GardenPlantItem } from '../../../types/garden';
 
 interface SelectedPlantWidgetProps {
-  plant: GardenPlantItem;
+  plant?: GardenPlantItem | null;
   onOpenDetail?: (plant: GardenPlantItem) => void;
 }
 
@@ -26,6 +26,28 @@ export const SelectedPlantWidget: React.FC<SelectedPlantWidgetProps> = ({
     setJustWatered(true);
     setTimeout(() => setJustWatered(false), 2500);
   };
+
+  if (!plant) {
+    return (
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-surface-muted pb-3.5">
+          <div className="flex items-center gap-2">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-primary-100 text-primary-700">
+              <Sprout size={15} />
+            </span>
+            <h2 className="text-xs sm:text-sm font-bold text-ink">Hồ sơ cây trồng</h2>
+          </div>
+        </div>
+        <div className="py-6 flex flex-col items-center justify-center text-center space-y-2">
+          <Leaf size={28} className="text-ink-faint" />
+          <p className="text-xs font-semibold text-ink">Chưa có cây nào trong vườn</p>
+          <p className="text-[11px] text-ink-muted">
+            Thêm cây vào vườn để kích hoạt theo dõi sinh trưởng và hồ sơ AI
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-xl bg-surface p-5 shadow-sm">

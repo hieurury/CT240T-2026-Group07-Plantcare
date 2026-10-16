@@ -20,6 +20,10 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.set('Authorization', `Bearer ${token}`);
     }
+    // Nếu dữ liệu là FormData, xóa Content-Type để browser/Axios tự sinh multipart boundary
+    if (config.data instanceof FormData) {
+      config.headers.delete('Content-Type');
+    }
     return config;
   },
   (error) => {
@@ -35,11 +39,19 @@ apiClient.interceptors.response.use(
   (error: AxiosError<{ message?: string; error?: string; errorCode?: string }>) => {
     if (error.response?.status === 401) {
       // Token không hợp lệ hoặc đã hết hạn
-      const hadToken = Boolean(authStore.getToken());
-      if (hadToken) {
-        authStore.clearAuth();
-        // Thông báo ra event listener nếu các component cần phản hồi
-        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+      authStore.clearAuth();
+      // Thông báo ra event listener
+      window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+
+      // Fallback redirect nếu không ở trong trang sign-in / sign-up
+      const pathname = window.location.pathname;
+      if (!pathname.startsWith('/sign-in') && !pathname.startsWith('/sign-up')) {
+        setTimeout(() => {
+          if (!window.location.pathname.startsWith('/sign-in')) {
+            const currentPath = window.location.pathname + window.location.search;
+            window.location.href = `/sign-in?from=${encodeURIComponent(currentPath)}&expired=true`;
+          }
+        }, 150);
       }
     }
     return Promise.reject(error);

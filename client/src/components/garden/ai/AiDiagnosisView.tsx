@@ -1,33 +1,149 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   AlertTriangle,
   Bot,
   Camera,
   Check,
-  ChevronRight,
+  History,
+  Image as ImageIcon,
   Info,
   Lightbulb,
   Radio,
   RefreshCw,
-  Save,
   ShieldAlert,
   Sparkles,
-  ThumbsDown,
-  ThumbsUp,
+  Upload,
+  X,
 } from 'lucide-react';
-import cercosporaImg from '../../../assets/plant-guide/cercospora-leaf-spot.jpg';
-import powderyMildewImg from '../../../assets/plant-guide/powdery-mildew.jpg';
-import rootRotImg from '../../../assets/plant-guide/root-rot.jpg';
-import mealybugImg from '../../../assets/plant-guide/mealybug-succulent.jpg';
+import {
+  gardenApiService,
+  type PlantDTO,
+  type DiagnosisResponseDTO,
+  type AIDiagnosisHistoryItemDTO,
+} from '../../../services/gardenService';
 
 export const AiDiagnosisView: React.FC = () => {
-  const [selectedPlant, setSelectedPlant] = useState('Cây Lan Ý (Phòng khách)');
-  const [isSaved, setIsSaved] = useState(false);
-  const [feedback, setFeedback] = useState<'helpful' | 'not-helpful' | null>(null);
+  const [plants, setPlants] = useState<PlantDTO[]>([]);
+  const [selectedPlantId, setSelectedPlantId] = useState<number | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
 
-  const handleSaveToProfile = () => {
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [consultingGemini, setConsultingGemini] = useState(false);
+
+  const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResponseDTO | null>(null);
+  const [diagnosisHistory, setDiagnosisHistory] = useState<AIDiagnosisHistoryItemDTO[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // 1. Tải danh sách cây thực tế và lịch sử chẩn đoán của người dùng
+  useEffect(() => {
+    const initData = async () => {
+      try {
+        const [userPlants, historyRes] = await Promise.all([
+          gardenApiService.getUserPlants(),
+          gardenApiService.getDiagnosisHistory(0, 5).catch(() => ({ content: [], totalElements: 0 })),
+        ]);
+
+        setPlants(userPlants);
+        if (userPlants.length > 0) {
+          setSelectedPlantId(userPlants[0].id);
+        }
+        if (historyRes && Array.isArray(historyRes.content)) {
+          setDiagnosisHistory(historyRes.content);
+        }
+      } catch (err) {
+        console.error('Lỗi khi tải dữ liệu cho AI Diagnosis:', err);
+      }
+    };
+
+    initData();
+  }, []);
+
+  // 2. Xử lý chọn file ảnh
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setErrorMessage('Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP).');
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      setErrorMessage('Kích thước ảnh tối đa là 15MB.');
+      return;
+    }
+
+    setErrorMessage(null);
+    setSelectedFile(file);
+    const objectUrl = URL.createObjectURL(file);
+    setImagePreviewUrl(objectUrl);
+  };
+
+  const handleClearImage = () => {
+    setSelectedFile(null);
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+      setImagePreviewUrl(null);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // 3. Thực hiện chẩn đoán qua AI Vision
+  const handleRunDiagnosis = async () => {
+    if (!selectedFile) {
+      setErrorMessage('Vui lòng tải lên một bức ảnh chụp lá cây để chẩn đoán.');
+      return;
+    }
+
+    try {
+      setAnalyzing(true);
+      setErrorMessage(null);
+
+      const result = await gardenApiService.diagnosePlant(
+        selectedFile,
+        selectedPlantId ? selectedPlantId : undefined
+      );
+
+      setDiagnosisResult(result);
+
+      // Cập nhật lại danh sách lịch sử
+      try {
+        const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 5);
+        if (updatedHistory && Array.isArray(updatedHistory.content)) {
+          setDiagnosisHistory(updatedHistory.content);
+        }
+      } catch {
+        // Bỏ qua nếu lỗi cập nhật lịch sử
+      }
+    } catch (err: any) {
+      console.error('Lỗi khi chẩn đoán:', err);
+      setErrorMessage(
+        err?.response?.data?.message ||
+          'Không thể hoàn thành chẩn đoán. Vui lòng kiểm tra lại hình ảnh và kết nối.'
+      );
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  // 4. Tư vấn thêm từ Gemini AI
+  const handleConsultGemini = async () => {
+    if (!diagnosisResult?.historyId) return;
+
+    try {
+      setConsultingGemini(true);
+      const updated = await gardenApiService.consultGemini(diagnosisResult.historyId);
+      setDiagnosisResult((prev) => (prev ? { ...prev, geminiAdvice: updated.geminiAdvice } : updated));
+    } catch (err) {
+      console.error('Lỗi khi tham vấn Gemini AI:', err);
+    } finally {
+      setConsultingGemini(false);
+    }
   };
 
   return (
@@ -53,89 +169,142 @@ export const AiDiagnosisView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Photo Upload & Inspection Box */}
         <div className="lg:col-span-5 space-y-5">
-          {/* Box 1: Image container with bounding boxes */}
           <div className="rounded-xl bg-surface p-5 shadow-sm border border-surface-muted/60 space-y-4">
             <div className="flex items-center justify-between border-b border-surface-muted pb-3">
               <div className="flex items-center gap-2">
                 <Camera size={15} className="text-primary-600" />
                 <h3 className="text-xs sm:text-sm font-bold text-ink">Hình ảnh kiểm tra</h3>
               </div>
-              <span className="text-[11px] text-ink-faint">Độ nét cao • 2.4 MB</span>
+              {selectedFile && (
+                <span className="text-[11px] text-ink-faint">
+                  {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB
+                </span>
+              )}
             </div>
 
-            {/* Bounding box image preview */}
-            <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-black">
-              <img
-                src={cercosporaImg}
-                alt="Kiểm tra đốm lá"
-                className="h-full w-full object-cover opacity-90"
-              />
+            {/* Hidden native file input */}
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept="image/*"
+              className="hidden"
+            />
 
-              {/* HUD / Scanning Overlay */}
-              <div className="absolute inset-4 border border-dashed border-[#38bdf8]/70 rounded-lg pointer-events-none">
-                <span className="absolute -top-2.5 left-2 bg-[#0284c7] text-white text-[10px] font-bold px-1.5 py-0.2 rounded">
-                  RD1: 84% PHỦ LÁ
-                </span>
+            {/* Upload Area / Image Preview */}
+            {imagePreviewUrl ? (
+              <div className="space-y-3">
+                <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-black">
+                  <img
+                    src={imagePreviewUrl}
+                    alt="Lá cây cần chẩn đoán"
+                    className="h-full w-full object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleClearImage}
+                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80 transition"
+                    title="Xóa ảnh"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
 
-                {/* Cercospora bounding target box */}
-                <div className="absolute top-[28%] left-[28%] size-[44%] border-2 border-[#f43f5e] rounded-md shadow-xs animate-pulse">
-                  <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 bg-danger text-white text-[9px] font-semibold px-1 rounded whitespace-nowrap">
-                    VÙNG TỔN THƯƠNG
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <span className="text-ink-muted font-medium truncate max-w-[200px]">
+                    {selectedFile?.name}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 rounded bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-sunken transition"
+                  >
+                    <RefreshCw size={12} />
+                    <span>Đổi ảnh khác</span>
+                  </button>
                 </div>
               </div>
-
-              {/* Bottom tag */}
-              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between bg-black/60 backdrop-blur-xs rounded px-2.5 py-1 text-[11px] text-white">
-                <span className="truncate">Bệnh đốm lá do nấm (Fungal Leaf Spot)</span>
-                <span className="font-bold text-primary-300">92%</span>
-              </div>
-            </div>
-
-            {/* File info and change button */}
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-ink-muted font-medium truncate max-w-[180px]">
-                lan_y_dom_nau_01.jpg
-              </span>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-sunken transition"
+            ) : (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    fileInputRef.current?.click();
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                className="group flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-surface-muted bg-surface-muted/20 p-8 text-center cursor-pointer transition hover:border-primary-400 hover:bg-primary-50/20"
               >
-                <RefreshCw size={12} />
-                <span>Thay ảnh</span>
-              </button>
-            </div>
+                <div className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-600 group-hover:scale-105 transition">
+                  <Upload size={22} />
+                </div>
+                <p className="mt-3 text-xs sm:text-sm font-bold text-ink">
+                  Tải lên hoặc chụp ảnh lá cây
+                </p>
+                <p className="mt-1 text-[11px] text-ink-faint">
+                  Kéo thả ảnh vào đây hoặc bấm để chọn tệp (JPG, PNG, WEBP tối đa 15MB)
+                </p>
+              </div>
+            )}
+
+            {/* Error banner if any */}
+            {errorMessage && (
+              <div className="rounded-lg bg-danger-bg border border-danger/20 p-3 text-xs text-danger flex items-start gap-2">
+                <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                <span className="leading-snug">{errorMessage}</span>
+              </div>
+            )}
 
             {/* Plant linkage dropdown */}
             <div className="space-y-1.5 pt-2 border-t border-surface-muted">
-              <label className="text-xs font-semibold text-ink">
+              <label htmlFor="select-plant-diag" className="text-xs font-semibold text-ink">
                 Liên kết cây trong vườn của bạn
               </label>
               <select
-                value={selectedPlant}
-                onChange={(e) => setSelectedPlant(e.target.value)}
+                id="select-plant-diag"
+                value={selectedPlantId || ''}
+                onChange={(e) => setSelectedPlantId(e.target.value ? Number(e.target.value) : null)}
                 className="h-9 w-full rounded-lg border border-surface-muted bg-surface-muted/40 px-3 text-xs font-medium text-ink focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary-200"
               >
-                <option value="Cây Lan Ý (Phòng khách)">Cây Lan Ý (Phòng khách)</option>
-                <option value="Monstera Deliciosa (Ban công)">Monstera Deliciosa (Ban công)</option>
-                <option value="Cây Kim Tiền (Bàn làm việc)">Cây Kim Tiền (Bàn làm việc)</option>
+                <option value="">-- Không liên kết (Chẩn đoán tự do) --</option>
+                {plants.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.plantName} {p.location ? `(${p.location})` : ''}
+                  </option>
+                ))}
               </select>
               <p className="text-[11px] text-ink-faint leading-snug">
-                Gắn kết quả trực tiếp vào sổ tay sức khỏe để tự động cập nhật phác đồ tưới.
+                Gắn kết quả trực tiếp vào hồ sơ cây để cập nhật tình trạng sức khỏe và theo dõi tiến độ hồi phục.
               </p>
             </div>
 
             {/* Run Analysis Button */}
             <button
               type="button"
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary-500 px-4 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-primary-600 active:scale-98"
+              disabled={!selectedFile || analyzing}
+              onClick={handleRunDiagnosis}
+              className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 text-xs sm:text-sm font-semibold text-white shadow-sm transition ${
+                !selectedFile || analyzing
+                  ? 'bg-ink-faint cursor-not-allowed opacity-60'
+                  : 'bg-primary-500 hover:bg-primary-600 active:scale-98'
+              }`}
             >
-              <Sparkles size={16} />
-              <span>Phân tích bệnh bằng AI →</span>
+              {analyzing ? (
+                <>
+                  <RefreshCw size={15} className="animate-spin" />
+                  <span>Đang phân tích mô hình AI...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={16} />
+                  <span>Phân tích bệnh bằng AI →</span>
+                </>
+              )}
             </button>
           </div>
 
-          {/* Box 2: Photography Tips */}
+          {/* Photography Tips */}
           <div className="rounded-xl bg-[#fffdf7] p-5 shadow-sm border border-[#fef08a]/60 space-y-3">
             <h4 className="text-xs sm:text-sm font-bold text-[#854d0e] flex items-center gap-1.5">
               <Lightbulb size={15} className="text-[#ca8a04]" />
@@ -152,291 +321,227 @@ export const AiDiagnosisView: React.FC = () => {
               <li className="flex items-start gap-2">
                 <Check size={13} className="text-[#ca8a04] shrink-0 mt-0.5" />
                 <span>
-                  <strong className="text-ink">Lấy nét vùng đốm bệnh:</strong> Giữ camera cách bề mặt lá từ 15 – 25cm để AI đọc rõ cấu trúc sợi nấm.
+                  <strong className="text-ink">Lấy nét vùng đốm bệnh:</strong> Giữ camera cách bề mặt lá từ 15 – 25cm để AI nhận diện rõ cấu trúc vết bệnh.
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <Check size={13} className="text-[#ca8a04] shrink-0 mt-0.5" />
                 <span>
-                  <strong className="text-ink">Chụp cả hai mặt lá:</strong> Sâu bọ và ổ bào tử thường ẩn náu dưới gân lá mặt sát.
+                  <strong className="text-ink">Chụp rõ phiến lá:</strong> Tránh để ngón tay hay vật thể lạ che khuất vết đốm trên lá.
                 </span>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: AI Verification Report */}
+        {/* RIGHT COLUMN: AI Verification Report (or Empty State) */}
         <div className="lg:col-span-7 space-y-5">
-          <div className="rounded-xl bg-surface p-5 sm:p-6 shadow-sm border border-danger/20 space-y-5">
-            {/* Report Header */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-surface-muted pb-4">
-              <div>
-                <span className="text-[11px] font-mono font-semibold text-ink-faint">
-                  MÃ PHÂN TÍCH #AI-8839-VN
-                </span>
-                <h3 className="text-base sm:text-lg font-bold text-ink">
-                  BÁO CÁO KIỂM ĐỊNH AI
-                </h3>
-              </div>
-
-              <span className="inline-flex items-center gap-1 rounded-full bg-danger-bg px-3 py-1 text-xs font-bold text-danger border border-danger/20">
-                <ShieldAlert size={13} />
-                <span>Nhiễm bệnh</span>
-              </span>
-            </div>
-
-            {/* Disease Primary Finding Box */}
-            <div className="rounded-xl bg-[#fff7f7] border border-danger/20 p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold tracking-wider text-danger uppercase">
-                  PHÁT HIỆN BỆNH HẠI
-                </span>
-                <AlertTriangle size={15} className="text-danger" />
-              </div>
-              <h4 className="text-base sm:text-lg font-bold text-ink">
-                Bệnh Đốm Lá <span className="text-xs font-normal text-ink-muted">(Leaf Spot Disease)</span>
-              </h4>
-              <p className="text-xs text-danger font-medium">
-                Tác nhân: Cercospora spp. & nấm hoại sinh
-              </p>
-              <p className="text-xs leading-relaxed text-ink-muted pt-1">
-                Các đốm hoại tử màu nâu sẫm viền quầng vàng xuất hiện rải rác trên bề mặt lá Lan Ý. Nếu không ngăn chặn, nấm sẽ lan rộng làm khô cháy tán lá và suy kiệt bộ rễ.
-              </p>
-            </div>
-
-            {/* Confidence Bar */}
-            <div className="flex items-center justify-between rounded-lg bg-surface-muted/60 p-3 text-xs">
-              <div className="flex items-center gap-2">
-                <Bot size={16} className="text-primary-600" />
-                <span className="font-semibold text-ink">
-                  Độ tin cậy nhận diện AI:
-                </span>
-                <span className="font-bold text-primary-700">92% (Rất cao)</span>
-              </div>
-              <span className="text-[11px] text-ink-faint">Khớp 1.420 mẫu bệnh</span>
-            </div>
-
-            {/* 3 Impact Stat Boxes */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <div className="rounded-lg bg-surface-muted/50 p-2.5">
-                <p className="text-[11px] text-ink-faint">Vùng ảnh hưởng</p>
-                <p className="font-bold text-ink mt-0.5">Phiến lá & mép lá</p>
-                <p className="text-[10px] text-ink-muted">Khoảng 15% diện tích</p>
-              </div>
-
-              <div className="rounded-lg bg-surface-muted/50 p-2.5">
-                <p className="text-[11px] text-ink-faint">Tốc độ lây lan</p>
-                <p className="font-bold text-amber-700 mt-0.5">Nhanh khi ẩm ướt</p>
-                <p className="text-[10px] text-ink-muted">Chu kỳ 3-5 ngày</p>
-              </div>
-
-              <div className="rounded-lg bg-surface-muted/50 p-2.5">
-                <p className="text-[11px] text-ink-faint">Khả năng phục hồi</p>
-                <p className="font-bold text-primary-700 mt-0.5">95% (Nếu xử lý sớm)</p>
-                <p className="text-[10px] text-ink-muted">Hồi phục sau 10-14 ngày</p>
-              </div>
-            </div>
-
-            {/* Treatment Protocol (3 Levels) */}
-            <div className="space-y-3 pt-2">
-              <h4 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
-                <ShieldAlert size={15} className="text-primary-600" />
-                <span>Phác đồ xử lý & điều trị chuyên sâu (3 Cấp độ)</span>
-              </h4>
-
-              {/* Level 1 */}
-              <div className="rounded-lg border border-primary-200 bg-[#fbfefc] p-3 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-primary-800 text-xs">
-                    CẤP 1: BIỆN PHÁP CANH TÁC
+          {diagnosisResult ? (
+            <div className="rounded-xl bg-surface p-5 sm:p-6 shadow-sm border border-surface-muted/60 space-y-5">
+              {/* Report Header */}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-surface-muted pb-4">
+                <div>
+                  <span className="text-[11px] font-mono font-semibold text-ink-faint">
+                    MÃ PHÂN TÍCH #{diagnosisResult.historyId || diagnosisResult.diseaseCode || 'AI-RESULT'}
                   </span>
-                  <span className="rounded bg-primary-100 px-2 py-0.5 text-[10px] font-bold text-primary-800">
-                    Ưu tiên số 1 • Làm ngay
+                  <h3 className="text-base sm:text-lg font-bold text-ink">
+                    BÁO CÁO KIỂM ĐỊNH AI
+                  </h3>
+                </div>
+
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border ${
+                    diagnosisResult.confidenceScore && diagnosisResult.confidenceScore > 0.5
+                      ? 'bg-danger-bg text-danger border-danger/20'
+                      : 'bg-primary-50 text-primary-700 border-primary-200'
+                  }`}
+                >
+                  <ShieldAlert size={13} />
+                  <span>
+                    {diagnosisResult.commonName?.toLowerCase().includes('khỏe mạnh')
+                      ? 'Cây khỏe mạnh'
+                      : 'Phát hiện bệnh hại'}
+                  </span>
+                </span>
+              </div>
+
+              {/* Disease Primary Finding Box */}
+              <div className="rounded-xl bg-[#fff7f7] border border-danger/20 p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold tracking-wider text-danger uppercase">
+                    KẾT QUẢ NHẬN DIỆN
+                  </span>
+                  <AlertTriangle size={15} className="text-danger" />
+                </div>
+                <h4 className="text-base sm:text-lg font-bold text-ink">
+                  {diagnosisResult.commonName || 'Chưa xác định rõ loài bệnh'}
+                  {diagnosisResult.scientificName && (
+                    <span className="text-xs font-normal text-ink-muted block sm:inline sm:ml-2">
+                      ({diagnosisResult.scientificName})
+                    </span>
+                  )}
+                </h4>
+                {diagnosisResult.symptoms && (
+                  <p className="text-xs leading-relaxed text-ink-muted pt-1">
+                    {diagnosisResult.symptoms}
+                  </p>
+                )}
+              </div>
+
+              {/* Confidence Bar */}
+              <div className="flex items-center justify-between rounded-lg bg-surface-muted/60 p-3 text-xs">
+                <div className="flex items-center gap-2">
+                  <Bot size={16} className="text-primary-600" />
+                  <span className="font-semibold text-ink">
+                    Độ tin cậy nhận diện AI:
+                  </span>
+                  <span className="font-bold text-primary-700">
+                    {Math.round((diagnosisResult.confidenceScore || 0) * 100)}%
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-ink-muted">
-                  <strong className="text-ink">Cách ly cây bệnh</strong> khỏi khu vực các cây khác trong phòng khách. Dùng kéo đã tiệt trùng bằng cồn 70° cắt tỉa triệt để các phiến lá đốm nâu hoại tử, gom tiêu hủy rác. <strong className="text-ink">Tạm ngưng phun sương nước lên tán lá</strong>, chỉ tưới nhẹ vào gốc khi đất mặt se khô.
-                </p>
+                {diagnosisResult.plantName && (
+                  <span className="text-[11px] text-ink-muted">
+                    Liên kết: <strong>{diagnosisResult.plantName}</strong>
+                  </span>
+                )}
               </div>
 
-              {/* Level 2 */}
-              <div className="rounded-lg border border-[#bae6fd] bg-[#f0f9ff]/50 p-3 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0369a1] text-xs">
-                    CẤP 2: BIỆN PHÁP SINH HỌC
-                  </span>
-                  <span className="rounded bg-[#e0f2fe] px-2 py-0.5 text-[10px] font-bold text-[#0369a1]">
-                    An toàn trong nhà
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-ink-muted">
-                  Phun dung dịch nano bạc nồng độ nhẹ (5ppm) hoặc chế phẩm vi nấm đối kháng <strong className="text-ink">Trichoderma</strong> pha loãng ướt đều 2 mặt lá vào sáng sớm. Lặp lại 2 lần/tuần trong vòng 2 tuần để ức chế mầm bệnh lây lan sang các chồi non.
-                </p>
-              </div>
+              {/* Treatment Protocol */}
+              {diagnosisResult.treatmentProtocol && (
+                <div className="space-y-3 pt-2">
+                  <h4 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
+                    <ShieldAlert size={15} className="text-primary-600" />
+                    <span>Phác đồ xử lý & điều trị đề xuất</span>
+                  </h4>
 
-              {/* Level 3 */}
-              <div className="rounded-lg border border-[#fed7aa] bg-[#fffaf5] p-3 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#c2410c] text-xs">
-                    CẤP 3: THUỐC ĐẶC TRỊ ĐỀ XUẤT
-                  </span>
-                  <span className="rounded bg-[#ffedd5] px-2 py-0.5 text-[10px] font-bold text-[#c2410c]">
-                    Trường hợp nặng
-                  </span>
+                  <div className="rounded-lg border border-primary-200 bg-[#fbfefc] p-4 text-xs space-y-2 leading-relaxed text-ink-muted">
+                    <p className="whitespace-pre-line">{diagnosisResult.treatmentProtocol}</p>
+                  </div>
                 </div>
-                <p className="text-xs leading-relaxed text-ink-muted">
-                  Nếu bệnh tiếp tục lây lan sau 5 ngày: Sử dụng hoạt chất phổ rộng như <strong className="text-ink">Mancozeb</strong> hoặc <strong className="text-ink">Ridomil Gold</strong> theo đúng hướng dẫn của kỹ sư nông nghiệp. Đưa cây ra khu vực thoáng khí (ban công/sân vườn) khi phun thuốc.
-                </p>
-              </div>
+              )}
+
+              {/* Gemini AI Consultation */}
+              {diagnosisResult.geminiAdvice ? (
+                <div className="rounded-xl border border-[#bae6fd] bg-[#f0f9ff]/60 p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#0369a1]">
+                    <Sparkles size={15} />
+                    <span>Tư vấn chuyên sâu từ Bác sĩ AI Gemini</span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-ink-muted whitespace-pre-line">
+                    {diagnosisResult.geminiAdvice}
+                  </p>
+                </div>
+              ) : (
+                diagnosisResult.historyId && (
+                  <div className="rounded-xl border border-surface-muted bg-surface-muted/30 p-3.5 flex items-center justify-between gap-3 text-xs">
+                    <span className="text-ink-muted">
+                      Cần thêm lời khuyên chăm sóc riêng cho loại cây này?
+                    </span>
+                    <button
+                      type="button"
+                      disabled={consultingGemini}
+                      onClick={handleConsultGemini}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0e3a2f] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#134e3f] transition shrink-0"
+                    >
+                      {consultingGemini ? (
+                        <RefreshCw size={12} className="animate-spin" />
+                      ) : (
+                        <Sparkles size={13} />
+                      )}
+                      <span>Tham vấn Bác sĩ Gemini</span>
+                    </button>
+                  </div>
+                )
+              )}
 
               {/* AI Disclaimer */}
               <div className="flex items-start gap-2 rounded-lg bg-surface-muted/40 p-2.5 text-[11px] text-ink-faint">
                 <Info size={13} className="shrink-0 mt-0.5 text-ink-muted" />
                 <p className="leading-snug">
-                  Lưu ý từ PlantCare: Phân tích AI được huấn luyện dựa trên bộ dữ liệu thị giác thực vật học. Luôn quan sát biểu hiện thực tế của cây và tham khảo ý kiến chuyên gia nếu vết bệnh không thuyên giảm.
+                  Lưu ý: Phân tích AI được huấn luyện dựa trên bộ dữ liệu thị giác thực vật học PlantVillage. Luôn quan sát biểu hiện thực tế của cây và tham khảo ý kiến chuyên gia nếu vết bệnh không thuyên giảm.
                 </p>
               </div>
-            </div>
 
-            {/* Bottom Actions */}
-            <div className="pt-2 border-t border-surface-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleSaveToProfile}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#0e3a2f] px-4 text-xs font-semibold text-white transition hover:bg-[#134e3f] active:scale-98"
-              >
-                {isSaved ? <Check size={14} /> : <Save size={14} />}
-                <span>{isSaved ? 'Đã lưu vào hồ sơ cây' : 'Lưu vào hồ sơ'}</span>
-              </button>
-
-              <div className="flex items-center gap-2 text-xs text-ink-muted">
-                <span className="text-[11px]">Kết quả có chính xác?</span>
+              {/* Reset button */}
+              <div className="pt-2 border-t border-surface-muted flex justify-end">
                 <button
                   type="button"
-                  onClick={() => setFeedback('helpful')}
-                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] transition ${
-                    feedback === 'helpful'
-                      ? 'border-primary-500 bg-primary-50 text-primary-700 font-bold'
-                      : 'border-surface-muted hover:bg-surface-muted'
-                  }`}
+                  onClick={() => {
+                    setDiagnosisResult(null);
+                    handleClearImage();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-surface-muted bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-muted transition"
                 >
-                  <ThumbsUp size={11} />
-                  <span>Hữu ích</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFeedback('not-helpful')}
-                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] transition ${
-                    feedback === 'not-helpful'
-                      ? 'border-danger bg-danger-bg text-danger font-bold'
-                      : 'border-surface-muted hover:bg-surface-muted'
-                  }`}
-                >
-                  <ThumbsDown size={11} />
-                  <span>Không chính xác</span>
+                  <RefreshCw size={13} />
+                  <span>Chẩn đoán ảnh khác</span>
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Bottom Section: Similar Disease Cases */}
-      <div className="space-y-3.5 pt-2">
-        <div>
-          <h3 className="text-base font-bold text-ink">Các ca bệnh tương tự</h3>
-          <p className="text-xs text-ink-muted">
-            Đối chiếu hình thái với các bệnh lý thường gặp khác để loại trừ sai số chẩn đoán.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Card 1 */}
-          <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 flex flex-col justify-between space-y-3">
-            <div>
-              <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-surface-muted mb-3">
-                <img
-                  src={powderyMildewImg}
-                  alt="Bệnh Thán Thư"
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute top-2 right-2 rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-bold text-amber-700 shadow-xs">
-                  Trùng khớp 78%
-                </span>
+          ) : (
+            /* Clean Empty State when no scan has been done */
+            <div className="space-y-5">
+              <div className="rounded-xl border border-dashed border-surface-muted bg-surface p-10 text-center space-y-4 shadow-2xs">
+                <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary-50 text-primary-600">
+                  <Bot size={28} />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-ink">Chưa có kết quả chẩn đoán</h3>
+                  <p className="mx-auto max-w-sm text-xs text-ink-muted leading-relaxed">
+                    Tải ảnh lá cây ở cột bên trái và bấm &ldquo;Phân tích bệnh bằng AI&rdquo; để nhận diện sâu bệnh và phác đồ điều trị chi tiết.
+                  </p>
+                </div>
               </div>
-              <h4 className="text-sm font-bold text-ink">Bệnh Thán Thư (Anthracnose)</h4>
-              <p className="text-[11px] italic text-ink-faint">Colletotrichum spp.</p>
-              <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
-                Vết bệnh lõm tròn có vòng đồng tâm đen, mép lá khô quăn queo từ chóp lá tiến dần vào bẹ lá.
-              </p>
-            </div>
 
-            <div className="pt-2 border-t border-surface-muted flex items-center justify-between text-xs">
-              <span className="text-[11px] font-semibold text-amber-700">Cần cắt nước tưới lá</span>
-              <button type="button" className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary-700 hover:underline">
-                <span>Chi tiết</span>
-                <ChevronRight size={13} />
-              </button>
-            </div>
-          </div>
+              {/* Recent History List */}
+              {diagnosisHistory.length > 0 && (
+                <div className="rounded-xl bg-surface p-5 shadow-sm border border-surface-muted/60 space-y-3">
+                  <div className="flex items-center justify-between border-b border-surface-muted pb-3">
+                    <h4 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
+                      <History size={15} className="text-primary-600" />
+                      <span>Lịch sử các lần chẩn đoán gần đây</span>
+                    </h4>
+                    <span className="text-[11px] text-ink-faint">
+                      {diagnosisHistory.length} kết quả
+                    </span>
+                  </div>
 
-          {/* Card 2 */}
-          <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 flex flex-col justify-between space-y-3">
-            <div>
-              <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-surface-muted mb-3">
-                <img
-                  src={rootRotImg}
-                  alt="Vàng lá sinh lý"
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute top-2 right-2 rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-bold text-[#0284c7] shadow-xs">
-                  Trùng khớp 64%
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-ink">Vàng lá sinh lý do ngập úng</h4>
-              <p className="text-[11px] italic text-ink-faint">Rối loạn sinh lý rễ</p>
-              <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
-                Toàn bộ phiến lá vàng ươm đều màu, không có đốm nấm hoại tử; cuống lá mềm rũ do đất bí khí.
-              </p>
-            </div>
+                  <div className="divide-y divide-surface-muted">
+                    {diagnosisHistory.map((item) => (
+                      <div
+                        key={item.id}
+                        className="py-3 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          {item.thumbnailUrl ? (
+                            <img
+                              src={item.thumbnailUrl}
+                              alt={item.commonName}
+                              className="size-11 rounded-lg object-cover shrink-0 border border-surface-muted"
+                            />
+                          ) : (
+                            <div className="size-11 rounded-lg bg-surface-muted flex items-center justify-center text-ink-faint shrink-0">
+                              <ImageIcon size={18} />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-bold text-ink truncate">{item.commonName}</p>
+                            <p className="text-[11px] text-ink-muted truncate">
+                              {item.plantName ? `Cây: ${item.plantName}` : 'Chẩn đoán tự do'} •{' '}
+                              {item.createdAt ? item.createdAt.split('T')[0] : 'Vừa xong'}
+                            </p>
+                          </div>
+                        </div>
 
-            <div className="pt-2 border-t border-surface-muted flex items-center justify-between text-xs">
-              <span className="text-[11px] font-semibold text-[#0284c7]">Thay giá thể tơi xốp</span>
-              <button type="button" className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary-700 hover:underline">
-                <span>Chi tiết</span>
-                <ChevronRight size={13} />
-              </button>
+                        <span className="rounded bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 shrink-0">
+                          {Math.round((item.confidenceScore || 0) * 100)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-
-          {/* Card 3 */}
-          <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 flex flex-col justify-between space-y-3">
-            <div>
-              <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-surface-muted mb-3">
-                <img
-                  src={mealybugImg}
-                  alt="Thối nhũn gốc"
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute top-2 right-2 rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-bold text-danger shadow-xs">
-                  Trùng khớp 51%
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-ink">Thối nhũn gốc do vi khuẩn</h4>
-              <p className="text-[11px] italic text-ink-faint">Erwinia carotovora</p>
-              <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
-                Gốc thân bị úng nước và bốc mùi chua hôi nhẹ, lá non mới mọc bị vàng nhăn và đứt rời khỏi bẹ.
-              </p>
-            </div>
-
-            <div className="pt-2 border-t border-surface-muted flex items-center justify-between text-xs">
-              <span className="text-[11px] font-semibold text-danger">Xử lý sát khuẩn khẩn cấp</span>
-              <button type="button" className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary-700 hover:underline">
-                <span>Chi tiết</span>
-                <ChevronRight size={13} />
-              </button>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

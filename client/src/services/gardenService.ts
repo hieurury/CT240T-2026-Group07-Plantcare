@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient';
 import { authStore } from '../store/authStore';
+import { decodeJwtPayload } from '../utils/token';
 
 export interface PlantDTO {
   id: number;
@@ -10,8 +11,30 @@ export interface PlantDTO {
   notes?: string;
   isDeleted?: boolean;
   plantTypeId?: number;
+  healthStatus?: 'HEALTHY' | 'NEED_CARE' | 'DISEASED' | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface PlantTypeDTO {
+  id: number;
+  commonName: string;
+  scienificName?: string;
+  description?: string;
+  lightRequirement?: string;
+  wateringIntervalDay?: number;
+  soilType?: string;
+  defaultImageUrl?: string;
+}
+
+export interface CreatePlantInput {
+  plantName: string;
+  location?: string;
+  plantingDate?: string;
+  notes?: string;
+  plantTypeId?: number;
+  healthStatus?: 'HEALTHY' | 'NEED_CARE' | 'DISEASED';
+  image?: File | null;
 }
 
 export interface CareScheduleDTO {
@@ -40,30 +63,73 @@ export interface UserPlantDTO {
   healthStatus?: 'HEALTHY' | 'NEED_CARE' | 'DISEASED' | null;
 }
 
+export interface DiagnosisResponseDTO {
+  historyId?: number;
+  originalImageUrl?: string;
+  thumbnailUrl?: string;
+  diseaseId?: number;
+  diseaseCode?: string;
+  commonName?: string;
+  scientificName?: string;
+  symptoms?: string;
+  treatmentProtocol?: string;
+  severityLevel?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  confidenceScore?: number;
+  leafDetected?: boolean;
+  diagnosisStatus?: 'COMPLETED' | 'PROCESSING' | 'FAILED';
+  topPredictions?: Array<{
+    className: string;
+    englishName: string;
+    vietnameseName: string;
+    probability: number;
+  }>;
+  geminiAdvice?: string;
+  plantId?: number;
+  plantName?: string;
+  createdAt?: string;
+}
+
+export interface AIDiagnosisHistoryItemDTO {
+  id: number;
+  originalImageUrl: string;
+  thumbnailUrl: string;
+  confidenceScore: number;
+  diagnosisStatus: string;
+  commonName: string;
+  scientificName: string;
+  severityLevel: string;
+  plantName?: string;
+  createdAt: string;
+}
+
 /**
  * Trả về ID của user hiện tại đang đăng nhập.
  * Ưu tiên:
- * 1. Giá trị lưu trong localStorage 'userId'
- * 2. Lấy từ authStore nếu có
- * 3. Fallback mặc định về user demo 29 (hoặc 28)
+ * 1. user.id trong authStore
+ * 2. Giải mã userId / id từ JWT token
+ * 3. Giá trị lưu trong localStorage 'userId'
  */
-export const getCurrentUserId = (): number => {
-  const directId = localStorage.getItem('userId');
-  if (directId && !isNaN(Number(directId))) {
-    return Number(directId);
-  }
-
+export const getCurrentUserId = (): number | null => {
   const user = authStore.getUser();
   if (user && user.id) {
     return Number(user.id);
   }
 
-  // Nếu user đăng nhập bằng user@plantcare.com thì id trong DB là 29
-  if (user?.email === 'user@plantcare.com') {
-    return 29;
+  const token = authStore.getToken();
+  if (token) {
+    const payload = decodeJwtPayload(token);
+    const extractedId = (payload?.userId as number | undefined) || (payload?.id as number | undefined);
+    if (extractedId) {
+      return Number(extractedId);
+    }
   }
 
-  return 29;
+  const directId = localStorage.getItem('userId');
+  if (directId && !isNaN(Number(directId))) {
+    return Number(directId);
+  }
+
+  return null;
 };
 
 export const setCurrentUserId = (id: number): void => {
@@ -75,21 +141,16 @@ export const gardenApiService = {
    * Lấy danh sách cây thuộc sở hữu của người dùng hiện tại
    */
   getUserPlants: async (userId?: number): Promise<PlantDTO[]> => {
-    const uid = userId || getCurrentUserId();
     try {
-      const response = await apiClient.get<PlantDTO[]>(`/user-plants/user/${uid}/plants`);
-      if (Array.isArray(response.data) && response.data.length > 0) {
-        return response.data;
+      if (userId !== undefined) {
+        const response = await apiClient.get<PlantDTO[]>(`/user-plants/user/${userId}/plants`);
+        return Array.isArray(response.data) ? response.data : [];
       }
-    } catch {
-      // Nếu user chưa có cây hoặc gặp lỗi phân quyền, fallback lấy danh sách cây hệ thống
-    }
-
-    try {
-      const allPlants = await apiClient.get<PlantDTO[]>('/plants');
-      return allPlants.data || [];
+      // Mặc định gọi /user-plants/my-plants, server tự trích xuất người dùng từ token
+      const response = await apiClient.get<PlantDTO[]>('/user-plants/my-plants');
+      return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
-      console.error('Không thể lấy danh sách cây:', error);
+      console.warn('Không thể lấy danh sách cây của người dùng:', error);
       return [];
     }
   },
@@ -168,6 +229,35 @@ export const gardenApiService = {
   },
 
   /**
+   * Tạo cây mới và tự động liên kết vào vườn của người dùng
+   */
+  createPlant: async (data: CreatePlantInput): Promise<PlantDTO> => {
+    const formData = new FormData();
+    formData.append('plantName', data.plantName.trim());
+    if (data.location) formData.append('location', data.location.trim());
+    if (data.plantingDate) formData.append('plantingDate', data.plantingDate);
+    if (data.notes) formData.append('notes', data.notes.trim());
+    if (data.plantTypeId) formData.append('plantTypeId', String(data.plantTypeId));
+    if (data.healthStatus) formData.append('healthStatus', data.healthStatus);
+    const uid = getCurrentUserId();
+    if (uid) formData.append('userId', String(uid));
+    if (data.image) {
+      formData.append('image', data.image);
+    }
+
+    const response = await apiClient.post<PlantDTO>('/plants', formData);
+    return response.data;
+  },
+
+  /**
+   * Lấy danh mục các loại cây trồng (Plant Types)
+   */
+  getPlantTypes: async (): Promise<PlantTypeDTO[]> => {
+    const response = await apiClient.get<PlantTypeDTO[]>('/plant-types');
+    return response.data || [];
+  },
+
+  /**
    * Thêm cây vào vườn người dùng
    */
   addUserPlant: async (
@@ -192,5 +282,36 @@ export const gardenApiService = {
     await apiClient.delete(`/user-plants/${uid}/${plantId}`, {
       data: { userId: uid, plantId, healthStatus: 'HEALTHY' },
     });
+  },
+
+  /**
+   * Chẩn đoán bệnh cây qua AI Vision
+   */
+  diagnosePlant: async (imageFile: File, plantId?: number): Promise<DiagnosisResponseDTO> => {
+    const formData = new FormData();
+    formData.append('imageFile', imageFile);
+    if (plantId) {
+      formData.append('plantId', String(plantId));
+    }
+    const response = await apiClient.post<DiagnosisResponseDTO>('/ai/diagnose', formData);
+    return response.data;
+  },
+
+  /**
+   * Lấy lịch sử chẩn đoán AI của người dùng
+   */
+  getDiagnosisHistory: async (page = 0, size = 10): Promise<{ content: AIDiagnosisHistoryItemDTO[]; totalElements: number }> => {
+    const response = await apiClient.get('/ai/history', {
+      params: { page, size },
+    });
+    return response.data;
+  },
+
+  /**
+   * Tham vấn ý kiến chuyên sâu từ Gemini AI cho ca bệnh
+   */
+  consultGemini: async (historyId: number): Promise<DiagnosisResponseDTO> => {
+    const response = await apiClient.post<DiagnosisResponseDTO>(`/ai/history/${historyId}/consult-gemini`);
+    return response.data;
   },
 };

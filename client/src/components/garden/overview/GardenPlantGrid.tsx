@@ -19,13 +19,15 @@ export const GardenPlantGrid: React.FC<GardenPlantGridProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
 
-  const categories: { key: CategoryFilter; label: string; count: number }[] = [
-    { key: 'all', label: 'Tất cả', count: 12 },
-    { key: 'indoor', label: 'Trong nhà', count: 6 },
-    { key: 'succulent', label: 'Sen đá & Mọng nước', count: 3 },
-    { key: 'aquatic', label: 'Cây thủy sinh', count: 2 },
-    { key: 'balcony', label: 'Cây ban công', count: 1 },
-  ];
+  const categories = useMemo(() => {
+    return [
+      { key: 'all' as const, label: 'Tất cả', count: plants.length },
+      { key: 'indoor' as const, label: 'Trong nhà', count: plants.filter((p) => p.category === 'indoor').length },
+      { key: 'succulent' as const, label: 'Sen đá & Mọng nước', count: plants.filter((p) => p.category === 'succulent').length },
+      { key: 'aquatic' as const, label: 'Cây thủy sinh', count: plants.filter((p) => p.category === 'aquatic').length },
+      { key: 'balcony' as const, label: 'Cây ban công', count: plants.filter((p) => p.category === 'balcony').length },
+    ];
+  }, [plants]);
 
   const filteredPlants = useMemo(() => {
     return plants.filter((plant) => {
@@ -62,14 +64,16 @@ export const GardenPlantGrid: React.FC<GardenPlantGridProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onViewAll}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-800 transition"
-        >
-          <span>Xem tất cả (12)</span>
-          <ArrowRight size={14} />
-        </button>
+        {plants.length > 0 && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-800 transition"
+          >
+            <span>Xem tất cả ({plants.length})</span>
+            <ArrowRight size={14} />
+          </button>
+        )}
       </div>
 
       {/* Search Input */}

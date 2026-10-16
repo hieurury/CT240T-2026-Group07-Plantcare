@@ -88,7 +88,8 @@ export const CareScheduleView: React.FC = () => {
         fetchedSchedules.forEach((sch) => {
           if (!sch.isActive) return;
           const p = plantMap.get(sch.plantId);
-          const pName = p ? p.plantName : `Cây #${sch.plantId}`;
+          if (!p) return; // Chỉ lấy lịch chăm sóc cho các cây thuộc sở hữu của người dùng hiện tại
+          const pName = p.plantName;
 
           let matches = false;
           if (sch.nextDueDate === fullDate) {
@@ -454,7 +455,7 @@ export const CareScheduleView: React.FC = () => {
               <span>Tổng số lịch đang hoạt động</span>
             </h4>
             <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[11px] font-bold text-primary-800">
-              {schedules.filter((s) => s.isActive).length} chu kỳ
+              {schedules.filter((s) => s.isActive && plants.some((p) => p.id === s.plantId)).length} chu kỳ
             </span>
           </div>
 
@@ -484,17 +485,23 @@ export const CareScheduleView: React.FC = () => {
             <form onSubmit={handleCreateSchedule} className="space-y-3.5">
               <div className="space-y-1">
                 <label className="block text-xs font-semibold text-ink">Chọn cây cần lập lịch</label>
-                <select
-                  value={newPlantId}
-                  onChange={(e) => setNewPlantId(Number(e.target.value))}
-                  className="w-full p-2.5 rounded-xl border border-surface-muted bg-surface text-ink text-xs focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none"
-                >
-                  {plants.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.plantName} ({p.location || 'Trong nhà'})
-                    </option>
-                  ))}
-                </select>
+                {plants.length === 0 ? (
+                  <p className="text-xs text-danger py-2">
+                    Vườn chưa có cây nào. Hãy thêm cây vào vườn trước khi thiết lập lịch!
+                  </p>
+                ) : (
+                  <select
+                    value={newPlantId}
+                    onChange={(e) => setNewPlantId(Number(e.target.value))}
+                    className="w-full p-2.5 rounded-xl border border-surface-muted bg-surface text-ink text-xs focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none"
+                  >
+                    {plants.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.plantName} ({p.location || 'Trong nhà'})
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">

@@ -15,7 +15,18 @@ export default function SignIn() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Đường dẫn muốn quay lại sau khi đăng nhập thành công (nếu có)
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
+  const searchParams = new URLSearchParams(location.search);
+  const queryFrom = searchParams.get('from');
+  const stateFrom = (location.state as { from?: { pathname?: string } | string })?.from;
+  const from =
+    queryFrom ||
+    (typeof stateFrom === 'string' ? stateFrom : stateFrom?.pathname) ||
+    '/my-garden';
+
+  const isExpired = Boolean(
+    (location.state as { expired?: boolean })?.expired ||
+    searchParams.get('expired') === 'true'
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,6 +61,16 @@ export default function SignIn() {
             Truy cập khu vườn số và quản lý lịch trình chăm sóc cây trồng của bạn
           </p>
         </div>
+
+        {/* Thông báo phiên làm việc hết hạn */}
+        {isExpired && !error && (
+          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 flex items-start gap-3 text-amber-800 text-sm animate-in fade-in">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+            <span className="leading-snug">
+              Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục vào khu vườn.
+            </span>
+          </div>
+        )}
 
         {/* Thông báo lỗi nếu có */}
         {error && (

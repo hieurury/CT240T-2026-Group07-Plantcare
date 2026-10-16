@@ -19,6 +19,8 @@ export interface RegisterRequest {
 }
 
 export interface AuthResponse {
+  id?: number;
+  userId?: number;
   email: string;
   fullName: string;
   role: string;

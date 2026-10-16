@@ -73,17 +73,26 @@ export const TodayCareTasks: React.FC<TodayCareTasksProps> = ({ tasks, onToggleT
 
       {/* Task list */}
       <div className="mt-3.5 space-y-2.5">
-        {tasks.map((task) => {
-          return (
-            <div
-              key={task.id}
-              onClick={() => onToggleTask(task.id)}
-              className={`group flex items-center justify-between gap-3 rounded-lg p-3 transition cursor-pointer border ${
-                task.completed
-                  ? 'border-transparent bg-surface-muted/50 opacity-90'
-                  : 'border-surface-muted/60 bg-surface hover:bg-surface-muted/30 hover:border-primary-200'
-              }`}
-            >
+        {tasks.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 text-center text-ink-muted">
+            <CheckCircle2 size={32} className="text-primary-600 mb-2 opacity-80" />
+            <p className="text-xs sm:text-sm font-semibold text-ink">Không có nhiệm vụ cần làm hôm nay</p>
+            <p className="text-[11px] text-ink-faint mt-0.5">
+              Tất cả cây đã được chăm sóc chu đáo, hoặc bạn có thể thiết lập thêm lịch mới tại tab "Lịch chăm sóc".
+            </p>
+          </div>
+        ) : (
+          tasks.map((task) => {
+            return (
+              <div
+                key={task.id}
+                onClick={() => onToggleTask(task.id)}
+                className={`group flex items-center justify-between gap-3 rounded-lg p-3 transition cursor-pointer border ${
+                  task.completed
+                    ? 'border-transparent bg-surface-muted/50 opacity-90'
+                    : 'border-surface-muted/60 bg-surface hover:bg-surface-muted/30 hover:border-primary-200'
+                }`}
+              >
               <div className="flex items-center gap-3 min-w-0">
                 {/* Type Icon */}
                 <div
@@ -146,7 +155,7 @@ export const TodayCareTasks: React.FC<TodayCareTasksProps> = ({ tasks, onToggleT
               </div>
             </div>
           );
-        })}
+        }))}
       </div>
     </div>
   );

@@ -97,11 +97,14 @@ public class SecurityConfig {
                         // ========== ROLE_ADMIN ONLY =========
                         .requestMatchers("/admin/**").hasRole("ADMIN")
 
-                        // ========== ROLE_USER =========
-                        .requestMatchers("/user-plant/**", "/user-plants/**").hasRole("USER")
+                        // ========== ROLE_USER / ROLE_ADMIN =========
+                        .requestMatchers("/user-plant/**", "/user-plants/**").hasAnyRole("USER", "ADMIN")
 
                         // ========== PUBLIC =========
-                        .requestMatchers("/plant/**", "/plants/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/plant/**", "/plants/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/plant/**", "/plants/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/plant/**", "/plants/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/plant/**", "/plants/**").authenticated()
                         .requestMatchers("/plant-type/**", "/plant-types/**").permitAll()
                         .requestMatchers("/disease/**").permitAll()
                         .requestMatchers("/ai/diagnose").permitAll()

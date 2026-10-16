@@ -1,117 +1,224 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Activity,
   AlertTriangle,
   ArrowRight,
   Bot,
   Calendar,
-  Check,
   CheckCircle2,
   Droplets,
-  FlaskConical,
+  HeartPulse,
   Leaf,
-  PenSquare,
+  Plus,
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
   Sun,
   Thermometer,
 } from 'lucide-react';
-import roseImg from '../../../assets/plant-guide/climbing-rose.jpg';
+import {
+  gardenApiService,
+  type PlantDTO,
+  type CareScheduleDTO,
+  type AIDiagnosisHistoryItemDTO,
+} from '../../../services/gardenService';
 
 export const HealthAssessmentView: React.FC = () => {
-  const [scheduleUpdated, setScheduleUpdated] = useState(false);
-  const [reEvaluating, setReEvaluating] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [plants, setPlants] = useState<PlantDTO[]>([]);
+  const [schedules, setSchedules] = useState<CareScheduleDTO[]>([]);
+  const [selectedPlantId, setSelectedPlantId] = useState<number | null>(null);
+  const [aiHistory, setAiHistory] = useState<AIDiagnosisHistoryItemDTO[]>([]);
 
-  const handleUpdateSchedule = () => {
-    setScheduleUpdated(true);
-    setTimeout(() => setScheduleUpdated(false), 3000);
-  };
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [userPlants, allSchedules] = await Promise.all([
+          gardenApiService.getUserPlants(),
+          gardenApiService.getCareSchedules(),
+        ]);
+        setPlants(userPlants);
+        setSchedules(allSchedules);
 
-  const handleReEvaluate = () => {
-    setReEvaluating(true);
-    setTimeout(() => setReEvaluating(false), 2000);
-  };
+        if (userPlants.length > 0) {
+          setSelectedPlantId(userPlants[0].id);
+        }
 
-  // 14 days chart data
-  const daysData = [
-    { day: '1', water: 40, moisture: 55, isWarning: false },
-    { day: '2', water: 0, moisture: 50, isWarning: false },
-    { day: '3', water: 50, moisture: 60, isWarning: false },
-    { day: '4', water: 0, moisture: 52, isWarning: false },
-    { day: '5', water: 65, moisture: 68, isWarning: false },
-    { day: '6', water: 0, moisture: 58, isWarning: false },
-    { day: '7', water: 70, moisture: 70, isWarning: false },
-    { day: '8', water: 0, moisture: 62, isWarning: false },
-    { day: '9', water: 75, moisture: 74, isWarning: false },
-    { day: '10', water: 90, moisture: 85, isWarning: true },
-    { day: '11', water: 80, moisture: 88, isWarning: true },
-    { day: '12', water: 95, moisture: 92, isWarning: true },
-    { day: '13', water: 85, moisture: 90, isWarning: true },
-    { day: 'Nay', water: 50, moisture: 84, isWarning: false },
-  ];
+        // Tải lịch sử chẩn đoán AI nếu có
+        try {
+          const historyRes = await gardenApiService.getDiagnosisHistory(0, 10);
+          if (historyRes && Array.isArray(historyRes.content)) {
+            setAiHistory(historyRes.content);
+          }
+        } catch {
+          // Bỏ qua nếu chưa có lịch sử AI
+        }
+      } catch (err) {
+        console.error('Lỗi khi tải dữ liệu cây trồng:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  const selectedPlant = useMemo(() => {
+    if (!selectedPlantId) return plants[0] || null;
+    return plants.find((p) => p.id === selectedPlantId) || plants[0] || null;
+  }, [plants, selectedPlantId]);
+
+  // Lịch chăm sóc của cây hiện tại
+  const plantSchedules = useMemo(() => {
+    if (!selectedPlant) return [];
+    return schedules.filter((s) => s.plantId === selectedPlant.id);
+  }, [schedules, selectedPlant]);
+
+  // Chẩn đoán AI gần nhất của cây này nếu có
+  const latestDiagnosis = useMemo(() => {
+    if (!selectedPlant) return null;
+    return aiHistory.find(
+      (h) => h.plantName && h.plantName.toLowerCase() === selectedPlant.plantName.toLowerCase()
+    );
+  }, [aiHistory, selectedPlant]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[350px] space-y-3">
+        <RefreshCw className="size-7 animate-spin text-primary-600" />
+        <p className="text-xs text-ink-muted">Đang phân tích dữ liệu sức khỏe cây trồng của bạn...</p>
+      </div>
+    );
+  }
+
+  // Trường hợp người dùng chưa có cây nào trong vườn
+  if (plants.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-surface-muted bg-surface p-12 text-center shadow-xs">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary-50 text-primary-600">
+          <HeartPulse size={28} />
+        </div>
+        <h3 className="mt-4 text-base font-bold text-ink">Chưa có cây trồng nào trong vườn</h3>
+        <p className="mx-auto mt-1 max-w-md text-xs text-ink-muted leading-relaxed">
+          Thêm cây vào vườn để PlantCare theo dõi tình trạng sinh trưởng, lập lịch chăm sóc và đánh giá sức khỏe thực tế.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('garden:open-add-plant'))}
+          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary-600 active:scale-98 transition"
+        >
+          <Plus size={15} />
+          <span>Thêm cây mới ngay</span>
+        </button>
+      </div>
+    );
+  }
+
+  // Xác định điểm và nhãn sức khỏe từ dữ liệu thực
+  const isDiseased = selectedPlant?.healthStatus === 'DISEASED';
+  const isNeedCare = selectedPlant?.healthStatus === 'NEED_CARE';
+  const healthScore = isDiseased ? 45 : isNeedCare ? 70 : 92;
+  const statusLabel = isDiseased
+    ? 'Cần xử lý bệnh'
+    : isNeedCare
+    ? 'Cần chăm sóc'
+    : 'Khỏe mạnh';
 
   return (
     <div className="space-y-6">
-      {/* 1. Header with Title & Action button */}
+      {/* 1. Header with Title & Plant Selector */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <h2 className="text-xl sm:text-2xl font-bold text-ink">
             Đánh giá sức khỏe cây trồng
           </h2>
-          <span className="rounded-full bg-[#fef3c7] border border-[#fde68a] px-2.5 py-0.5 text-xs font-bold text-[#b45309]">
-            Cần theo dõi
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
+              isDiseased
+                ? 'bg-danger-bg text-danger border-danger/20'
+                : isNeedCare
+                ? 'bg-[#fef3c7] text-[#b45309] border-[#fde68a]'
+                : 'bg-primary-50 text-primary-700 border-primary-200'
+            }`}
+          >
+            {statusLabel}
           </span>
         </div>
 
-        <button
-          type="button"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-surface-muted bg-surface px-3.5 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface-muted active:scale-98 shrink-0"
-        >
-          <PenSquare size={14} className="text-ink-muted" />
-          <span>Thêm ghi chú nhật ký</span>
-        </button>
+        {/* Plant Switcher */}
+        <div className="flex items-center gap-2">
+          <label htmlFor="plant-select" className="text-xs font-medium text-ink-muted shrink-0">
+            Chọn cây:
+          </label>
+          <select
+            id="plant-select"
+            value={selectedPlant?.id || ''}
+            onChange={(e) => setSelectedPlantId(Number(e.target.value))}
+            className="h-9 rounded-lg border border-surface-muted bg-surface px-3 text-xs font-semibold text-ink shadow-xs focus:outline-none focus:ring-2 focus:ring-primary-200 transition"
+          >
+            {plants.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.plantName} {p.location ? `(${p.location})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {/* 2. Overview Hero Card: Rose Profile + Circle Score + Overall AI Assessment */}
+      {/* 2. Overview Hero Card: Real Plant Profile + Score + AI Summary */}
       <div className="rounded-xl bg-surface p-5 sm:p-6 shadow-sm border border-surface-muted/60">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          {/* Col 1: Plant info */}
+          {/* Col 1: Real Plant info */}
           <div className="md:col-span-5 flex items-start gap-4">
             <div className="relative shrink-0">
               <img
-                src={roseImg}
-                alt="Hoa hồng leo ban công"
-                className="size-20 sm:size-24 rounded-xl object-cover shadow-2xs"
+                src={
+                  selectedPlant?.imageUrl ||
+                  'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&w=400&q=80'
+                }
+                alt={selectedPlant?.plantName}
+                className="size-20 sm:size-24 rounded-xl object-cover shadow-2xs border border-surface-muted"
               />
               <span className="absolute -top-1.5 -left-1.5 bg-[#0e3a2f] text-white text-[9px] font-mono font-bold px-1.5 py-0.2 rounded">
-                #ROSE-04
+                #{selectedPlant?.id}
               </span>
             </div>
 
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-1.5">
                 <h3 className="text-base font-bold text-ink truncate">
-                  Hoa hồng leo ban công
+                  {selectedPlant?.plantName}
                 </h3>
-                <CheckCircle2 size={15} className="text-primary-600 shrink-0" />
+                <CheckCircle2
+                  size={15}
+                  className={isDiseased ? 'text-danger shrink-0' : 'text-primary-600 shrink-0'}
+                />
               </div>
-              <p className="text-xs italic text-ink-faint">
-                Rosa sp. (Heritage Climber)
+              <p className="text-xs italic text-ink-faint truncate">
+                {selectedPlant?.notes ? selectedPlant.notes.split('.')[0] : 'Cây trong vườn'}
               </p>
 
               <div className="space-y-0.5 pt-1 text-[11px] text-ink-muted">
+                {selectedPlant?.location && (
+                  <p className="flex items-center gap-1.5">
+                    <Sun size={12} className="text-[#eab308] shrink-0" />
+                    <span>Vị trí: {selectedPlant.location}</span>
+                  </p>
+                )}
+                {selectedPlant?.plantingDate && (
+                  <p className="flex items-center gap-1.5">
+                    <Leaf size={12} className="text-primary-600 shrink-0" />
+                    <span>Ngày trồng: {selectedPlant.plantingDate}</span>
+                  </p>
+                )}
                 <p className="flex items-center gap-1.5">
-                  <Sun size={12} className="text-[#eab308] shrink-0" />
-                  <span>Ban công hướng Đông (Nắng 4.5h/ngày)</span>
-                </p>
-                <p className="flex items-center gap-1.5">
-                  <Leaf size={12} className="text-primary-600 shrink-0" />
-                  <span>Tuổi cây: 6 tháng tuổi (Đang đâm chồi ngọn)</span>
-                </p>
-                <p className="flex items-center gap-1.5">
-                  <Sparkles size={12} className="text-ink-faint shrink-0" />
-                  <span className="truncate">Giá thể: Đất thịt trộn xơ dừa, perlite & trùn quế</span>
+                  <Calendar size={12} className="text-primary-600 shrink-0" />
+                  <span>
+                    {plantSchedules.length > 0
+                      ? `${plantSchedules.length} lịch chăm sóc chu kỳ đang thiết lập`
+                      : 'Chưa có lịch chăm sóc chu kỳ'}
+                  </span>
                 </p>
               </div>
             </div>
@@ -119,10 +226,18 @@ export const HealthAssessmentView: React.FC = () => {
 
           {/* Col 2: Circular Score Meter */}
           <div className="md:col-span-3 flex flex-col items-center justify-center text-center border-y md:border-y-0 md:border-x border-surface-muted py-4 md:py-0 md:px-4">
-            <div className="relative flex size-24 items-center justify-center rounded-full border-4 border-primary-500 bg-primary-50/40">
+            <div
+              className={`relative flex size-24 items-center justify-center rounded-full border-4 ${
+                isDiseased
+                  ? 'border-danger/70 bg-danger-bg/40'
+                  : isNeedCare
+                  ? 'border-amber-500 bg-amber-50/50'
+                  : 'border-primary-500 bg-primary-50/40'
+              }`}
+            >
               <div className="text-center">
                 <span className="text-3xl font-extrabold text-ink leading-none">
-                  72
+                  {healthScore}
                 </span>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint mt-0.5">
                   TRÊN 100
@@ -130,129 +245,152 @@ export const HealthAssessmentView: React.FC = () => {
               </div>
             </div>
 
-            <p className="mt-2.5 font-bold text-xs text-primary-800">
-              Mức trung bình khá
-            </p>
-            <p className="text-[11px] text-danger font-medium mt-0.5">
-              Giảm 4 điểm so với tuần trước
+            <p className="mt-2.5 font-bold text-xs text-ink">{statusLabel}</p>
+            <p className="text-[11px] text-ink-muted mt-0.5">
+              {isDiseased
+                ? 'Phát hiện vấn đề sức khỏe'
+                : isNeedCare
+                ? 'Theo dõi độ ẩm và ánh sáng'
+                : 'Trạng thái phát triển tốt'}
             </p>
           </div>
 
-          {/* Col 3: Overall AI Evaluation */}
+          {/* Col 3: AI Diagnosis Summary */}
           <div className="md:col-span-4 rounded-xl bg-surface-muted/30 border border-surface-muted p-4 space-y-2.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-primary-800">
               <Bot size={15} className="text-primary-600" />
-              <span>Đánh giá tổng thể AI</span>
+              <span>Đánh giá từ AI PlantCare</span>
             </div>
 
-            <p className="text-xs leading-relaxed text-ink-muted">
-              &ldquo;Cây đang trong giai đoạn sinh trưởng ngọn tốt, tuy nhiên hệ vi sinh vùng rễ có dấu hiệu ngột ngạt và lác đác đốm vàng do ẩm độ kéo dài. Cần điều chỉnh lượng nước tưới ngay tuần này.&rdquo;
-            </p>
+            {latestDiagnosis ? (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-ink">
+                  {latestDiagnosis.commonName}
+                </p>
+                <p className="text-xs leading-relaxed text-ink-muted">
+                  Độ tin cậy nhận diện AI: {Math.round((latestDiagnosis.confidenceScore || 0) * 100)}%
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-ink-muted">
+                {isDiseased
+                  ? 'Cây đang được ghi nhận có dấu hiệu bệnh. Hãy sử dụng tính năng Chẩn đoán AI để quét lá và lấy phác đồ điều trị chi tiết.'
+                  : isNeedCare
+                  ? 'Cây cần được chăm sóc bổ sung dinh dưỡng hoặc cân đối lại lượng nước tưới theo chu kỳ sinh trưởng.'
+                  : 'Cây đang phát triển ổn định theo lịch chăm sóc khoa học. Tiếp tục duy trì việc tưới nước và phơi sáng hợp lý.'}
+              </p>
+            )}
 
             <div className="pt-2 border-t border-surface-muted/60 flex items-center justify-between text-[11px]">
-              <span className="text-ink-faint">Vừa quét: 2 giờ trước</span>
-              <button
-                type="button"
+              <span className="text-ink-faint">
+                {latestDiagnosis ? `Lần quét: ${latestDiagnosis.createdAt?.split('T')[0] || 'Gần đây'}` : 'Chưa có lượt quét ảnh'}
+              </span>
+              <a
+                href="#/my_garden?tab=ai"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const aiTabBtn = document.querySelector('button[data-tab="ai"]') as HTMLElement;
+                  if (aiTabBtn) aiTabBtn.click();
+                }}
                 className="font-bold text-primary-700 hover:text-primary-800 inline-flex items-center gap-0.5"
               >
-                <span>Xem giải pháp</span>
+                <span>Chẩn đoán AI</span>
                 <ArrowRight size={12} />
-              </button>
+              </a>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 3. 5 Growth & Environment Metric Cards */}
+      {/* 3. Growth & Environment Metrics (Real & Quiet placeholders where sensors are missing) */}
       <div className="space-y-3">
         <h3 className="text-sm font-bold text-ink flex items-center gap-2">
           <SlidersHorizontal size={15} className="text-primary-600" />
           <span>Các chỉ số sinh trưởng & môi trường</span>
         </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          {/* Card 1: Tình trạng lá */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          {/* Card 1: Tình trạng cây */}
           <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-ink-muted">Tình trạng lá</span>
-              <Leaf size={14} className="text-primary-600" />
+              <span className="text-[11px] font-medium text-ink-muted">Tình trạng lá & sức khỏe</span>
+              <Leaf size={14} className={isDiseased ? 'text-danger' : 'text-primary-600'} />
             </div>
             <div className="flex items-baseline justify-between">
-              <span className="text-xl font-bold text-ink">70%</span>
-              <span className="rounded bg-[#fef3c7] px-1.5 py-0.2 text-[10px] font-bold text-[#b45309]">
-                Theo dõi
+              <span className="text-xl font-bold text-ink">{healthScore}%</span>
+              <span
+                className={`rounded px-1.5 py-0.2 text-[10px] font-bold ${
+                  isDiseased
+                    ? 'bg-danger-bg text-danger'
+                    : isNeedCare
+                    ? 'bg-[#fef3c7] text-[#b45309]'
+                    : 'bg-primary-100 text-primary-800'
+                }`}
+              >
+                {statusLabel}
               </span>
             </div>
             <p className="text-[11px] text-ink-muted leading-snug">
-              Có dấu hiệu đốm vàng ở tán lá tầng dưới, bề mặt lá non vẫn bóng mịn.
+              {isDiseased
+                ? 'Có dấu hiệu đốm bệnh hoặc héo lá cần được điều trị.'
+                : isNeedCare
+                ? 'Lá cần được theo dõi chu kỳ tưới và thông thoáng rễ.'
+                : 'Tán lá tươi tốt, phát triển bình thường.'}
             </p>
           </div>
 
-          {/* Card 2: Tần suất tưới */}
+          {/* Card 2: Lịch chăm sóc định kỳ */}
           <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-ink-muted">Tần suất tưới</span>
+              <span className="text-[11px] font-medium text-ink-muted">Lịch chăm sóc</span>
+              <Calendar size={14} className="text-[#0284c7]" />
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-xl font-bold text-ink">
+                {plantSchedules.length > 0 ? `${plantSchedules.length} lịch` : '0'}
+              </span>
+              <span className="rounded bg-surface-muted px-1.5 py-0.2 text-[10px] font-bold text-ink-muted">
+                {plantSchedules.length > 0 ? 'Đang kích hoạt' : 'Chưa tạo lịch'}
+              </span>
+            </div>
+            <p className="text-[11px] text-ink-muted leading-snug">
+              {plantSchedules.length > 0
+                ? plantSchedules.map((s) => s.dosageNotes || `${s.intervalDay} ngày/lần`).join('; ')
+                : 'Chưa thiết lập chu kỳ tưới hay bón phân cho cây này.'}
+            </p>
+          </div>
+
+          {/* Card 3: Độ ẩm đất (Cảm biến IoT) */}
+          <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium text-ink-muted">Độ ẩm giá thể (IoT)</span>
               <Droplets size={14} className="text-[#0284c7]" />
             </div>
             <div className="flex items-baseline justify-between">
-              <span className="text-xl font-bold text-[#b45309]">60%</span>
-              <span className="rounded bg-[#ffedd5] px-1.5 py-0.2 text-[10px] font-bold text-[#c2410c]">
-                Cảnh báo
+              <span className="text-xl font-bold text-ink-faint">--</span>
+              <span className="rounded bg-surface-muted px-1.5 py-0.2 text-[10px] font-medium text-ink-faint">
+                Chưa kết nối
               </span>
             </div>
-            <p className="text-[11px] text-ink-muted leading-snug">
-              Đang tưới quá dày (1.5 ngày/lần), độ ẩm đáy chậu chưa kịp rút hết.
+            <p className="text-[11px] text-ink-faint leading-snug">
+              Cần thiết bị cảm biến độ ẩm đất IoT để hiển thị dữ liệu đo đạc trực tiếp.
             </p>
           </div>
 
-          {/* Card 3: Dinh dưỡng & Bón */}
+          {/* Card 4: Nhiệt độ vùng rễ (IoT) */}
           <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-ink-muted">Dinh dưỡng & Bón</span>
-              <FlaskConical size={14} className="text-[#059669]" />
+              <span className="text-[11px] font-medium text-ink-muted">Nhiệt độ môi trường (IoT)</span>
+              <Thermometer size={14} className="text-[#059669]" />
             </div>
             <div className="flex items-baseline justify-between">
-              <span className="text-xl font-bold text-primary-700">85%</span>
-              <span className="rounded bg-primary-100 px-1.5 py-0.2 text-[10px] font-bold text-primary-800">
-                Tốt
+              <span className="text-xl font-bold text-ink-faint">--</span>
+              <span className="rounded bg-surface-muted px-1.5 py-0.2 text-[10px] font-medium text-ink-faint">
+                Chưa kết nối
               </span>
             </div>
-            <p className="text-[11px] text-ink-muted leading-snug">
-              Bón phân trùn quế đều đặn 2 tuần/lần, đủ lượng đạm hữu cơ và vi lượng.
-            </p>
-          </div>
-
-          {/* Card 4: Lịch sử bệnh */}
-          <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-ink-muted">Lịch sử bệnh</span>
-              <Activity size={14} className="text-[#0284c7]" />
-            </div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-xl font-bold text-ink">75%</span>
-              <span className="rounded bg-[#e0f2fe] px-1.5 py-0.2 text-[10px] font-bold text-[#0369a1]">
-                Ổn định
-              </span>
-            </div>
-            <p className="text-[11px] text-ink-muted leading-snug">
-              Đã từng bị phấn trắng nhẹ tháng trước, đã kiểm soát hoàn toàn bằng neem oil.
-            </p>
-          </div>
-
-          {/* Card 5: Tuân thủ lịch */}
-          <div className="rounded-xl bg-surface p-4 shadow-sm border border-surface-muted/60 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-ink-muted">Tuân thủ lịch</span>
-              <CheckCircle2 size={14} className="text-primary-600" />
-            </div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-xl font-bold text-primary-800">90%</span>
-              <span className="rounded bg-primary-100 px-1.5 py-0.2 text-[10px] font-bold text-primary-800">
-                Xuất sắc
-              </span>
-            </div>
-            <p className="text-[11px] text-ink-muted leading-snug">
-              8/9 tác vụ đã hoàn thành đúng hạn (tưới nước, tỉa chồi điếc, xới đất).
+            <p className="text-[11px] text-ink-faint leading-snug">
+              Dữ liệu nhiệt độ xung quanh chậu sẽ được đo tự động khi gắn module cảm biến.
             </p>
           </div>
         </div>
@@ -260,7 +398,7 @@ export const HealthAssessmentView: React.FC = () => {
 
       {/* 4. Bottom Two-Column: Chart & Intervention Recommendations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN: Water & Moisture 14-day Chart */}
+        {/* LEFT COLUMN: Water & Moisture 14-day Chart (Truthful Clean State) */}
         <div className="lg:col-span-6 space-y-4">
           <div className="rounded-xl bg-surface p-5 sm:p-6 shadow-sm border border-surface-muted/60 space-y-4">
             <div>
@@ -272,205 +410,108 @@ export const HealthAssessmentView: React.FC = () => {
               </p>
             </div>
 
-            {/* Legend & Alert Pill */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-y border-surface-muted py-2.5">
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1.5 text-ink-muted">
-                  <span className="size-2 rounded-full bg-primary-500" />
-                  <span>Lượng nước tưới (ml)</span>
-                </span>
-                <span className="flex items-center gap-1.5 text-ink-muted">
-                  <span className="size-2 rounded-full bg-[#0284c7]" />
-                  <span>Độ ẩm đất trung bình (%)</span>
-                </span>
+            {/* Clean empty state for telemetry */}
+            <div className="rounded-xl border border-dashed border-surface-muted bg-surface-muted/20 p-8 text-center space-y-3">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-faint">
+                <Activity size={22} />
               </div>
-
-              <span className="inline-flex items-center gap-1 rounded bg-[#fff7ed] px-2 py-0.5 text-[10px] font-bold text-[#c2410c] border border-[#ffedd5]">
-                <AlertTriangle size={11} />
-                <span>Độ ẩm &gt;80% kéo dài 4 ngày</span>
-              </span>
-            </div>
-
-            {/* Visual Bar Chart (Days 1 to 14) */}
-            <div className="relative pt-6 pb-2">
-              {/* 80% Threshold reference line */}
-              <div className="absolute top-10 left-0 right-0 border-t border-dashed border-[#ea580c]/50 flex justify-end">
-                <span className="bg-[#fff7ed] text-[#ea580c] text-[9px] font-bold px-1.5 py-0.2 rounded border border-[#fed7aa] -translate-y-2.5">
-                  Ngưỡng báo động 80% ẩm
-                </span>
-              </div>
-
-              {/* Bar columns */}
-              <div className="grid grid-cols-14 gap-1 sm:gap-2 items-end h-44 pt-4">
-                {daysData.map((d, i) => (
-                  <div key={i} className="flex flex-col items-center gap-1 h-full justify-end">
-                    {/* Bars pair */}
-                    <div className="w-full flex items-end justify-center gap-0.5 h-32">
-                      {/* Water bar */}
-                      <div
-                        className="w-1.5 sm:w-2 bg-primary-500 rounded-t"
-                        style={{ height: `${(d.water / 100) * 100}%` }}
-                        title={`Nước tưới: ${d.water}ml`}
-                      />
-                      {/* Moisture bar */}
-                      <div
-                        className={`w-1.5 sm:w-2 rounded-t ${
-                          d.isWarning ? 'bg-[#ea580c]' : 'bg-[#0284c7]'
-                        }`}
-                        style={{ height: `${d.moisture}%` }}
-                        title={`Độ ẩm: ${d.moisture}%`}
-                      />
-                    </div>
-                    {/* Day label */}
-                    <span
-                      className={`text-[9px] sm:text-[10px] ${
-                        d.isWarning ? 'font-bold text-[#ea580c]' : 'text-ink-faint'
-                      }`}
-                    >
-                      {d.day}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Sub-note */}
-            <div className="rounded-lg bg-[#fffdf7] border border-[#fef08a]/60 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
-              <p className="text-ink-muted text-[11px] leading-relaxed">
-                <strong className="text-ink">Giai đoạn ngày 10 – 13</strong> mưa rào kết hợp tưới dồn dập khiến đất bão hòa nước...
-              </p>
-              <button type="button" className="font-bold text-primary-700 hover:underline shrink-0 text-xs inline-flex items-center gap-0.5">
-                <span>Xem lịch sử chi tiết</span>
-                <ArrowRight size={12} />
-              </button>
-            </div>
-
-            {/* 2 Bottom quick stats */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="rounded-lg bg-surface-muted/50 p-3 flex items-center gap-2.5">
-                <Droplets size={18} className="text-[#0284c7] shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-[11px] text-ink-faint">Độ thoát nước</p>
-                  <p className="text-xs font-bold text-ink truncate">Chậm (Đáy chậu bí)</p>
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-surface-muted/50 p-3 flex items-center gap-2.5">
-                <Thermometer size={18} className="text-[#059669] shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-[11px] text-ink-faint">Nhiệt độ vùng rễ</p>
-                  <p className="text-xs font-bold text-ink truncate">26.8°C (Tối ưu)</p>
-                </div>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-ink">Chưa có dữ liệu cảm biến 14 ngày qua</p>
+                <p className="text-[11px] text-ink-faint max-w-sm mx-auto leading-relaxed">
+                  Hệ thống chưa ghi nhận chỉ số từ cảm biến độ ẩm hoặc lịch sử tưới tự động cho cây{' '}
+                  <strong className="text-ink">{selectedPlant?.plantName}</strong>. Biểu đồ sẽ tự động hiển thị khi có dữ liệu đo lường.
+                </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Analysis & Actionable Interventions */}
+        {/* RIGHT COLUMN: Actionable Interventions based on real healthStatus */}
         <div className="lg:col-span-6 space-y-4">
           <div className="rounded-xl bg-surface p-5 sm:p-6 shadow-sm border border-surface-muted/60 space-y-4">
             <div>
               <h4 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2">
                 <Sparkles size={16} className="text-primary-600" />
-                <span>Phân tích & Đề xuất từ PlantCare</span>
+                <span>Khuyến nghị chăm sóc từ PlantCare</span>
               </h4>
               <p className="text-xs text-ink-muted mt-0.5">
-                Kế hoạch can thiệp sinh học trong 72 giờ tới
+                Đề xuất can thiệp cho cây {selectedPlant?.plantName}
               </p>
             </div>
 
-            {/* Warning Box */}
-            <div className="rounded-xl bg-[#fff7ed] border border-[#fed7aa] p-4 space-y-1.5">
-              <h5 className="text-xs font-bold text-[#c2410c] flex items-center gap-1.5">
-                <AlertTriangle size={14} />
-                <span>Cảnh báo rễ: Nguy cơ thiếu oxy vùng rễ non</span>
-              </h5>
-              <p className="text-xs leading-relaxed text-[#9a3412]">
-                Nguy cơ úng rễ cục bộ do giá thể giữ ẩm cao trong mùa mưa ẩm. Rễ non có nguy cơ thiếu oxy, dẫn tới hiện tượng vàng lá lan rộng từ các tầng phía dưới lên trên.
-              </p>
-            </div>
+            {isDiseased ? (
+              <div className="space-y-3">
+                <div className="rounded-xl bg-[#fff7ed] border border-[#fed7aa] p-4 space-y-1.5">
+                  <h5 className="text-xs font-bold text-[#c2410c] flex items-center gap-1.5">
+                    <AlertTriangle size={14} />
+                    <span>Cảnh báo bệnh hại: Cần cách ly và xử lý sớm</span>
+                  </h5>
+                  <p className="text-xs leading-relaxed text-[#9a3412]">
+                    Cây được đánh dấu là có biểu hiện bệnh. Hãy cách ly khỏi các chậu cây khác để tránh lây nhiễm chéo qua bào tử nấm hoặc côn trùng gây hại.
+                  </p>
+                </div>
 
-            {/* 3 Actionable Recommendations */}
-            <div className="space-y-3 pt-1">
-              <h5 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                3 ĐỀ XUẤT CAN THIỆP CẦN THỰC HIỆN NGAY
-              </h5>
-
-              {/* Step 1 */}
-              <div className="rounded-xl border border-surface-muted p-3.5 space-y-1.5 bg-[#fbfdfc]">
-                <div className="flex items-center justify-between">
+                <div className="rounded-xl border border-surface-muted p-3.5 space-y-1.5 bg-[#fbfdfc]">
                   <span className="font-bold text-xs text-ink flex items-center gap-2">
                     <span className="flex size-5 items-center justify-center rounded-full bg-primary-500 text-white text-[11px] font-bold">
                       1
                     </span>
-                    <span>Giãn cữ tưới sang 3–4 ngày/lần</span>
+                    <span>Chụp ảnh chẩn đoán bệnh bằng AI</span>
                   </span>
-                  <span className="rounded bg-[#ffedd5] px-2 py-0.5 text-[10px] font-bold text-[#c2410c]">
-                    Ưu tiên cao
-                  </span>
+                  <p className="text-xs leading-relaxed text-ink-muted pl-7">
+                    Sử dụng tab Chẩn đoán AI để tải ảnh cận cảnh vết bệnh trên lá nhằm xác định chính xác tác nhân gây bệnh và phác đồ thuốc phù hợp.
+                  </p>
                 </div>
-                <p className="text-xs leading-relaxed text-ink-muted pl-7">
-                  Chỉ bổ sung nước khi lớp đất bề mặt sâu 2 đốt ngón tay đã khô hoàn toàn. Hãy để chậu nghỉ ngơi để rễ hô hấp.
-                </p>
-              </div>
 
-              {/* Step 2 */}
-              <div className="rounded-xl border border-surface-muted p-3.5 space-y-1.5 bg-[#fbfdfc]">
-                <div className="flex items-center justify-between">
+                <div className="rounded-xl border border-surface-muted p-3.5 space-y-1.5 bg-[#fbfdfc]">
                   <span className="font-bold text-xs text-ink flex items-center gap-2">
                     <span className="flex size-5 items-center justify-center rounded-full bg-primary-500 text-white text-[11px] font-bold">
                       2
                     </span>
-                    <span>Xới nhẹ mặt chậu thoát khí</span>
+                    <span>Tỉa bỏ các phiến lá có đốm nấm đậm màu</span>
                   </span>
-                  <span className="rounded bg-primary-100 px-2 py-0.5 text-[10px] font-bold text-primary-800">
-                    Hôm nay
-                  </span>
+                  <p className="text-xs leading-relaxed text-ink-muted pl-7">
+                    Dùng kéo đã khử trùng cắt các lá bệnh nặng, tiêu hủy rác xa khu vực trồng cây và rửa tay sạch sẽ.
+                  </p>
                 </div>
-                <p className="text-xs leading-relaxed text-ink-muted pl-7">
-                  Dùng cào mini làm tơi 2cm mặt trên, tránh tác động sâu vào gốc làm đứt rễ mao dẫn. Giúp bốc hơi ẩm ứ đọng.
-                </p>
               </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-primary-200 bg-primary-50/30 p-3.5 space-y-1.5">
+                  <span className="font-bold text-xs text-primary-800 flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-primary-600" />
+                    <span>Duy trì chu kỳ tưới khoa học</span>
+                  </span>
+                  <p className="text-xs leading-relaxed text-ink-muted">
+                    Kiểm tra độ ẩm bề mặt đất trước khi tưới. Chỉ tưới khi lớp đất mặt sâu khoảng 2 đốt ngón tay đã khô ráo để tránh ứ đọng đáy chậu.
+                  </p>
+                </div>
 
-              {/* Step 3 */}
-              <div className="rounded-xl border border-surface-muted p-3.5 space-y-1.5 bg-[#fbfdfc]">
-                <div className="flex items-center justify-between">
+                <div className="rounded-xl border border-surface-muted p-3.5 space-y-1.5 bg-[#fbfdfc]">
                   <span className="font-bold text-xs text-ink flex items-center gap-2">
                     <span className="flex size-5 items-center justify-center rounded-full bg-primary-500 text-white text-[11px] font-bold">
-                      3
+                      1
                     </span>
-                    <span>Theo dõi tán lá trong 3 ngày tới</span>
+                    <span>Vệ sinh bụi bẩn bám trên bề mặt lá</span>
                   </span>
-                  <span className="rounded bg-[#fef3c7] px-2 py-0.5 text-[10px] font-bold text-[#b45309]">
-                    Theo dõi
-                  </span>
+                  <p className="text-xs leading-relaxed text-ink-muted pl-7">
+                    Dùng khăn ẩm lau nhẹ hai mặt lá mỗi 2 tuần để hỗ trợ cây quang hợp tối đa và ngăn ngừa nhện đỏ ẩn nấp.
+                  </p>
                 </div>
-                <p className="text-xs leading-relaxed text-ink-muted pl-7">
-                  Nếu đốm nâu chuyển sang đen kèm rụng lá, bấm chụp lại ảnh để phát hiện nấm Phytophthora hoặc tuyến trùng kịp thời.
-                </p>
+
+                <div className="rounded-xl border border-surface-muted p-3.5 space-y-1.5 bg-[#fbfdfc]">
+                  <span className="font-bold text-xs text-ink flex items-center gap-2">
+                    <span className="flex size-5 items-center justify-center rounded-full bg-primary-500 text-white text-[11px] font-bold">
+                      2
+                    </span>
+                    <span>Ghi chép nhật ký định kỳ</span>
+                  </span>
+                  <p className="text-xs leading-relaxed text-ink-muted pl-7">
+                    Đánh dấu các lần tưới hoặc bón phân trong tab Nhật ký để hệ thống theo dõi diễn biến sức khỏe xuyên suốt.
+                  </p>
+                </div>
               </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="pt-2 flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={handleUpdateSchedule}
-                className="flex-1 flex h-10 items-center justify-center gap-2 rounded-lg bg-primary-500 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-600 active:scale-98"
-              >
-                {scheduleUpdated ? <Check size={15} /> : <Calendar size={15} />}
-                <span>{scheduleUpdated ? 'Đã cập nhật lịch' : 'Cập nhật lịch chăm sóc mới'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleReEvaluate}
-                className="flex-1 flex h-10 items-center justify-center gap-2 rounded-lg border border-surface-muted bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-surface-muted active:scale-98"
-              >
-                <RefreshCw size={14} className={reEvaluating ? 'animate-spin' : ''} />
-                <span>{reEvaluating ? 'Đang thẩm định...' : 'Thẩm định lại AI'}</span>
-              </button>
-            </div>
+            )}
           </div>
         </div>
       </div>

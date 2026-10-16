@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import type { AuthResponse, AuthState, LoginRequest, RegisterRequest, User } from '../types/auth';
 import { authStore, useAuthStore } from './authStore';
 import { authService } from '../services/authService';
@@ -15,18 +16,27 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const authState = useAuthStore();
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     // Lắng nghe sự kiện token hết hạn từ apiClient interceptor
     const handleUnauthorized = () => {
       setSessionExpiredNotice(true);
+      // Tự động chuyển hướng về trang đăng nhập nếu chưa ở trang sign-in / sign-up
+      if (!location.pathname.startsWith('/sign-in') && !location.pathname.startsWith('/sign-up')) {
+        navigate('/sign-in', {
+          state: { from: location, expired: true },
+          replace: true,
+        });
+      }
     };
 
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => {
       window.removeEventListener('auth:unauthorized', handleUnauthorized);
     };
-  }, []);
+  }, [location, navigate]);
 
   const login = async (credentials: LoginRequest): Promise<AuthResponse> => {
     setSessionExpiredNotice(false);

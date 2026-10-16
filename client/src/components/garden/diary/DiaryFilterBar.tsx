@@ -17,6 +17,7 @@ interface DiaryFilterBarProps {
   onSearchChange: (q: string) => void;
   selectedType: DiaryActivityType;
   onTypeChange: (type: DiaryActivityType) => void;
+  counts?: Partial<Record<DiaryActivityType, number>>;
 }
 
 export const DiaryFilterBar: React.FC<DiaryFilterBarProps> = ({
@@ -24,6 +25,7 @@ export const DiaryFilterBar: React.FC<DiaryFilterBarProps> = ({
   onSearchChange,
   selectedType,
   onTypeChange,
+  counts,
 }) => {
   const chips: {
     key: DiaryActivityType;
@@ -31,41 +33,41 @@ export const DiaryFilterBar: React.FC<DiaryFilterBarProps> = ({
     count: number;
     icon?: React.ReactNode;
   }[] = [
-    { key: 'all', label: 'Tất cả hoạt động', count: 24 },
+    { key: 'all', label: 'Tất cả hoạt động', count: counts?.all ?? 0 },
     {
       key: 'water',
       label: 'Tưới nước',
-      count: 14,
+      count: counts?.water ?? 0,
       icon: <Droplets size={13} className="text-[#0284c7]" />,
     },
     {
       key: 'fertilizer',
       label: 'Bón phân',
-      count: 4,
+      count: counts?.fertilizer ?? 0,
       icon: <FlaskConical size={13} className="text-[#059669]" />,
     },
     {
       key: 'prune',
       label: 'Cắt tỉa',
-      count: 2,
+      count: counts?.prune ?? 0,
       icon: <Scissors size={13} className="text-[#d97706]" />,
     },
     {
       key: 'fungus',
       label: 'Xịt thuốc nấm',
-      count: 2,
+      count: counts?.fungus ?? 0,
       icon: <ShieldAlert size={13} className="text-danger" />,
     },
     {
       key: 'health-check',
       label: 'Kiểm tra sức khỏe',
-      count: 2,
+      count: counts?.['health-check'] ?? 0,
       icon: <HeartPulse size={13} className="text-[#0284c7]" />,
     },
     {
       key: 'repot',
       label: 'Thay chậu',
-      count: 0,
+      count: counts?.repot ?? 0,
       icon: <Sprout size={13} className="text-ink-faint" />,
     },
   ];
