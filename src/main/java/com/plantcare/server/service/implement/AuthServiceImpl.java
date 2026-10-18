@@ -50,6 +50,7 @@ public class AuthServiceImpl implements AuthService {
         String jwtToken = jwtService.generateToken(user);
 
         return AuthResponse.builder()
+            .id(user.getId())
             .email(user.getEmail())
             .fullName(user.getFullName())
             .role(user.getRole().name())
@@ -90,6 +91,7 @@ public class AuthServiceImpl implements AuthService {
         String jwtToken = jwtService.generateToken(existingUser);
 
         return AuthResponse.builder()
+            .id(existingUser.getId())
             .email(existingUser.getEmail())
             .fullName(existingUser.getFullName())
             .role(existingUser.getRole().name())

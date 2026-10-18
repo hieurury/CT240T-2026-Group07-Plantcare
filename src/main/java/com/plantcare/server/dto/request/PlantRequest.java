@@ -1,5 +1,6 @@
 package com.plantcare.server.dto.request;
 
+import com.plantcare.server.enums.PlantHealthStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -30,4 +31,8 @@ public class PlantRequest {
     private String notes;
 
     private Integer plantTypeId;
+
+    private Integer userId;
+
+    private PlantHealthStatus healthStatus;
 }

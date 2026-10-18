@@ -100,8 +100,19 @@ public class UserPlantServiceImpl implements UserPlantService {
         return userPlantRepository.findByUserId(userId)
                 .stream()
                 .filter(up -> up.getPlant() != null && !Boolean.TRUE.equals(up.getPlant().getIsDeleted()))
-                .map(up -> plantMapper.toResponse(up.getPlant()))
+                .map(up -> {
+                    PlantResponse res = plantMapper.toResponse(up.getPlant());
+                    res.setHealthStatus(up.getHealthStatus());
+                    return res;
+                })
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlantResponse> getMyPlants() {
+        User currentUser = getCurrentUser();
+        return getAllPlantByUserId(currentUser.getId());
     }
 
     @Override

@@ -39,6 +39,12 @@ public class UserPlantController {
         return userPlantService.getAllByUserId(userId);
     }
 
+    // [GET] /user-plants/my-plants (danh sách cây của chính user đang đăng nhập)
+    @GetMapping("/my-plants")
+    public List<PlantResponse> getMyPlants() {
+        return userPlantService.getMyPlants();
+    }
+
     // [GET] /user-plants/user/{userId}/plants
     @GetMapping("/user/{userId}/plants")
     public List<PlantResponse> getAllPlantByUserId(@PathVariable Integer userId) {

@@ -7,6 +7,7 @@ import com.plantcare.server.service.interfaces.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,14 +22,14 @@ public class AuthController {
     // Dang ky tai khoan
     // [POST] /auth/register
     @PostMapping("/register")
-    public AuthResponse register(RegisterRequest request) {
+    public AuthResponse register(@RequestBody RegisterRequest request) {
         return authService.register(request);
     }
 
     // Dang nhap tai khoan
     // [POST] /auth/login
     @PostMapping("/login")
-    public AuthResponse login(LoginRequest request) {
+    public AuthResponse login(@RequestBody LoginRequest request) {
         return authService.login(request);
     }
 }

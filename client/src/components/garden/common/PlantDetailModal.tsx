@@ -1,5 +1,5 @@
-import type { Plant } from '../../services/myGraden';
-import { CalendarDays, CircleCheck, Droplet, MapPin, Sprout, X } from '../ui/Icons';
+import type { Plant } from '../../../services/myGraden';
+import { CalendarDays, CircleCheck, Droplet, MapPin, Sprout, X } from '../../ui/Icons';
 
 interface PlantDetailModalProps {
   plant: Plant | null;
@@ -59,56 +59,47 @@ export default function PlantDetailModal({ plant, onClose }: PlantDetailModalPro
             )}
           </div>
 
-          {/* CHỈ SỐ VÀ THÔNG SỐ */}
-          <div className="mb-5 grid grid-cols-2 gap-3">
-            <div className="rounded bg-surface-muted p-3">
-              <p className="flex items-center gap-1.5 text-xs text-ink-muted">
-                <CalendarDays size={14} className="text-primary-600" />
-                <span>Ngày bắt đầu trồng</span>
-              </p>
-              <p className="mt-1 text-sm font-semibold text-ink">
+          <div className="grid grid-cols-2 gap-3 rounded bg-surface-muted p-3.5 text-xs">
+            <div>
+              <span className="text-ink-muted flex items-center gap-1">
+                <CalendarDays size={13} className="text-primary-600" />
+                <span>Ngày trồng:</span>
+              </span>
+              <p className="mt-1 font-semibold text-ink">
                 {plant.plantingDate || 'Chưa cập nhật'}
               </p>
             </div>
 
-            <div className="rounded bg-surface-muted p-3">
-              <p className="flex items-center gap-1.5 text-xs text-ink-muted">
-                <Droplet size={14} className="text-primary-600" />
-                <span>Chu kỳ chăm sóc</span>
-              </p>
-              <p className="mt-1 text-sm font-semibold text-ink">
-                Định kỳ theo lịch
-              </p>
+            <div>
+              <span className="text-ink-muted flex items-center gap-1">
+                <Droplet size={13} className="text-primary-600" />
+                <span>Tần suất tưới:</span>
+              </span>
+              <p className="mt-1 font-semibold text-ink">Định kỳ 3 ngày/lần</p>
             </div>
           </div>
 
-          {/* GHI CHÚ CHĂM SÓC */}
           {plant.notes && (
-            <div className="mb-6 rounded bg-surface-muted p-3.5">
-              <p className="text-xs font-medium text-ink-muted">Ghi chú & Hướng dẫn chăm sóc:</p>
-              <p className="mt-1 text-xs leading-relaxed text-ink">{plant.notes}</p>
+            <div className="mt-4 rounded bg-surface-muted p-3 text-xs">
+              <span className="font-semibold text-ink block mb-1">Ghi chú chăm sóc:</span>
+              <p className="text-ink-muted leading-relaxed">{plant.notes}</p>
             </div>
           )}
 
-          {/* NÚT THAO TÁC */}
-          <div className="flex items-center justify-end gap-2">
+          <div className="mt-6 flex justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="h-9 rounded px-4 text-xs font-medium text-ink-muted transition hover:bg-surface-muted hover:text-ink"
+              className="rounded bg-surface-muted px-4 py-2 text-xs font-semibold text-ink transition hover:bg-surface-sunken"
             >
               Đóng
             </button>
             <button
               type="button"
-              onClick={() => {
-                alert(`Đã ghi nhận chăm sóc cho cây: ${plant.plantName}`);
-                onClose();
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded bg-primary-500 px-4 text-xs font-medium text-white shadow-sm transition hover:bg-primary-600 hover:shadow-md"
+              onClick={onClose}
+              className="rounded bg-primary-500 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-600"
             >
-              <Droplet size={14} />
-              <span>Chăm sóc cây ngay</span>
+              Cập nhật nhật ký
             </button>
           </div>
         </div>

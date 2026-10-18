@@ -33,6 +33,8 @@ public class JwtServiceImpl implements JwtService {
     @Override
     public String generateToken(User user) {
         Map<String, Object> extraClaims = new HashMap<>();
+        extraClaims.put("userId", user.getId());
+        extraClaims.put("id", user.getId());
         extraClaims.put("role", user.getRole().name()); // Lưu thông tin Role vào JWT Token
         return generateToken(extraClaims, user);
     }

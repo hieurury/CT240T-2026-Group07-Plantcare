@@ -1,5 +1,6 @@
 package com.plantcare.server.dto.response;
 
+import com.plantcare.server.enums.PlantHealthStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -28,6 +29,8 @@ public class PlantResponse {
     private Boolean isDeleted;
 
     private Integer plantTypeId;
+
+    private PlantHealthStatus healthStatus;
 
     private LocalDate createdAt;
 
