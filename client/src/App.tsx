@@ -8,6 +8,7 @@ import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import PlantGuide from "./pages/PlantGuide";
 import PlantGuideDetail from "./pages/PlantGuideDetail";
+import PlantHealth from "./pages/PlantHealth";
 
 // AI Subsystem Layouts & Pages (Trần Tường Vy - Backend & Huấn luyện AI)
 import UserLayout from "./ui/layouts/UserLayout";
@@ -29,6 +30,7 @@ function App() {
           <Route path="my-garden" element={<MyGarden />} />
           <Route path="plant-guide" element={<PlantGuide />} />
           <Route path="plant-guide/:id" element={<PlantGuideDetail />} />
+          <Route path="plant-health" element={<PlantHealth />} />
         </Route>
 
         {/* User AI Diagnosis & Re-evaluation Pages (2.1.6 & 2.1.7.3) */}
