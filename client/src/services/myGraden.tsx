@@ -1,9 +1,5 @@
-import axios from 'axios';
-
-const API_BASE_URL = 'http://localhost:8081/api';
-
-// Bật cờ mock data để dùng mock data trước theo yêu cầu của bạn
-const USE_MOCK = true;
+import { apiClient } from './apiClient';
+import { authStore } from '../store/authStore';
 
 export interface Plant {
   id: number;
@@ -18,7 +14,6 @@ export interface Plant {
   updatedAt?: string;
 }
 
-// Mock data mẫu dùng trước theo yêu cầu
 export const MOCK_USER_PLANTS: Plant[] = [
   {
     id: 2,
@@ -29,8 +24,6 @@ export const MOCK_USER_PLANTS: Plant[] = [
     notes: 'Cây phong thủy hút tài lộc, tưới nước 1-2 lần/tuần, chịu hạn rất tốt.',
     isDeleted: false,
     plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
   },
   {
     id: 3,
@@ -41,91 +34,47 @@ export const MOCK_USER_PLANTS: Plant[] = [
     notes: 'Lọc khí độc ban đêm, ưa bóng râm nhẹ, rất dễ chăm sóc.',
     isDeleted: false,
     plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
-  },
-  {
-    id: 4,
-    plantName: 'Cây Bàng Singapore',
-    plantingDate: '2026-07-20',
-    location: 'Phòng khách - Cạnh sofa',
-    imageUrl: 'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&w=600&q=80',
-    notes: 'Lá to bản xanh bóng, cần ánh sáng tán xạ mạnh, lau bụi mặt lá thường xuyên.',
-    isDeleted: false,
-    plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
-  },
-  {
-    id: 5,
-    plantName: 'Cây Lan Ý',
-    plantingDate: '2026-09-10',
-    location: 'Ban công râm mát',
-    imageUrl: 'https://images.unsplash.com/photo-1593691509543-c55fb32e7355?auto=format&fit=crop&w=600&q=80',
-    notes: 'Hoa trắng thanh khiết, lọc bụi mịn và formaldehyde, giữ ẩm đất đều đặn.',
-    isDeleted: false,
-    plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
-  },
-  {
-    id: 6,
-    plantName: 'Cây Trầu Bà Thanh Xuân',
-    plantingDate: '2026-06-05',
-    location: 'Hiên nhà trước cửa chính',
-    imageUrl: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=600&q=80',
-    notes: 'Tán lá xòe rộng sang trọng, ưa độ ẩm cao, tránh nắng gắt trưa hè.',
-    isDeleted: false,
-    plantTypeId: 1,
-    createdAt: '2026-10-12',
-    updatedAt: '2026-10-12',
   },
 ];
 
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('token');
-  return {
-    headers: {
-      Authorization: token ? `Bearer ${token}` : '',
-    },
-  };
-};
+import { decodeJwtPayload } from '../utils/token';
 
-export const getCurrentUserId = (): number => {
+export const getCurrentUserId = (): number | null => {
+  const user = authStore.getUser();
+  if (user && user.id) {
+    return Number(user.id);
+  }
+
+  const token = authStore.getToken();
+  if (token) {
+    const payload = decodeJwtPayload(token);
+    const extractedId = (payload?.userId as number | undefined) || (payload?.id as number | undefined);
+    if (extractedId) {
+      return Number(extractedId);
+    }
+  }
+
   const directId = localStorage.getItem('userId');
   if (directId && !isNaN(Number(directId))) {
     return Number(directId);
   }
 
-  try {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      const parsed = JSON.parse(userStr);
-      if (parsed && parsed.id) {
-        return Number(parsed.id);
-      }
-    }
-  } catch {
-    // Ignore JSON parse error
-  }
-
-  return 28;
+  return null;
 };
 
 export const gardenService = {
-  // Trả về mock data trước theo yêu cầu
+  // Lấy danh sách cây thực tế từ Server API
   getUserPlants: async (userId?: number): Promise<Plant[]> => {
-    if (USE_MOCK) {
-      // Giả lập độ trễ mạng ngắn 150ms để hiệu ứng animation GSAP chạy mượt mà
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      return MOCK_USER_PLANTS;
+    const uid = userId !== undefined ? userId : getCurrentUserId();
+    if (!uid) {
+      return [];
     }
 
-    const uid = userId || getCurrentUserId();
-    const response = await axios.get<Plant[]>(
-      `${API_BASE_URL}/user-plants/user/${uid}/plants`,
-      getAuthHeaders()
-    );
-    return response.data;
+    try {
+      const response = await apiClient.get<Plant[]>(`/user-plants/user/${uid}/plants`);
+      return Array.isArray(response.data) ? response.data : [];
+    } catch {
+      return [];
+    }
   },
 };

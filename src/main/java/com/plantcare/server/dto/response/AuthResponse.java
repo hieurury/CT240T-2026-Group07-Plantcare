@@ -11,6 +11,8 @@ import lombok.NoArgsConstructor;
 @Builder
 public class AuthResponse {
 
+    private Integer id;
+
     private String email;
 
     private String fullName;

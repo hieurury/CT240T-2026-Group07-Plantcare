@@ -16,6 +16,8 @@ public interface UserPlantService {
 
     List<PlantResponse> getAllPlantByUserId(Integer userId);
 
+    List<PlantResponse> getMyPlants();
+
     List<UserPlantResponse> getByPlantId(Integer plantId);
 
     UserPlantResponse create(UserPlantRequest request);

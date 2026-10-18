@@ -4,14 +4,22 @@ import com.plantcare.server.dto.request.PlantRequest;
 import com.plantcare.server.dto.response.PlantResponse;
 import com.plantcare.server.entity.Plant;
 import com.plantcare.server.entity.PlantType;
+import com.plantcare.server.entity.User;
+import com.plantcare.server.entity.UserPlant;
+import com.plantcare.server.enums.PlantHealthStatus;
+import com.plantcare.server.enums.Role;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
 import com.plantcare.server.mapper.PlantMapper;
 import com.plantcare.server.repository.PlantRepository;
 import com.plantcare.server.repository.PlantTypeRepository;
+import com.plantcare.server.repository.UserPlantRepository;
+import com.plantcare.server.repository.UserRepository;
 import com.plantcare.server.service.interfaces.PlantService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -22,6 +30,8 @@ public class PlantServiceImpl implements PlantService {
 
     private final PlantRepository plantRepository;
     private final PlantTypeRepository plantTypeRepository;
+    private final UserRepository userRepository;
+    private final UserPlantRepository userPlantRepository;
     private final PlantMapper plantMapper;
 
     // theem anh
@@ -46,6 +56,39 @@ public class PlantServiceImpl implements PlantService {
         }
     }
 
+    private User getCurrentUserOrNull() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
+            return userRepository.findByEmail(auth.getName()).orElse(null);
+        }
+        return null;
+    }
+
+    private User resolveOwnerUser(Integer requestedUserId) {
+        User currentUser = getCurrentUserOrNull();
+        if (currentUser != null) {
+            if (requestedUserId != null && !requestedUserId.equals(currentUser.getId())) {
+                if (currentUser.getRole() == Role.ROLE_ADMIN) {
+                    return userRepository.findById(requestedUserId)
+                            .orElseThrow(() -> new BusinessException(
+                                    ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với ID: " + requestedUserId));
+                } else {
+                    throw new BusinessException(
+                            ErrorCode.FORBIDDEN, "Bạn không có quyền tạo cây cho người dùng khác");
+                }
+            }
+            return currentUser;
+        }
+
+        if (requestedUserId != null) {
+            return userRepository.findById(requestedUserId)
+                    .orElseThrow(() -> new BusinessException(
+                            ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với ID: " + requestedUserId));
+        }
+
+        return null;
+    }
+
     @Override
     public List<PlantResponse> getAll() {
         return plantRepository.findAllByIsDeletedFalse()
@@ -63,7 +106,14 @@ public class PlantServiceImpl implements PlantService {
     }
 
     @Override
+    @Transactional
     public PlantResponse create(PlantRequest request) {
+        User owner = resolveOwnerUser(request.getUserId());
+        if (owner == null) {
+            throw new BusinessException(
+                    ErrorCode.FORBIDDEN, "Không xác định được chủ sở hữu của cây. Vui lòng đăng nhập để thực hiện.");
+        }
+
         PlantType plantType = null;
         if (request.getPlantTypeId() != null) {
             plantType = plantTypeRepository.findById(request.getPlantTypeId())
@@ -76,15 +126,42 @@ public class PlantServiceImpl implements PlantService {
         String imageUrl = saveImage(request.getImage());
 
         Plant plant = plantMapper.toEntity(request, plantType, imageUrl);
+        Plant savedPlant = plantRepository.save(plant);
 
-        return plantMapper.toResponse(plantRepository.save(plant));
+        // Tạo liên kết UserPlant để cây có chủ sở hữu ngay lập tức
+        PlantHealthStatus health = request.getHealthStatus() != null
+                ? request.getHealthStatus()
+                : PlantHealthStatus.HEALTHY;
+
+        UserPlant userPlant = UserPlant.builder()
+                .userId(owner.getId())
+                .plantId(savedPlant.getId())
+                .healthStatus(health)
+                .user(owner)
+                .plant(savedPlant)
+                .build();
+        userPlantRepository.save(userPlant);
+
+        PlantResponse response = plantMapper.toResponse(savedPlant);
+        response.setHealthStatus(health);
+        return response;
     }
 
     @Override
+    @Transactional
     public PlantResponse update(Integer id, PlantRequest request) {
         Plant plant = plantRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.PLANT_NOT_FOUND, "Không tìm thấy cây với ID: " + id));
+
+        User currentUser = getCurrentUserOrNull();
+        if (currentUser != null && currentUser.getRole() != Role.ROLE_ADMIN) {
+            boolean isOwner = userPlantRepository.findByUserIdAndPlantId(currentUser.getId(), id).isPresent();
+            if (!isOwner) {
+                throw new BusinessException(
+                        ErrorCode.FORBIDDEN, "Bạn không có quyền cập nhật cây này");
+            }
+        }
 
         PlantType plantType = null;
         if (request.getPlantTypeId() != null) {
@@ -94,18 +171,46 @@ public class PlantServiceImpl implements PlantService {
                             "Không tìm thấy loại cây với ID: " + request.getPlantTypeId()));
         }
         // luu anh lay link
-        String imageUrl = saveImage(request.getImage());
+        String imageUrl = request.getImage() != null && !request.getImage().isEmpty()
+                ? saveImage(request.getImage())
+                : plant.getImageUrl();
 
         plantMapper.update(plant, request, plantType, imageUrl);
+        Plant savedPlant = plantRepository.save(plant);
 
-        return plantMapper.toResponse(plantRepository.save(plant));
+        PlantHealthStatus currentHealth = null;
+        if (currentUser != null) {
+            var upOpt = userPlantRepository.findByUserIdAndPlantId(currentUser.getId(), id);
+            if (upOpt.isPresent()) {
+                var up = upOpt.get();
+                if (request.getHealthStatus() != null) {
+                    up.setHealthStatus(request.getHealthStatus());
+                    userPlantRepository.save(up);
+                }
+                currentHealth = up.getHealthStatus();
+            }
+        }
+
+        PlantResponse response = plantMapper.toResponse(savedPlant);
+        response.setHealthStatus(currentHealth);
+        return response;
     }
 
     @Override
+    @Transactional
     public void delete(Integer id) {
         Plant plant = plantRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.PLANT_NOT_FOUND, "Không tìm thấy cây với ID: " + id));
+
+        User currentUser = getCurrentUserOrNull();
+        if (currentUser != null && currentUser.getRole() != Role.ROLE_ADMIN) {
+            boolean isOwner = userPlantRepository.findByUserIdAndPlantId(currentUser.getId(), id).isPresent();
+            if (!isOwner) {
+                throw new BusinessException(
+                        ErrorCode.FORBIDDEN, "Bạn không có quyền xóa cây này");
+            }
+        }
 
         // Soft delete theo field isDeleted
         plant.setIsDeleted(true);
