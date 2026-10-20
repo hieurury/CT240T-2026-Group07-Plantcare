@@ -1,31 +1,33 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../store';
-import { getErrorMessage } from '../services/apiClient';
-import { Leaf, LogIn, Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
+import React, { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../store";
+import { getErrorMessage } from "../services/apiClient";
+import { Leaf, LogIn, Lock, Mail, AlertCircle, Loader2 } from "lucide-react";
 
 export default function SignIn() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Đường dẫn muốn quay lại sau khi đăng nhập thành công (nếu có)
   const searchParams = new URLSearchParams(location.search);
-  const queryFrom = searchParams.get('from');
-  const stateFrom = (location.state as { from?: { pathname?: string } | string })?.from;
+  const queryFrom = searchParams.get("from");
+  const stateFrom = (
+    location.state as { from?: { pathname?: string } | string }
+  )?.from;
   const from =
     queryFrom ||
-    (typeof stateFrom === 'string' ? stateFrom : stateFrom?.pathname) ||
-    '/my-garden';
+    (typeof stateFrom === "string" ? stateFrom : stateFrom?.pathname) ||
+    "/my-garden";
 
   const isExpired = Boolean(
     (location.state as { expired?: boolean })?.expired ||
-    searchParams.get('expired') === 'true'
+    searchParams.get("expired") === "true",
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -33,14 +35,21 @@ export default function SignIn() {
     setError(null);
 
     if (!email.trim() || !password) {
-      setError('Vui lòng nhập đầy đủ email và mật khẩu');
+      setError("Vui lòng nhập đầy đủ email và mật khẩu");
       return;
     }
 
     try {
       setIsSubmitting(true);
-      await login({ email: email.trim(), password });
-      navigate(from, { replace: true });
+      const authResponse = await login({ email: email.trim(), password });
+      const isAdmin = authResponse.role.trim().toUpperCase().replace(/^ROLE_/, '') === 'ADMIN';
+      const isDefaultUserDestination =
+        from === '/' || from === '/my-garden' || from.startsWith('/my-garden?');
+      const destination =
+        isAdmin && isDefaultUserDestination
+          ? "/admin"
+          : from;
+      navigate(destination, { replace: true });
     } catch (err: unknown) {
       setError(getErrorMessage(err));
     } finally {
@@ -49,16 +58,19 @@ export default function SignIn() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50/40 to-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-linear-to-br from-emerald-50 via-teal-50/40 to-slate-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-emerald-900/5 border border-emerald-100/80 p-8 space-y-6">
         {/* Header / Logo */}
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-600/30">
             <Leaf className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Đăng Nhập PlantCare</h1>
+          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">
+            Đăng Nhập PlantCare
+          </h1>
           <p className="text-sm text-slate-500">
-            Truy cập khu vườn số và quản lý lịch trình chăm sóc cây trồng của bạn
+            Truy cập khu vườn số và quản lý lịch trình chăm sóc cây trồng của
+            bạn
           </p>
         </div>
 
@@ -67,7 +79,8 @@ export default function SignIn() {
           <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 flex items-start gap-3 text-amber-800 text-sm animate-in fade-in">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
             <span className="leading-snug">
-              Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục vào khu vườn.
+              Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục vào
+              khu vườn.
             </span>
           </div>
         )}
@@ -75,7 +88,7 @@ export default function SignIn() {
         {/* Thông báo lỗi nếu có */}
         {error && (
           <div className="p-3.5 rounded-xl bg-red-50 border border-red-200/80 flex items-start gap-3 text-red-700 text-sm animate-in fade-in">
-            <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
             <span className="leading-snug">{error}</span>
           </div>
         )}
@@ -139,7 +152,7 @@ export default function SignIn() {
 
         {/* Footer chuyển sang Sign Up */}
         <div className="pt-2 border-t border-slate-100 text-center text-sm text-slate-500">
-          Chưa có tài khoản?{' '}
+          Chưa có tài khoản?{" "}
           <Link
             to="/sign-up"
             className="font-semibold text-emerald-600 hover:text-emerald-700 hover:underline transition-colors"

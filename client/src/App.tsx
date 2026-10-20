@@ -35,7 +35,10 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="my_garden" element={<Navigate to="/my-garden" replace />} />
+          <Route
+            path="my_garden"
+            element={<Navigate to="/my-garden" replace />}
+          />
           <Route path="plant-guide" element={<PlantGuide />} />
           <Route path="plant-guide/:id" element={<PlantGuideDetail />} />
         </Route>
@@ -60,7 +63,7 @@ function App() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
               <AdminLayout />
             </ProtectedRoute>
           }
