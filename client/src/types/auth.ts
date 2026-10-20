@@ -6,6 +6,15 @@ export interface User {
   phone?: string;
 }
 
+export interface UserResponse {
+  fullName: string;
+  email: string;
+  phone: string;
+  avatar_url: string;
+  role: string;
+  userStatus: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
