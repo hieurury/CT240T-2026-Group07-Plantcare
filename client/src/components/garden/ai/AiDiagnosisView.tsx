@@ -294,7 +294,7 @@ export const AiDiagnosisView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* 0. Sub-view Navigation Switcher (2.1.6 Chẩn đoán AI & 2.1.7.3 Thẩm định lại) */}
+      {/* 0. Sub-view Navigation Switcher */}
       <div className="flex items-center gap-2 border-b border-slate-200/80 pb-3">
         <button
           type="button"
@@ -306,7 +306,7 @@ export const AiDiagnosisView: React.FC = () => {
           }`}
         >
           <Sparkles size={14} />
-          <span>2.1.6 Chẩn đoán bệnh bằng AI</span>
+          <span>Chẩn đoán bệnh cây</span>
         </button>
 
         <button
@@ -319,7 +319,7 @@ export const AiDiagnosisView: React.FC = () => {
           }`}
         >
           <Activity size={14} />
-          <span>2.1.7.3 Thẩm định lại bằng AI</span>
+          <span>Thẩm định lại sau điều trị</span>
         </button>
       </div>
 
@@ -374,11 +374,11 @@ export const AiDiagnosisView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleViewChange('re-evaluation')}
-                title="Chuyển sang 2.1.7.3 Thẩm định lại bằng AI"
+                title="Chuyển sang Thẩm định lại sau điều trị"
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 transition cursor-pointer"
               >
                 <Activity size={13} className="text-emerald-600" />
-                <span>2.1.7.3 Thẩm định lại</span>
+                <span>Thẩm định lại sau điều trị</span>
               </button>
             </div>
           </div>
