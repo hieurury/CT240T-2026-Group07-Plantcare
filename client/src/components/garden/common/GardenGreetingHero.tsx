@@ -5,9 +5,13 @@ import { useAuth } from '../../../store';
 
 interface GardenGreetingHeroProps {
   onAddPlant?: () => void;
+  onDiagnoseClick?: () => void;
 }
 
-export const GardenGreetingHero: React.FC<GardenGreetingHeroProps> = ({ onAddPlant }) => {
+export const GardenGreetingHero: React.FC<GardenGreetingHeroProps> = ({
+  onAddPlant,
+  onDiagnoseClick,
+}) => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -97,7 +101,13 @@ export const GardenGreetingHero: React.FC<GardenGreetingHeroProps> = ({ onAddPla
 
           <button
             type="button"
-            onClick={() => navigate('/diagnose')}
+            onClick={() => {
+              if (onDiagnoseClick) {
+                onDiagnoseClick();
+              } else {
+                navigate('/my-garden?tab=ai-diagnosis');
+              }
+            }}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0e3a2f] hover:bg-[#134e3f] active:scale-98 px-4 text-xs sm:text-sm font-semibold text-white shadow-sm transition cursor-pointer"
           >
             <Camera size={16} />

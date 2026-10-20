@@ -12,11 +12,8 @@ import PlantHealth from "./pages/PlantHealth";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 // AI Subsystem Layouts & Pages (Trần Tường Vy - Backend & Huấn luyện AI)
-import UserLayout from "./ui/layouts/UserLayout";
 import AdminLayout from "./ui/layouts/AdminLayout";
 import TaskHubPage from "./pages/TaskHub";
-import AIDiagnosisPage from "./pages/User/AIDiagnosis";
-import ReEvaluationPage from "./pages/User/ReEvaluation";
 import AITrainingPage from "./pages/Admin/AITraining";
 import AIDiagnosisResultsPage from "./pages/Admin/AIDiagnosisResults";
 import AdminDashboardPage from "./pages/Admin/Dashboard";
@@ -25,7 +22,7 @@ function App() {
   return (
     <div className="app">
       <Routes>
-        {/* Main User Site (Cẩm nang cây trồng, Trang chủ) */}
+        {/* Main User Site (Cẩm nang cây trồng, Trang chủ, Vườn cây của tôi) */}
         <Route path="/" element={<PageUser />}>
           <Route index element={<UserMainContent />} />
           <Route
@@ -43,18 +40,10 @@ function App() {
           <Route path="plant-guide" element={<PlantGuide />} />
           <Route path="plant-guide/:id" element={<PlantGuideDetail />} />
           <Route path="plant-health" element={<PlantHealth />} />
-        </Route>
-
-        {/* User AI Diagnosis & Re-evaluation Pages (2.1.6 & 2.1.7.3) */}
-        <Route
-          element={
-            <ProtectedRoute>
-              <UserLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/diagnose" element={<AIDiagnosisPage />} />
-          <Route path="/re-evaluation" element={<ReEvaluationPage />} />
+          {/* AI diagnosis & re-evaluation live inside MyGarden tab */}
+          <Route path="diagnose" element={<Navigate to="/my-garden?tab=ai-diagnosis" replace />} />
+          <Route path="re-evaluation" element={<Navigate to="/my-garden?tab=ai-diagnosis&view=re-evaluation" replace />} />
+          <Route path="profile" element={<Navigate to="/my-garden" replace />} />
         </Route>
 
         {/* Hub trình diễn 6 nhiệm vụ AI của Trần Tường Vy */}
