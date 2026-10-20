@@ -62,7 +62,7 @@ function App() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
               <AdminLayout />
             </ProtectedRoute>
           }
