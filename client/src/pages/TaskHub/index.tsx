@@ -21,7 +21,7 @@ export default function TaskHubPage() {
       role: 'Giao diện Người dùng (User)',
       badge: 'Trực quan hóa & Khuyến nghị',
       desc: 'Người dùng tải ảnh lá cây, hệ thống quét AI phát hiện mầm bệnh, hiển thị độ tin cậy, đối chiếu ảnh mẫu và đưa ra phác đồ điều trị 3 bước chuẩn BR-27.',
-      path: '/diagnose',
+      path: '/my-garden?tab=ai-diagnosis',
       icon: ScanEye,
       color: 'emerald',
       features: [
@@ -39,7 +39,7 @@ export default function TaskHubPage() {
       role: 'Giao diện Người dùng (User)',
       badge: 'Đánh giá phục hồi sau điều trị',
       desc: 'Đối chiếu song song ảnh chẩn đoán ban đầu và ảnh mới sau 11 ngày điều trị. Kết hợp nhật ký chăm sóc 14 ngày để đánh giá chỉ số phục hồi.',
-      path: '/re-evaluation',
+      path: '/my-garden?tab=ai-diagnosis&view=re-evaluation',
       icon: Activity,
       color: 'teal',
       features: [

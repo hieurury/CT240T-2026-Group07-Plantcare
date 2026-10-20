@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Camera,
@@ -27,6 +27,7 @@ import {
   type PlantDTO,
   type DiagnosisResponseDTO,
 } from '../../../services/gardenService';
+import ReEvaluation from '../../ai/re-evaluation/ReEvaluation';
 
 // Image assets
 import cercosporaLeafSpotImg from '../../../assets/plant-guide/cercospora-leaf-spot.jpg';
@@ -48,6 +49,31 @@ interface SimilarDisease {
 }
 
 export const AiDiagnosisView: React.FC = () => {
+  // 0. Sub-view state: 2.1.6 Chẩn đoán AI vs 2.1.7.3 Thẩm định lại
+  const [searchParams, setSearchParams] = useSearchParams();
+  const viewParam = searchParams.get('view');
+  const [activeView, setActiveView] = useState<'diagnosis' | 're-evaluation'>(
+    viewParam === 're-evaluation' ? 're-evaluation' : 'diagnosis'
+  );
+
+  useEffect(() => {
+    const v = searchParams.get('view');
+    if (v === 're-evaluation' || v === 'diagnosis') {
+      setActiveView(v);
+    }
+  }, [searchParams]);
+
+  const handleViewChange = (view: 'diagnosis' | 're-evaluation') => {
+    setActiveView(view);
+    const newParams = new URLSearchParams(searchParams);
+    if (view === 're-evaluation') {
+      newParams.set('view', 're-evaluation');
+    } else {
+      newParams.delete('view');
+    }
+    setSearchParams(newParams);
+  };
+
   // 1. Data state
   const [plants, setPlants] = useState<PlantDTO[]>([]);
   const [selectedPlantId, setSelectedPlantId] = useState<number | string>(101);
@@ -268,60 +294,94 @@ export const AiDiagnosisView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Toast Alert */}
-      {showToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#0e3a2f] text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-emerald-400/40 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          <BookmarkCheck className="w-5 h-5 text-emerald-400 shrink-0" />
-          <div>
-            <div className="text-xs sm:text-sm font-bold">
-              Đã lưu vào hồ sơ cây trồng thành công!
-            </div>
-            <div className="text-[11px] text-emerald-200">
-              Trạng thái cây đã cập nhật thành{' '}
-              <span className="font-bold uppercase text-white">Nhiễm bệnh (DISEASED)</span> theo
-              phác đồ chuẩn đoán.
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowToast(false)}
-            className="ml-2 text-white/70 hover:text-white"
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
+      {/* 0. Sub-view Navigation Switcher (2.1.6 Chẩn đoán AI & 2.1.7.3 Thẩm định lại) */}
+      <div className="flex items-center gap-2 border-b border-slate-200/80 pb-3">
+        <button
+          type="button"
+          onClick={() => handleViewChange('diagnosis')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            activeView === 'diagnosis'
+              ? 'bg-[#00b074] text-white shadow-xs'
+              : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <Sparkles size={14} />
+          <span>2.1.6 Chẩn đoán bệnh bằng AI</span>
+        </button>
 
-      {/* 1. Header with Title & Engine status badge */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Chẩn đoán bệnh cây bằng AI
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Tải ảnh lá cây để PlantCare phân tích tình trạng và hỗ trợ nhận diện sâu bệnh bằng công
-            nghệ AI.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Engine status badge */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#f0f9ff] border border-[#bae6fd] px-3.5 py-1 text-xs font-semibold text-[#0284c7] shadow-2xs shrink-0">
-            <Radio size={13} className="text-[#0284c7] animate-pulse" />
-            <span>AI Vision Engine v2.4 sẵn sàng</span>
-          </div>
-
-          {/* Quick link to Re-Evaluation for AI Task navigation */}
-          <Link
-            to="/re-evaluation"
-            title="Chuyển sang 2.1.7.3 Thẩm định lại bằng AI"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 transition"
-          >
-            <Activity size={13} className="text-emerald-600" />
-            <span>2.1.7.3 Thẩm định lại</span>
-          </Link>
-        </div>
+        <button
+          type="button"
+          onClick={() => handleViewChange('re-evaluation')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            activeView === 're-evaluation'
+              ? 'bg-[#00b074] text-white shadow-xs'
+              : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <Activity size={14} />
+          <span>2.1.7.3 Thẩm định lại bằng AI</span>
+        </button>
       </div>
+
+      {activeView === 're-evaluation' ? (
+        <ReEvaluation onNavigateToDiagnose={() => handleViewChange('diagnosis')} />
+      ) : (
+        <>
+          {/* Toast Alert */}
+          {showToast && (
+            <div className="fixed bottom-6 right-6 z-50 bg-[#0e3a2f] text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-emerald-400/40 animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <BookmarkCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+              <div>
+                <div className="text-xs sm:text-sm font-bold">
+                  Đã lưu vào hồ sơ cây trồng thành công!
+                </div>
+                <div className="text-[11px] text-emerald-200">
+                  Trạng thái cây đã cập nhật thành{' '}
+                  <span className="font-bold uppercase text-white">Nhiễm bệnh (DISEASED)</span> theo
+                  phác đồ chuẩn đoán.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowToast(false)}
+                className="ml-2 text-white/70 hover:text-white"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
+          {/* 1. Header with Title & Engine status badge */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Chẩn đoán bệnh cây bằng AI
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Tải ảnh lá cây để PlantCare phân tích tình trạng và hỗ trợ nhận diện sâu bệnh bằng công
+                nghệ AI.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {/* Engine status badge */}
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#f0f9ff] border border-[#bae6fd] px-3.5 py-1 text-xs font-semibold text-[#0284c7] shadow-2xs shrink-0">
+                <Radio size={13} className="text-[#0284c7] animate-pulse" />
+                <span>AI Vision Engine v2.4 sẵn sàng</span>
+              </div>
+
+              {/* Quick toggle to Re-Evaluation */}
+              <button
+                type="button"
+                onClick={() => handleViewChange('re-evaluation')}
+                title="Chuyển sang 2.1.7.3 Thẩm định lại bằng AI"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 transition cursor-pointer"
+              >
+                <Activity size={13} className="text-emerald-600" />
+                <span>2.1.7.3 Thẩm định lại</span>
+              </button>
+            </div>
+          </div>
 
       {/* 2. Main Two-Column Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -929,6 +989,8 @@ export const AiDiagnosisView: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
