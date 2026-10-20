@@ -1,15 +1,17 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
 import {
   CheckCircle2,
   TrendingDown,
   Droplets,
   Sprout,
-  Sparkles,
-  Layers,
   HeartPulse,
   Award,
   ChevronLeft,
+  X,
+  Radio,
+  Sun,
+  ShieldCheck,
+  Layers,
 } from 'lucide-react';
 import { mockReEvaluationData } from '../../../data/mockReEvaluation';
 
@@ -20,12 +22,12 @@ export interface ReEvaluationProps {
   className?: string;
 }
 
-export default function ReEvaluation({
+export const ReEvaluation: React.FC<ReEvaluationProps> = ({
   initialData = mockReEvaluationData,
   onStatusUpdate,
   onNavigateToDiagnose,
   className = '',
-}: ReEvaluationProps) {
+}) => {
   const [data] = useState(initialData);
   const [statusUpdated, setStatusUpdated] = useState(false);
 
@@ -34,305 +36,297 @@ export default function ReEvaluation({
     if (onStatusUpdate) {
       onStatusUpdate();
     }
-    setTimeout(() => setStatusUpdated(false), 4000);
+    setTimeout(() => setStatusUpdated(false), 4500);
   };
 
   return (
-    <div className={`space-y-8 ${className}`}>
+    <div className={`space-y-6 ${className}`}>
       {/* Toast Alert */}
       {statusUpdated && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-emerald-500/40 animate-bounce">
+        <div className="fixed bottom-6 right-6 z-50 bg-[#0e3a2f] text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-emerald-400/40 animate-in fade-in slide-in-from-bottom-4 duration-300">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           <div>
-            <div className="text-sm font-semibold">Cập nhật trạng thái cây thành công!</div>
-            <div className="text-xs text-slate-300">
+            <div className="text-xs sm:text-sm font-bold">Cập nhật trạng thái cây thành công!</div>
+            <div className="text-[11px] text-emerald-200">
               Cây đã được chuyển sang trạng thái{' '}
-              <span className="text-emerald-400 font-bold uppercase">Khỏe mạnh (HEALTHY)</span>.
+              <span className="font-bold uppercase text-white">Khỏe mạnh (HEALTHY)</span>.
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setStatusUpdated(false)}
+            className="ml-2 text-white/70 hover:text-white"
+          >
+            <X size={14} />
+          </button>
         </div>
       )}
 
-      {/* HEADER SECTION */}
-      <div className="bg-white rounded-3xl p-6 md:p-8 border border-slate-200/80 shadow-xs relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-50 rounded-full blur-3xl -z-10 opacity-70" />
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              <span>UC-USER-15 &bull; AI Health Assessment &bull; Đánh giá phục hồi sau điều trị</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
-              2.1.7.3 Thẩm định lại bằng AI &bull; Đánh giá tiến độ phục hồi
-            </h1>
-            <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
-              Đối chiếu song song ảnh chẩn đoán ban đầu và ảnh chụp mới sau thời gian điều trị.
-              Hệ thống AI phân tích mức độ suy giảm vết bệnh, kết hợp nhật ký chăm sóc 14 ngày để
-              kết luận tình trạng phục hồi của cây.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            {onNavigateToDiagnose ? (
-              <button
-                onClick={onNavigateToDiagnose}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-xs"
-              >
-                <ChevronLeft className="w-3.5 h-3.5 text-slate-400" />
-                <span>Quay lại 2.1.6 Chẩn đoán AI</span>
-              </button>
-            ) : (
-              <Link
-                to="/diagnose"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-xs"
-              >
-                <ChevronLeft className="w-3.5 h-3.5 text-slate-400" />
-                <span>Quay lại 2.1.6 Chẩn đoán AI</span>
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* PLANT INFORMATION CARD */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-800">
-            <Sprout className="w-6 h-6 stroke-[2.2]" />
-          </div>
-          <div>
-            <div className="text-xs font-semibold text-slate-600">Đối tượng thẩm định:</div>
-            <div className="text-lg font-bold text-slate-900">{data.plantName}</div>
-            <div className="text-xs text-slate-600">{data.plantTypeName}</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-6">
-          <div className="text-right">
-            <div className="text-xs font-semibold text-slate-600">Trạng thái hiện tại:</div>
-            <span className="inline-block mt-0.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
-              Nhiễm bệnh (DISEASED)
-            </span>
-          </div>
-
-          <div className="text-right pl-6 border-l border-slate-100">
-            <div className="text-xs font-semibold text-slate-600">Thời gian điều trị:</div>
-            <div className="text-sm font-bold text-slate-800">11 ngày qua</div>
-          </div>
-        </div>
-      </div>
-
-      {/* BEFORE VS AFTER PHOTO COMPARISON */}
-      <div className="bg-white rounded-3xl p-6 md:p-8 border border-slate-200/80 shadow-xs space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-emerald-600" />
-              <span>Đối chiếu hình thái lá cây (Before vs After)</span>
-            </h2>
-            <p className="text-xs text-slate-600">
-              So sánh tổn thương ban đầu lúc phát hiện bệnh và tình trạng thực tế hôm nay
-            </p>
-          </div>
-          <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-            Vết bệnh giảm {data.lesionAreaReductionPct}%
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* BEFORE: INITIAL DIAGNOSIS */}
-          <div className="space-y-3 bg-rose-50/40 rounded-2xl p-5 border border-rose-200/60">
-            <div className="flex items-center justify-between">
-              <div className="text-xs font-bold uppercase tracking-wider text-rose-700 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-rose-500" />
-                <span>Lần 1: Chẩn đoán ban đầu (30/09/2026)</span>
-              </div>
-              <span className="text-xs font-mono font-bold text-rose-800 bg-rose-100 px-2 py-0.5 rounded">
-                #CD-10492
-              </span>
-            </div>
-
-            <div className="aspect-4/3 rounded-xl overflow-hidden border border-rose-200 relative bg-black/5">
-              <img
-                src={data.initialDiagnosis.imageUrl}
-                alt="Trước điều trị"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-md text-white p-2.5 rounded-lg text-xs space-y-0.5">
-                <div className="font-bold flex items-center justify-between">
-                  <span>Phát hiện: Mốc sương (Late Blight)</span>
-                  <span className="text-amber-400">58% tin cậy</span>
-                </div>
-                <div className="text-[11px] text-slate-300">
-                  {data.previousSeverity}
-                </div>
-              </div>
-            </div>
-
-            <div className="text-xs text-rose-900/90 leading-relaxed bg-white/70 p-3 rounded-xl border border-rose-100">
-              Triệu chứng: Phiến lá mép ngoài bị cháy xám, úng nước, bào tử nấm mốc trắng phát tán
-              mặt dưới.
-            </div>
-          </div>
-
-          {/* AFTER: RE-EVALUATION TODAY */}
-          <div className="space-y-3 bg-emerald-50/40 rounded-2xl p-5 border border-emerald-200/60">
-            <div className="flex items-center justify-between">
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>Lần 2: Thẩm định lại hôm nay (11/10/2026)</span>
-              </div>
-              <span className="text-xs font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
-                Sau 11 ngày điều trị
-              </span>
-            </div>
-
-            <div className="aspect-4/3 rounded-xl overflow-hidden border border-emerald-200 relative bg-black/5">
-              <img
-                src="https://images.unsplash.com/photo-1592150621744-aca64f48394a?auto=format&fit=crop&w=800&q=80"
-                alt="Sau điều trị"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute bottom-2 left-2 right-2 bg-emerald-950/80 backdrop-blur-md text-white p-2.5 rounded-lg text-xs space-y-0.5">
-                <div className="font-bold flex items-center justify-between">
-                  <span>Kết quả: Vết nấm đã khô sừng hóa</span>
-                  <span className="text-emerald-300 font-extrabold">94.6% khỏe mạnh</span>
-                </div>
-                <div className="text-[11px] text-emerald-100">
-                  {data.currentSeverity}
-                </div>
-              </div>
-            </div>
-
-            <div className="text-xs text-emerald-900/90 leading-relaxed bg-white/70 p-3 rounded-xl border border-emerald-100">
-              Đánh giá AI: Không phát hiện bào tử nấm mới. Đọt non mới sinh trưởng xanh mướt,
-              chồi non không có dấu hiệu nhiễm chéo.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* CROSS-ANALYSIS: METRICS & CARE LOG COMPLIANCE */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Metric 1: Health Recovery Score */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-600 uppercase">Chỉ số phục hồi</span>
-            <HeartPulse className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-black text-emerald-600 tracking-tight">
-              {data.overallHealthScore}
-            </span>
-            <span className="text-sm font-bold text-slate-600">/ 100</span>
-          </div>
-          <div className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl inline-block">
-            Hồi phục xuất sắc (Excellent Recovery)
-          </div>
-          <p className="text-[11px] text-slate-600 leading-relaxed">
-            Mô hình đánh giá nơ-ron xác nhận cây đã vượt qua ngưỡng nguy hiểm.
+      {/* 1. Header with Title & Engine status badge */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Thẩm định tiến độ phục hồi bằng AI
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Đối chiếu hình thái lá cây trước và sau điều trị kết hợp dữ liệu chăm sóc thực tế để
+            đánh giá mức độ hồi phục.
           </p>
         </div>
 
-        {/* Metric 2: Care Log Compliance */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-600 uppercase">Độ tuân thủ phác đồ</span>
-            <Droplets className="w-4 h-4 text-emerald-600" />
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Engine status badge */}
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#f0f9ff] border border-[#bae6fd] px-3.5 py-1 text-xs font-semibold text-[#0284c7] shadow-2xs shrink-0">
+            <Radio size={13} className="text-[#0284c7] animate-pulse" />
+            <span>AI Health Engine sẵn sàng</span>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-black text-slate-900 tracking-tight">
-              {data.careLogCorrelation.complianceScore}%
-            </span>
-            <span className="text-sm font-semibold text-emerald-600">Rất tốt</span>
-          </div>
-          <div className="space-y-1.5 text-xs text-slate-600">
-            <div className="flex justify-between">
-              <span>Tưới nước đúng cữ:</span>
-              <span className="font-semibold text-slate-900">
-                {data.careLogCorrelation.wateringDaysCount}/{data.careLogCorrelation.targetWateringDays} lần
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span>Phun sinh học (Baking soda/Neem):</span>
-              <span className="font-semibold text-slate-900">
-                {data.careLogCorrelation.organicSpraysCount} lần
-              </span>
-            </div>
-          </div>
-        </div>
 
-        {/* Metric 3: Lesion Reduction */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-600 uppercase">Độ co rút vết bệnh</span>
-            <TrendingDown className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-black text-emerald-600 tracking-tight">
-              -{data.lesionAreaReductionPct}%
-            </span>
-            <span className="text-sm font-semibold text-slate-600">diện tích</span>
-          </div>
-          <div className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl inline-block">
-            Mầm nấm đã bị tiêu diệt
-          </div>
-          <p className="text-[11px] text-slate-600 leading-relaxed">
-            Các tế bào thực vật xung quanh đã tạo hàng rào sáp ngăn nấm xâm nhiễm.
-          </p>
-        </div>
-      </div>
-
-      {/* FINAL CONCLUSION & RECOMMENDATION */}
-      <div className="bg-emerald-900 text-white rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-700/80 flex items-center justify-center">
-            <Award className="w-6 h-6 text-emerald-300" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-white">
-              Kết luận thẩm định AI &bull; Đề xuất cập nhật trạng thái cây
-            </h3>
-            <div className="text-xs text-emerald-300">
-              Tổng hợp bởi Hệ chuyên gia Tri thức AI PlantCare
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white/10 rounded-2xl p-5 backdrop-blur-xs space-y-3 border border-white/10 text-sm leading-relaxed">
-          <p className="text-emerald-100">{data.aiConclusion}</p>
-          <div className="pt-2 border-t border-white/10 text-xs text-emerald-200 font-medium">
-            <strong className="text-white">Khuyến nghị chăm sóc tiếp theo:</strong>{' '}
-            {data.recommendedAction}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-          <button
-            onClick={handleUpdateStatus}
-            className="px-6 py-3.5 rounded-2xl font-bold text-xs bg-emerald-400 hover:bg-emerald-300 text-emerald-950 transition-colors shadow-lg shadow-emerald-950/20 flex items-center gap-2"
-          >
-            <CheckCircle2 className="w-4 h-4 stroke-[2.4]" />
-            <span>Xác nhận chuyển trạng thái sang Khỏe mạnh (HEALTHY)</span>
-          </button>
-
-          {onNavigateToDiagnose ? (
+          {onNavigateToDiagnose && (
             <button
+              type="button"
               onClick={onNavigateToDiagnose}
-              className="px-5 py-3.5 rounded-2xl font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors border border-white/20"
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 transition cursor-pointer"
             >
-              Quét kiểm tra cây khác
+              <ChevronLeft size={13} className="text-slate-500" />
+              <span>Quay lại chẩn đoán</span>
             </button>
-          ) : (
-            <Link
-              to="/diagnose"
-              className="px-5 py-3.5 rounded-2xl font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors border border-white/20"
-            >
-              Quét kiểm tra cây khác
-            </Link>
           )}
+        </div>
+      </div>
+
+      {/* 2. Main Two-Column Layout (Cohesive with AiDiagnosisView) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN: Before vs After Image Comparison (5 cols) */}
+        <div className="lg:col-span-5 space-y-5">
+          <div className="rounded-2xl bg-white p-5 shadow-xs border border-slate-200/80 space-y-4">
+            {/* Box Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <Layers size={16} className="text-[#00b074]" />
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                  Đối chiếu hình thái lá cây
+                </h3>
+              </div>
+              <span className="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-2.5 py-0.5 text-[11px] font-bold">
+                Vết bệnh giảm {data.lesionAreaReductionPct}%
+              </span>
+            </div>
+
+            {/* Side-by-side Before vs After Cards */}
+            <div className="space-y-3">
+              {/* BEFORE: Initial Diagnosis */}
+              <div className="rounded-xl border border-rose-200/70 bg-rose-50/30 p-3 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 font-bold uppercase text-rose-700 text-[11px]">
+                    <span className="size-2 rounded-full bg-rose-500" />
+                    <span>Trước điều trị (30/09)</span>
+                  </div>
+                  <span className="font-mono text-[10px] font-bold text-rose-800 bg-rose-100 px-1.5 py-0.5 rounded">
+                    #CD-10492
+                  </span>
+                </div>
+
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-slate-900 border border-rose-200">
+                  <img
+                    src={data.initialDiagnosis.imageUrl}
+                    alt="Trước điều trị"
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-2 text-white text-[11px] flex items-center justify-between">
+                    <span className="font-semibold text-rose-200">
+                      Phát hiện: Mốc sương (Late Blight)
+                    </span>
+                    <span className="text-amber-300 font-bold">58% tin cậy</span>
+                  </div>
+                </div>
+                <p className="text-[11px] text-rose-900/80 leading-snug">
+                  Triệu chứng: Phiến lá mép ngoài bị cháy xám, úng nước, bào tử nấm mốc trắng phát
+                  tán mặt dưới.
+                </p>
+              </div>
+
+              {/* AFTER: Re-Evaluation Today */}
+              <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/30 p-3 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 font-bold uppercase text-emerald-700 text-[11px]">
+                    <span className="size-2 rounded-full bg-emerald-500" />
+                    <span>Sau điều trị (Hôm nay)</span>
+                  </div>
+                  <span className="font-mono text-[10px] font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded">
+                    Sau 11 ngày
+                  </span>
+                </div>
+
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-slate-900 border border-emerald-200">
+                  <img
+                    src={data.newImageUrl}
+                    alt="Sau điều trị"
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-2 text-white text-[11px] flex items-center justify-between">
+                    <span className="font-semibold text-emerald-200">
+                      Kết quả: Vết nấm đã khô sừng hóa
+                    </span>
+                    <span className="text-emerald-300 font-bold">94.6% khỏe mạnh</span>
+                  </div>
+                </div>
+                <p className="text-[11px] text-emerald-900/80 leading-snug">
+                  Đánh giá AI: Không phát hiện bào tử nấm mới. Đọt non mới sinh trưởng xanh mướt,
+                  không có dấu hiệu nhiễm chéo.
+                </p>
+              </div>
+            </div>
+
+            {/* Plant Information Summary */}
+            <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 p-3.5 flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="size-9 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-800 shrink-0">
+                  <Sprout size={18} />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 truncate">{data.plantName}</div>
+                  <div className="text-[11px] text-slate-500 truncate">{data.plantTypeName}</div>
+                </div>
+              </div>
+
+              <div className="text-right shrink-0">
+                <span className="inline-block rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                  {statusUpdated ? 'Khỏe mạnh (HEALTHY)' : 'Nhiễm bệnh (DISEASED)'}
+                </span>
+                <div className="text-[10px] text-slate-400 mt-0.5">Điều trị 11 ngày qua</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Recovery Verification Report (7 cols) */}
+        <div className="lg:col-span-7 space-y-5">
+          <div className="rounded-2xl bg-white p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-5">
+            {/* Report Header */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
+              <div>
+                <div className="flex items-center gap-1.5 text-emerald-600 mb-0.5">
+                  <Sun size={15} className="stroke-[2.5]" />
+                  <span className="text-[11px] font-mono font-bold tracking-wider text-slate-400 uppercase">
+                    MÃ THẨM ĐỊNH #TD-8839-VN
+                  </span>
+                </div>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                  BÁO CÁO THẨM ĐỊNH PHỤC HỒI
+                </h3>
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700 shrink-0">
+                <span className="size-2 rounded-full bg-emerald-500" />
+                <span>Đang hồi phục tốt</span>
+              </span>
+            </div>
+
+            {/* Health Score Bar (Styled like Confidence Bar in AiDiagnosisView) */}
+            <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-1.5 font-semibold text-slate-800">
+                  <HeartPulse size={16} className="text-[#00b074]" />
+                  <span>Chỉ số phục hồi sức khỏe</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500 text-[11px]">Hồi phục xuất sắc</span>
+                  <span className="font-bold text-slate-900 text-sm">
+                    {data.overallHealthScore}/100
+                  </span>
+                </div>
+              </div>
+              <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-[#00b074] h-full rounded-full transition-all duration-500"
+                  style={{ width: `${data.overallHealthScore}%` }}
+                />
+              </div>
+            </div>
+
+            {/* 3 Metric Cards Grid (Same 3-col format as AiDiagnosisView) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <TrendingDown size={13} className="text-emerald-600" />
+                  <span>Thu hẹp vết bệnh</span>
+                </div>
+                <div className="text-xs font-bold text-emerald-600">
+                  -{data.lesionAreaReductionPct}% diện tích
+                </div>
+                <div className="text-[10px] text-slate-500">Mầm nấm đã bị khống chế</div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <Droplets size={13} className="text-teal-600" />
+                  <span>Tuân thủ phác đồ</span>
+                </div>
+                <div className="text-xs font-bold text-slate-900">
+                  {data.careLogCorrelation.complianceScore}% (Rất tốt)
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  Tưới {data.careLogCorrelation.wateringDaysCount}/
+                  {data.careLogCorrelation.targetWateringDays} lần &bull; Phun{' '}
+                  {data.careLogCorrelation.organicSpraysCount} lần
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <ShieldCheck size={13} className="text-[#00b074]" />
+                  <span>Tình trạng mô lá</span>
+                </div>
+                <div className="text-xs font-bold text-emerald-600">Đã sừng hóa</div>
+                <div className="text-[10px] text-slate-500">Tạo màng sáp bảo vệ</div>
+              </div>
+            </div>
+
+            {/* AI Conclusion Box */}
+            <div className="rounded-xl border border-emerald-200/80 bg-[#f4faf8] p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                <Award size={15} />
+                <span>Kết luận từ Hệ chuyên gia AI</span>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-700">{data.aiConclusion}</p>
+              <div className="pt-2 border-t border-emerald-200/60 text-xs text-slate-600">
+                <strong className="text-slate-800">Khuyến nghị chăm sóc tiếp theo:</strong>{' '}
+                {data.recommendedAction}
+              </div>
+            </div>
+
+            {/* Bottom Actions */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div className="text-xs text-slate-500">
+                Xác nhận để cập nhật trạng thái cây về hồ sơ vườn.
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {onNavigateToDiagnose && (
+                  <button
+                    type="button"
+                    onClick={onNavigateToDiagnose}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 transition cursor-pointer"
+                  >
+                    <span>Quay lại chẩn đoán</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleUpdateStatus}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#0e3a2f] hover:bg-[#134e3f] active:scale-98 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition cursor-pointer"
+                >
+                  <CheckCircle2 size={15} />
+                  <span>Xác nhận cây đã Khỏe mạnh (HEALTHY)</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
-}
+};
+
+export default ReEvaluation;
