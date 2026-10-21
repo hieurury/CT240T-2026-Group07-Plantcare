@@ -1,31 +1,32 @@
-import { useState } from "react";
-import type { Key } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Avatar,
   Button,
   Form,
   Input,
   Modal,
+  message,
   Segmented,
   Select,
   Space,
+  Upload,
 } from "antd";
+import type { UploadFile, UploadProps } from "antd";
 import {
   IdcardOutlined,
-  LinkOutlined,
   MailOutlined,
   PhoneOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import type { AccountRow } from "./UserAccountTable";
+import { useAuth } from "../../../store";
 
-type RoleKey = "USER" | "ADMIN";
+type RoleKey = "ROLE_USER" | "ROLE_ADMIN";
 type StatusKey = "ACTIVE" | "LOCKED" | "SUSPENDED";
 
 type FormValues = {
   fullName: string;
   phone: string;
-  avatar_url: string;
   role: RoleKey;
   userStatus: StatusKey;
 };
@@ -38,15 +39,16 @@ type Props = {
   onSave: (user: AccountRow) => void | Promise<void>;
 };
 
+const API_URL = "http://localhost:8081/api/admin/users";
+
 const ROLE_OPTIONS = [
-  { value: "USER", label: "Người dùng" },
-  { value: "ADMIN", label: "Quản trị viên" },
+  { value: "ROLE_USER", label: "Người dùng" },
+  { value: "ROLE_ADMIN", label: "Quản trị viên" },
 ];
 
 const STATUS_OPTIONS = [
   { value: "ACTIVE", label: "Hoạt động" },
   { value: "LOCKED", label: "Đã khóa" },
-  { value: "SUSPENDED", label: "Tạm ngưng" },
 ];
 
 const AVATAR_COLORS = [
@@ -61,7 +63,8 @@ const AVATAR_COLORS = [
 ];
 
 const PHONE_REGEX = /^(0|\+84)\d{9}$/;
-const URL_REGEX = /^https?:\/\/\S+$/;
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_AVATAR_MB = 5;
 
 const isAdmin = (u: AccountRow) =>
   (u.role ?? "").toUpperCase().includes("ADMIN");
@@ -133,36 +136,123 @@ function EditForm({
   onSave: (user: AccountRow) => void | Promise<void>;
 }) {
   const [form] = Form.useForm<FormValues>();
+  const { token } = useAuth();
+
+  const [submitting, setSubmitting] = useState(false);
+  const busy = saving || submitting;
+
+  // Ảnh đại diện: danh sách file của Upload (ảnh hiện tại hoặc ảnh mới)
+  const [avatarList, setAvatarList] = useState<UploadFile[]>(
+    user.avatar_url
+      ? [
+          {
+            uid: "current",
+            name: "avatar",
+            status: "done",
+            url: user.avatar_url,
+          },
+        ]
+      : [],
+  );
+
+  const newFile = avatarList.find((f) => f.originFileObj)?.originFileObj as
+    | File
+    | undefined;
+  // Có ảnh cũ nhưng người dùng đã xóa hết → báo backend xóa ảnh
+  const removeAvatar = avatarList.length === 0 && !!user.avatar_url;
+
+  // Preview ảnh mới để hiển thị ở phần đầu modal
+  const previewUrl = useMemo(
+    () => (newFile ? URL.createObjectURL(newFile) : undefined),
+    [newFile],
+  );
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const initial: FormValues = {
     fullName: user.fullName,
     phone: user.phone ?? "",
-    avatar_url: user.avatar_url ?? "",
-    role: isAdmin(user) ? "ADMIN" : "USER",
+    role: isAdmin(user) ? "ROLE_ADMIN" : "ROLE_USER",
     userStatus: statusKey(user),
   };
 
   const values = Form.useWatch([], form);
   const liveName = Form.useWatch("fullName", form) ?? user.fullName;
-  const liveAvatar = Form.useWatch("avatar_url", form);
   const liveStatus = Form.useWatch("userStatus", form) ?? initial.userStatus;
 
-  const dirty =
+  const avatarChanged = !!newFile || removeAvatar;
+  const formChanged =
     !!values &&
     (Object.keys(initial) as (keyof FormValues)[]).some(
       (k) => values[k] !== initial[k],
     );
+  const dirty = formChanged || avatarChanged;
+
+  const beforeUpload: UploadProps["beforeUpload"] = (file) => {
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      message.error("Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP");
+      return Upload.LIST_IGNORE;
+    }
+    if (file.size / 1024 / 1024 > MAX_AVATAR_MB) {
+      message.error(`Ảnh tối đa ${MAX_AVATAR_MB} MB`);
+      return Upload.LIST_IGNORE;
+    }
+    // Trả về false để không tự upload, file được gửi cùng form khi lưu
+    return false;
+  };
 
   const handleFinish = async (v: FormValues) => {
-    await onSave({
-      ...user,
-      fullName: v.fullName.trim(),
-      phone: v.phone.trim(),
-      avatar_url: v.avatar_url.trim(),
-      role: v.role,
-      userStatus: v.userStatus,
-    });
+    setSubmitting(true);
+    try {
+      // Gửi multipart với các trường phẳng, khớp với Swagger
+      const formData = new FormData();
+      formData.append("fullName", v.fullName.trim());
+      formData.append("email", user.email);
+      formData.append("phone", v.phone.trim());
+      formData.append("role", v.role);
+      formData.append("userStatus", v.userStatus);
+
+      if (newFile) {
+        // Có ảnh mới: gửi file
+        formData.append("avatar_url", newFile);
+      } else if (removeAvatar) {
+        // Xóa ảnh: gửi part rỗng (tương đương "Send empty value" trên Swagger)
+        formData.append(
+          "avatar_url",
+          new File([], "", { type: "application/octet-stream" }),
+        );
+      }
+      // Không có thay đổi ảnh: không gửi part avatar_url
+
+      // Không đặt Content-Type thủ công để trình duyệt tự thêm boundary
+      const res = await fetch(API_URL, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        message.error(text || "Cập nhật tài khoản thất bại");
+        return;
+      }
+
+      const updated: AccountRow = { ...user, ...(await res.json()) };
+      message.success("Đã cập nhật tài khoản");
+      await onSave(updated);
+    } catch (err) {
+      console.error(err);
+      message.error("Không thể kết nối tới máy chủ");
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  const headerAvatarSrc =
+    previewUrl ?? (removeAvatar ? undefined : user.avatar_url || undefined);
 
   return (
     <Form
@@ -176,7 +266,7 @@ function EditForm({
       <div className="mb-6 flex items-center gap-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-white p-4 ring-1 ring-emerald-100">
         <Avatar
           size={64}
-          src={liveAvatar || undefined}
+          src={headerAvatarSrc}
           style={{ backgroundColor: colorOf(user.fullName), flexShrink: 0 }}
         >
           {initials(liveName)}
@@ -206,6 +296,30 @@ function EditForm({
             />
             {STATUS_OPTIONS.find((s) => s.value === liveStatus)?.label}
           </div>
+        </div>
+      </div>
+
+      {/* Ảnh đại diện */}
+      <div className={sectionTitle}>Ảnh đại diện</div>
+      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
+        <Upload
+          listType="picture-circle"
+          accept={ACCEPTED_TYPES.join(",")}
+          maxCount={1}
+          fileList={avatarList}
+          beforeUpload={beforeUpload}
+          onChange={({ fileList }) => setAvatarList(fileList.slice(-1))}
+          onRemove={() => setAvatarList([])}
+          disabled={busy}
+        >
+          {avatarList.length >= 1 ? null : (
+            <div className="text-xs text-slate-500">Tải ảnh</div>
+          )}
+        </Upload>
+        <div className="text-xs leading-5 text-slate-500">
+          JPG, PNG hoặc WEBP, tối đa {MAX_AVATAR_MB} MB.
+          <br />
+          Ảnh sẽ được lưu trữ an toàn trên hệ thống khi bạn lưu thay đổi.
         </div>
       </div>
 
@@ -251,34 +365,13 @@ function EditForm({
             placeholder="0912345678"
           />
         </Form.Item>
-
-        <Form.Item
-          name="avatar_url"
-          label="Ảnh đại diện (URL)"
-          rules={[
-            {
-              validator: (_, value: string) =>
-                !value || URL_REGEX.test(value)
-                  ? Promise.resolve()
-                  : Promise.reject(
-                      new Error("URL phải bắt đầu bằng http hoặc https"),
-                    ),
-            },
-          ]}
-        >
-          <Input
-            prefix={<LinkOutlined className="text-slate-400" />}
-            placeholder="https://..."
-            allowClear
-          />
-        </Form.Item>
       </div>
 
       {/* Phân quyền */}
       <div className={`${sectionTitle} mt-2`}>Phân quyền & trạng thái</div>
       <div className="grid gap-x-4 md:grid-cols-2">
         <Form.Item name="role" label="Vai trò">
-          <Select options={ROLE_OPTIONS} prefix={<IdcardOutlined />} />
+          <Select options={ROLE_OPTIONS} suffixIcon={<IdcardOutlined />} />
         </Form.Item>
 
         <Form.Item name="userStatus" label="Trạng thái">
@@ -294,13 +387,13 @@ function EditForm({
           {dirty ? "Có thay đổi chưa lưu" : "Chưa có thay đổi"}
         </span>
         <Space className="justify-end">
-          <Button onClick={onCancel} disabled={saving}>
+          <Button onClick={onCancel} disabled={busy}>
             Hủy
           </Button>
           <Button
             type="primary"
             htmlType="submit"
-            loading={saving}
+            loading={busy}
             disabled={!dirty}
             className="!bg-emerald-600 hover:!bg-emerald-700"
           >

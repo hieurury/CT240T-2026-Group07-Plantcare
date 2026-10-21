@@ -54,7 +54,6 @@ const STATUS_OPTIONS = [
   { value: "ALL", label: "Trạng thái: Tất cả" },
   { value: "ACTIVE", label: "Trạng thái: Hoạt động" },
   { value: "LOCKED", label: "Trạng thái: Đã khóa" },
-  { value: "SUSPENDED", label: "Trạng thái: Tạm ngưng" },
 ];
 
 const JOINED_OPTIONS = [

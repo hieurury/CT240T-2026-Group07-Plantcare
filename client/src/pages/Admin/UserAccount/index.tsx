@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
+import { Modal, notification } from "antd";
+import {
+  ExclamationCircleFilled,
+  LockOutlined,
+  UnlockOutlined,
+} from "@ant-design/icons";
 import {
   Download,
   TrendingUp,
@@ -14,6 +20,7 @@ import UserAccountTable from "./UserAccountTable";
 import type { AccountRow } from "./UserAccountTable";
 import UserAccountDetail from "./UserAccountDetail";
 import UserEditModal from "./UserEditModal";
+import UserAddModal from "./UserAddModal";
 
 const API_BASE = "http://localhost:8081/api/admin/users";
 
@@ -34,6 +41,8 @@ type Kpi = {
 export default function AdminUserAccountPage() {
   const { token } = useAuth();
   const [accountList, setAccountList] = useState<AccountRow[]>([]);
+
+  const [isAddOpen, setIsAddOpen] = useState(false);
 
   // Chi tiết: lưu email để luôn lấy bản ghi mới nhất từ danh sách
   const [detailEmail, setDetailEmail] = useState<string | null>(null);
@@ -103,17 +112,103 @@ export default function AdminUserAccountPage() {
     }
   };
 
+  /* ---------- Thêm người dùng ---------- */
+  const handleCreated = (created: AccountRow) => {
+    setAccountList((prev) => [created, ...prev]);
+  };
+
   /* ---------- Khóa / mở khóa ---------- */
 
-  const toggleLock = async (u: AccountRow) => {
-    const nextStatus = u.userStatus === "LOCKED" ? "ACTIVE" : "LOCKED";
-    // TODO: gọi API khóa/mở khóa tại đây, ví dụ:
-    // await fetch(`${API_BASE}/${encodeURIComponent(u.email)}/status`, { ... })
-    setAccountList((prev) =>
-      prev.map((x) =>
-        x.email === u.email ? { ...x, userStatus: nextStatus } : x,
+  const toggleLock = (u: AccountRow) => {
+    const isLocked = u.userStatus === "LOCKED";
+    const nextStatus = isLocked ? "ACTIVE" : "LOCKED";
+    const actionText = isLocked ? "Mở khóa" : "Khóa";
+
+    Modal.confirm({
+      centered: true,
+      title: (
+        <span className="text-base font-semibold text-slate-900">
+          {actionText} tài khoản này?
+        </span>
       ),
-    );
+      icon: isLocked ? (
+        <UnlockOutlined className="text-emerald-600" />
+      ) : (
+        <ExclamationCircleFilled className="text-red-500" />
+      ),
+      content: (
+        <div className="space-y-2 pt-2 text-sm text-slate-600">
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+            <span className="font-medium text-slate-900">{u.fullName}</span>
+            <span className="truncate text-slate-500">{u.email}</span>
+          </div>
+          {!isLocked && (
+            <p className="text-red-500">
+              Người dùng sẽ không thể đăng nhập cho đến khi được mở khóa.
+            </p>
+          )}
+        </div>
+      ),
+      okText: actionText,
+      cancelText: "Hủy",
+      okButtonProps: {
+        danger: !isLocked,
+        className: isLocked ? "!bg-emerald-600 hover:!bg-emerald-700" : "",
+      },
+      onOk: async () => {
+        try {
+          const response = await fetch(
+            `http://localhost:8081/api/admin/lock-user?email=${encodeURIComponent(u.email)}`,
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+            },
+          );
+
+          if (!response.ok) {
+            const text = await response.text().catch(() => "");
+            notification.error({
+              message: `${actionText} thất bại`,
+              description: text || "Máy chủ từ chối yêu cầu. Vui lòng thử lại.",
+              placement: "topRight",
+              duration: 4,
+            });
+            return;
+          }
+
+          setAccountList((prev) =>
+            prev.map((x) =>
+              x.email === u.email ? { ...x, userStatus: nextStatus } : x,
+            ),
+          );
+
+          notification.success({
+            message: isLocked
+              ? "Mở khóa thành công"
+              : "Khóa tài khoản thành công",
+            description: `${u.fullName} (${u.email}) đã ${isLocked ? "được mở khóa" : "bị khóa"}.`,
+            placement: "topRight",
+            duration: 3,
+            icon: isLocked ? (
+              <UnlockOutlined className="text-emerald-600" />
+            ) : (
+              <LockOutlined className="text-red-500" />
+            ),
+          });
+        } catch (error) {
+          console.error("Error locking user:", error);
+          notification.error({
+            message: "Không thể kết nối tới máy chủ",
+            description: "Kiểm tra kết nối mạng hoặc thử lại sau.",
+            placement: "topRight",
+            duration: 4,
+          });
+        }
+      },
+    });
   };
 
   /* ---------- KPI ---------- */
@@ -156,6 +251,21 @@ export default function AdminUserAccountPage() {
     },
   ];
 
+  /* ---------- Xuat danh sach ---------- */
+  const handleExport = () => {
+    if (accountList.length === 0) {
+      notification.warning({
+        message: "Danh sách trống",
+        description: "Không có dữ liệu để xuất ra file Excel.",
+        placement: "topRight",
+        duration: 3,
+      });
+    } else {
+      import("./exportUsersExcel").then(({ exportUsersToExcel }) => {
+        exportUsersToExcel(accountList);
+      });
+    }
+  };
   return (
     <div className="admin-user_manage">
       {/* HEADER */}
@@ -179,6 +289,7 @@ export default function AdminUserAccountPage() {
           <button
             type="button"
             className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-emerald-600 shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-200"
+            onClick={handleExport}
           >
             <Download className="h-3.5 w-3.5" />
             <span>Xuất danh sách</span>
@@ -186,6 +297,7 @@ export default function AdminUserAccountPage() {
           <button
             type="button"
             className="flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-700"
+            onClick={() => setIsAddOpen(true)}
           >
             <UserPlus className="h-3.5 w-3.5" />
             <span>Thêm người dùng</span>
@@ -256,6 +368,13 @@ export default function AdminUserAccountPage() {
         saving={saving}
         onCancel={() => setEditOpen(false)}
         onSave={saveEdit}
+      />
+
+      {/* MODAL THÊM NGƯỜI DÙNG */}
+      <UserAddModal
+        open={isAddOpen}
+        onCancel={() => setIsAddOpen(false)}
+        onCreated={handleCreated}
       />
     </div>
   );

@@ -48,7 +48,6 @@ const statusKey = (u: AccountRow) =>
 const STATUS_TAG: Record<string, { label: string; color: string }> = {
   ACTIVE: { label: "Hoạt động", color: "green" },
   LOCKED: { label: "Đã khóa", color: "red" },
-  SUSPENDED: { label: "Tạm ngưng", color: "orange" },
 };
 
 const initials = (name: string) =>
@@ -225,23 +224,6 @@ export default function UserAccountDetail({
                 key: "lastActiveAt",
                 label: "Hoạt động lần cuối",
                 children: formatDate(user.lastActiveAt),
-              },
-              {
-                key: "avatar",
-                label: "Ảnh đại diện",
-                span: 2,
-                children: user.avatar_url ? (
-                  <a
-                    href={user.avatar_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="break-all text-emerald-600 hover:underline"
-                  >
-                    {user.avatar_url}
-                  </a>
-                ) : (
-                  "Chưa cập nhật"
-                ),
               },
             ]}
           />
