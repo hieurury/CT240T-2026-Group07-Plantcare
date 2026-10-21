@@ -13,7 +13,7 @@ import {
 } from "antd";
 import type { TableColumnsType } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
-import { FilterX, Pencil, Trash2 } from "lucide-react";
+import { Eye, FilterX, Pencil, Trash2 } from "lucide-react";
 import type {
   PlantCategoryResponse,
   PlantResponse,
@@ -33,6 +33,9 @@ type Props = {
   categories: PlantCategoryResponse[];
   onEdit: (p: PlantResponse) => void;
   onDelete: (p: PlantResponse) => void;
+  // Xem chi tiết cây trồng
+  setOnViewDetail: (p: PlantResponse | null) => void;
+  setIsOpenDetailModal: (isOpen: boolean) => void;
 };
 
 const SORT_OPTIONS = [
@@ -45,10 +48,39 @@ const SORT_OPTIONS = [
 
 // Màu tag sức khỏe, đoán theo từ khóa để không phụ thuộc giá trị cố định
 const healthCls = (s: string) => {
-  if (/khỏe|healthy|tốt|good/i.test(s)) return "bg-emerald-50 text-emerald-600";
-  if (/bệnh|sick|diseas|yếu|weak/i.test(s)) return "bg-red-50 text-red-500";
-  if (/theo dõi|warning|chú ý/i.test(s)) return "bg-amber-50 text-amber-600";
-  return "bg-slate-100 text-slate-600";
+  if (s === "HEALTHY") {
+    return "border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm";
+  }
+  if (s === "MONITORING" || s === "NEED_CARE") {
+    return "border border-amber-200 bg-amber-50 text-amber-700 shadow-sm";
+  }
+  if (s === "DISEASED") {
+    return "border border-rose-200 bg-rose-50 text-rose-700 shadow-sm";
+  }
+  if (/khỏe|healthy|tốt|good/i.test(s)) {
+    return "border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm";
+  }
+  if (/bệnh|sick|diseas|yếu|weak/i.test(s)) {
+    return "border border-rose-200 bg-rose-50 text-rose-700 shadow-sm";
+  }
+  if (/theo dõi|warning|chú ý/i.test(s)) {
+    return "border border-amber-200 bg-amber-50 text-amber-700 shadow-sm";
+  }
+  return "border border-slate-200 bg-slate-100 text-slate-600";
+};
+
+const healthLabel = (status: string) => {
+  if (status === "HEALTHY") return "Khỏe mạnh";
+  if (status === "MONITORING" || status === "NEED_CARE") return "Cần theo dõi";
+  if (status === "DISEASED") return "Bị bệnh";
+  return status || "—";
+};
+
+const healthDotCls = (status: string) => {
+  if (status === "HEALTHY") return "bg-emerald-500";
+  if (status === "MONITORING" || status === "NEED_CARE") return "bg-amber-500";
+  if (status === "DISEASED") return "bg-rose-500";
+  return "bg-slate-400";
 };
 
 export default function PlantTable({
@@ -56,6 +88,8 @@ export default function PlantTable({
   categories,
   onEdit,
   onDelete,
+  setOnViewDetail,
+  setIsOpenDetailModal,
 }: Props) {
   const [keyword, setKeyword] = useState("");
   const [healthFilter, setHealthFilter] = useState("ALL");
@@ -77,7 +111,7 @@ export default function PlantTable({
       { value: "ALL", label: "Sức khỏe: Tất cả" },
       ...Array.from(
         new Set(plants.map((p) => p.healthStatus).filter(Boolean)),
-      ).map((v) => ({ value: v, label: `Sức khỏe: ${v}` })),
+      ).map((v) => ({ value: v, label: `Sức khỏe: ${healthLabel(v)}` })),
     ],
     [plants],
   );
@@ -126,6 +160,12 @@ export default function PlantTable({
   const rows = filtered.slice(start, start + pageSize);
 
   const hasFilter = keyword !== "" || healthFilter !== "ALL";
+
+  // XEM CHI TIET CAY TRONG
+  const handleViewDetail = (plant: PlantResponse) => {
+    setIsOpenDetailModal(true);
+    setOnViewDetail(plant);
+  };
 
   const resetFilters = () => {
     setKeyword("");
@@ -189,9 +229,13 @@ export default function PlantTable({
       render: (_, p) => (
         <Tag
           bordered={false}
-          className={`!m-0 !rounded-full !px-2.5 !py-0.5 ${healthCls(p.healthStatus)}`}
+          className={`!m-0 !inline-flex !items-center !gap-1.5 !rounded-full !px-2.5 !py-0.5 !font-semibold ${healthCls(p.healthStatus)}`}
         >
-          {p.healthStatus || "—"}
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full ${healthDotCls(p.healthStatus)}`}
+          />
+          {healthLabel(p.healthStatus)}
         </Tag>
       ),
     },
@@ -217,6 +261,17 @@ export default function PlantTable({
               size="small"
               icon={<Pencil className="h-3.5 w-3.5" />}
               onClick={() => onEdit(p)}
+              className="!text-slate-500 hover:!bg-slate-100"
+            />
+          </Tooltip>
+
+          {/* XEM CHI TIẾT */}
+          <Tooltip title="Xem chi tiết">
+            <Button
+              type="text"
+              size="small"
+              icon={<Eye className="h-3.5 w-3.5" />}
+              onClick={() => handleViewDetail(p)}
               className="!text-slate-500 hover:!bg-slate-100"
             />
           </Tooltip>

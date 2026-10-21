@@ -51,6 +51,16 @@ export interface PlantCategoryResponse {
   updatedAt: string;
 }
 
+export interface PlantCategoryRequest {
+  commonName: string;
+  scienificName: string;
+  description: string;
+  lightRequirement: string;
+  wateringIntervalDay: number;
+  soilType: string;
+  defaultImageUrl: string;
+}
+
 export interface PlantResponse {
   id: number;
   plantName: string;

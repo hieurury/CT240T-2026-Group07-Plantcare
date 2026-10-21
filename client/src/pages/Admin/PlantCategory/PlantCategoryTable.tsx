@@ -12,7 +12,7 @@ import {
 } from "antd";
 import type { TableColumnsType } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
-import { FilterX, Pencil, Trash2 } from "lucide-react";
+import { Eye, FilterX, Pencil, Trash2 } from "lucide-react";
 import type { PlantCategoryResponse } from "../../../types/garden";
 import {
   PAGE_SIZE_OPTIONS,
@@ -28,6 +28,9 @@ type Props = {
   categories: PlantCategoryResponse[];
   onEdit: (c: PlantCategoryResponse) => void;
   onDelete: (c: PlantCategoryResponse) => void;
+
+  setOpenPlantCateDetailModal: (isOpen: boolean) => void;
+  setOnViewDetailPlantCate: (c: PlantCategoryResponse | null) => void;
 };
 
 const SORT_OPTIONS = [
@@ -45,6 +48,8 @@ export default function PlantCategoryTable({
   categories,
   onEdit,
   onDelete,
+  setOpenPlantCateDetailModal,
+  setOnViewDetailPlantCate,
 }: Props) {
   const [keyword, setKeyword] = useState("");
   const [lightFilter, setLightFilter] = useState("ALL");
@@ -125,6 +130,11 @@ export default function PlantCategoryTable({
     setLightFilter("ALL");
     setSoilFilter("ALL");
     setPage(1);
+  };
+
+  const handleViewDetail = (category: PlantCategoryResponse) => {
+    setOpenPlantCateDetailModal(true);
+    setOnViewDetailPlantCate(category);
   };
 
   const columns: TableColumnsType<PlantCategoryResponse> = [
@@ -209,6 +219,18 @@ export default function PlantCategoryTable({
               size="small"
               icon={<Pencil className="h-3.5 w-3.5" />}
               onClick={() => onEdit(c)}
+              className="!text-slate-500 hover:!bg-slate-100"
+            />
+          </Tooltip>
+          {/* XEM CHI TIET */}
+          <Tooltip title="Xem chi tiết">
+            <Button
+              type="text"
+              size="small"
+              icon={<Eye className="h-3.5 w-3.5" />}
+              onClick={() => {
+                handleViewDetail(c);
+              }}
               className="!text-slate-500 hover:!bg-slate-100"
             />
           </Tooltip>

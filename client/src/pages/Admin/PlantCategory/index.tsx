@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ConfigProvider, Segmented } from "antd";
 import viVN from "antd/locale/vi_VN";
 import {
@@ -18,6 +19,13 @@ import type {
 import PlantCategoryTable from "./PlantCategoryTable";
 import PlantTable from "./PlantTable";
 import { PLANT_TABLE_CSS } from "./plantShared";
+import PlantDetail from "./PlantDetail";
+import PlantCategoryDetail from "./PlantCategoryDetail";
+import PlantCategoryEdit from "./PlantCategoryEdit";
+import PlantCategoryAdd from "./PlantCategoryAdd";
+import PlantAdd from "./PlantAdd";
+import PlantEdit from "./PlantEdit";
+import { message } from "antd";
 
 const API_BASE = "http://localhost:8081/api";
 
@@ -48,33 +56,65 @@ export default function AdminPlantCategoryPage() {
   const [plants, setPlants] = useState<PlantResponse[]>([]);
   const [tab, setTab] = useState<TabKey>("plant-types");
 
-  // Tải dữ liệu
-  useEffect(() => {
-    const controller = new AbortController();
-    const headers = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    };
+  // Chi tiết cây trồng
+  const [isOpenDetailModal, setIsOpenDetailModal] = useState(false);
+  const [onViewDetailPlant, setOnViewDetailPlant] =
+    useState<PlantResponse | null>(null);
 
-    const load = async () => {
-      try {
-        const [catRes, plantRes] = await Promise.all([
-          fetch(`${API_BASE}/plant-types`, {
-            headers,
-            signal: controller.signal,
-          }),
-          fetch(`${API_BASE}/plants`, { headers, signal: controller.signal }),
-        ]);
-        if (catRes.ok) setCategories(await catRes.json());
-        if (plantRes.ok) setPlants(await plantRes.json());
-      } catch (err) {
-        if ((err as Error).name !== "AbortError") console.error(err);
-      }
-    };
+  // Chi tiết loại cây
+  const [isOpenPlantCateDetailModal, setIsOpenPlantCateDetailModal] =
+    useState(false);
+  const [onViewDetailPlantCate, setOnViewDetailPlantCate] =
+    useState<PlantCategoryResponse | null>(null);
 
-    load();
-    return () => controller.abort();
+  // Chỉnh sửa loại cây
+  const [isOpenEditPlantCateModal, setIsOpenEditPlantCateModal] =
+    useState(false);
+  const [onEditPlantCate, setOnEditPlantCate] =
+    useState<PlantCategoryResponse | null>(null);
+
+  // Thêm loại cây
+  const [isOpenAddPlantCateModal, setIsOpenAddPlantCateModal] = useState(false);
+  const [isOpenAddPlantModal, setIsOpenAddPlantModal] = useState(false);
+  const [isOpenEditPlantModal, setIsOpenEditPlantModal] = useState(false);
+  const [onEditPlant, setOnEditPlant] = useState<PlantResponse | null>(null);
+
+  /* ---------- Tải dữ liệu ---------- */
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/plant-types`, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (res.ok) setCategories(await res.json());
+    } catch (err) {
+      console.error(err);
+    }
   }, [token]);
+
+  const loadPlants = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/plants`, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (res.ok) setPlants(await res.json());
+    } catch (err) {
+      console.error(err);
+    }
+  }, [token]);
+
+  console.log("plants list", plants);
+
+  useEffect(() => {
+    loadCategories();
+    loadPlants();
+  }, [loadCategories, loadPlants]);
 
   // Cây chưa bị xóa mềm
   const activePlants = useMemo(
@@ -82,25 +122,61 @@ export default function AdminPlantCategoryPage() {
     [plants],
   );
 
-  // Thao tác (cần gọi API tại các TODO)
+  /* ---------- Thao tác ---------- */
+
   const handleEditCategory = (c: PlantCategoryResponse) => {
-    // TODO: mở modal chỉnh sửa loại cây
-    console.log("edit category", c.id);
-  };
-  const handleDeleteCategory = (c: PlantCategoryResponse) => {
-    // TODO: gọi API xóa loại cây
-    setCategories((prev) => prev.filter((x) => x.id !== c.id));
-  };
-  const handleEditPlant = (p: PlantResponse) => {
-    // TODO: mở modal chỉnh sửa cây trồng
-    console.log("edit plant", p.id);
-  };
-  const handleDeletePlant = (p: PlantResponse) => {
-    // TODO: gọi API xóa cây trồng
-    setPlants((prev) => prev.filter((x) => x.id !== p.id));
+    setIsOpenPlantCateDetailModal(false);
+    setOnEditPlantCate(c);
+    setIsOpenEditPlantCateModal(true);
   };
 
-  // KPI
+  const handleDeleteCategory = async (c: PlantCategoryResponse) => {
+    try {
+      const res = await fetch(`${API_BASE}/plant-types/${c.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        message.success("Đã xóa loại cây");
+        setIsOpenPlantCateDetailModal(false);
+        await loadCategories();
+      } else {
+        message.error(
+          (await res.text().catch(() => "")) || "Xóa loại cây thất bại",
+        );
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleEditPlant = (p: PlantResponse) => {
+    setIsOpenDetailModal(false);
+    setOnEditPlant(p);
+    setIsOpenEditPlantModal(true);
+  };
+
+  const handleDeletePlant = async (p: PlantResponse) => {
+    try {
+      const res = await fetch(`${API_BASE}/plants/${p.id}`, {
+        method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (res.ok) {
+        message.success("Đã xóa cây");
+        setIsOpenDetailModal(false);
+        await loadPlants();
+      } else {
+        message.error((await res.text().catch(() => "")) || "Xóa cây thất bại");
+      }
+    } catch (err) {
+      console.error(err);
+      message.error("Không thể kết nối tới máy chủ");
+    }
+  };
+
+  /* ---------- KPI ---------- */
+
   const avgWatering =
     categories.length > 0
       ? Math.round(
@@ -160,6 +236,7 @@ export default function AdminPlantCategoryPage() {
           </span>
         </span>
       ),
+      onClick: () => setTab(key),
     };
   });
 
@@ -191,6 +268,13 @@ export default function AdminPlantCategoryPage() {
           <button
             type="button"
             className="flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-700"
+            onClick={() => {
+              if (tab === "plant-types") {
+                setIsOpenAddPlantCateModal(true);
+              } else {
+                setIsOpenAddPlantModal(true);
+              }
+            }}
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{TAB_BUTTON_LABEL[tab]}</span>
@@ -226,7 +310,7 @@ export default function AdminPlantCategoryPage() {
         })}
       </div>
 
-      {/* MAIN: tab chuyển bảng */}
+      {/* MAIN */}
       <main className="mt-6 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
         <ConfigProvider
           locale={viVN}
@@ -278,6 +362,8 @@ export default function AdminPlantCategoryPage() {
               categories={categories}
               onEdit={handleEditCategory}
               onDelete={handleDeleteCategory}
+              setOpenPlantCateDetailModal={setIsOpenPlantCateDetailModal}
+              setOnViewDetailPlantCate={setOnViewDetailPlantCate}
             />
           ) : (
             <PlantTable
@@ -286,10 +372,58 @@ export default function AdminPlantCategoryPage() {
               categories={categories}
               onEdit={handleEditPlant}
               onDelete={handleDeletePlant}
+              setOnViewDetail={setOnViewDetailPlant}
+              setIsOpenDetailModal={setIsOpenDetailModal}
             />
           )}
         </ConfigProvider>
       </main>
+
+      {/* MODAL CHI TIẾT CÂY TRỒNG */}
+      <PlantDetail
+        plant={onViewDetailPlant}
+        isOpen={isOpenDetailModal}
+        onClose={() => setIsOpenDetailModal(false)}
+        onEdit={handleEditPlant}
+        onDelete={handleDeletePlant}
+      />
+
+      {/* MODAL CHI TIẾT LOẠI CÂY */}
+      <PlantCategoryDetail
+        plantCategory={onViewDetailPlantCate}
+        isOpen={isOpenPlantCateDetailModal}
+        onClose={() => setIsOpenPlantCateDetailModal(false)}
+        onEdit={handleEditCategory}
+        onDelete={handleDeleteCategory}
+      />
+
+      {/* MODAL CHỈNH SỬA LOẠI CÂY */}
+      <PlantCategoryEdit
+        plantCategory={onEditPlantCate}
+        isOpen={isOpenEditPlantCateModal}
+        onClose={() => setIsOpenEditPlantCateModal(false)}
+        onSaved={loadCategories}
+      />
+
+      {/* MODAL THÊM LOẠI CÂY */}
+      <PlantCategoryAdd
+        isOpen={isOpenAddPlantCateModal}
+        onClose={() => setIsOpenAddPlantCateModal(false)}
+        onSaved={loadCategories}
+      />
+      <PlantAdd
+        categories={categories}
+        isOpen={isOpenAddPlantModal}
+        onClose={() => setIsOpenAddPlantModal(false)}
+        onSaved={loadPlants}
+      />
+      <PlantEdit
+        plant={onEditPlant}
+        categories={categories}
+        isOpen={isOpenEditPlantModal}
+        onClose={() => setIsOpenEditPlantModal(false)}
+        onSaved={loadPlants}
+      />
     </div>
   );
 }

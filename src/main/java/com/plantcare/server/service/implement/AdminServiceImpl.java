@@ -28,9 +28,6 @@ public class AdminServiceImpl implements AdminService {
     private final SupabaseStorageService storage;
 
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
-    private final AuthenticationManager authenticationManager;
-
 
 
     @Override
