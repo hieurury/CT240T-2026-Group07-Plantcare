@@ -3,8 +3,7 @@ import { Route, Routes, Navigate } from "react-router-dom";
 import PageUser from "./layouts/PageUser";
 import UserMainContent from "./components/users/UserMainContent";
 import MyGarden from "./pages/garden";
-import SignIn from "./pages/SignIn";
-import SignUp from "./pages/SignUp";
+import Auth from "./pages/Auth";
 import PlantGuide from "./pages/PlantGuide";
 import PlantGuideDetail from "./pages/PlantGuideDetail";
 import PlantHealth from "./pages/PlantHealth";
@@ -87,8 +86,8 @@ function App() {
         </Route>
 
         {/* SIGN IN / SIGN UP */}
-        <Route path="/sign-in" element={<SignIn />} />
-        <Route path="/sign-up" element={<SignUp />} />
+        <Route path="/sign-in" element={<Auth key="signin" defaultTab="signin" />} />
+        <Route path="/sign-up" element={<Auth key="signup" defaultTab="signup" />} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
