@@ -1,0 +1,74 @@
+import axios from 'axios';
+import { apiClient, getErrorMessage } from './apiClient';
+
+export interface DatasetExportResult {
+  blob: Blob;
+  filename: string;
+}
+
+// Backend tạo ZIP gồm ảnh + file annotation nên có thể lâu hơn timeout mặc định (15s)
+const EXPORT_TIMEOUT_MS = 120_000;
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+/** Tên file dự phòng, cùng mẫu với Backend: plantcare_dataset_yyyyMMdd_HHmmss.zip */
+export const buildDatasetFilename = (now: Date = new Date()): string => {
+  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return `plantcare_dataset_${date}_${time}.zip`;
+};
+
+// Header Content-Disposition có thể không đọc được khi gọi khác origin
+// (Backend chưa khai báo exposedHeaders) nên luôn có tên file dự phòng.
+const parseFilename = (disposition: unknown): string | null => {
+  if (typeof disposition !== 'string') return null;
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  return match ? decodeURIComponent(match[1]) : null;
+};
+
+// Với responseType 'blob', body lỗi JSON của Backend cũng là Blob nên cần đọc lại
+const readErrorMessage = async (error: unknown): Promise<string> => {
+  if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+    try {
+      const body: unknown = JSON.parse(await error.response.data.text());
+      if (body && typeof body === 'object') {
+        if ('message' in body && typeof body.message === 'string') return body.message;
+        if ('error' in body && typeof body.error === 'string') return body.error;
+      }
+    } catch {
+      // Body không phải JSON: dùng thông báo mặc định bên dưới
+    }
+  }
+  if (axios.isAxiosError(error)) {
+    // Spring Security trả 401/403 không kèm header CORS nên trình duyệt chỉ thấy lỗi mạng
+    if (!error.response) {
+      return 'Không kết nối được máy chủ hoặc tài khoản không có quyền. Hãy kiểm tra Backend đang chạy và bạn đã đăng nhập bằng tài khoản Admin (ROLE_ADMIN).';
+    }
+    if (error.response.status === 403) {
+      return 'Tài khoản hiện tại không có quyền Admin để xuất báo cáo.';
+    }
+  }
+  return getErrorMessage(error);
+};
+
+/**
+ * GET /admin/ai-feedback/export-dataset (ROLE_ADMIN).
+ * Trả về ZIP gồm images/, dataset_annotations.json và README_RETRAIN.md.
+ * Mỗi lần gọi, Backend đánh dấu các phản hồi đã xuất (isExported) nên lần sau
+ * chỉ chứa các ca thẩm định mới.
+ */
+export const exportTrainingDataset = async (): Promise<DatasetExportResult> => {
+  try {
+    const response = await apiClient.get<Blob>('/admin/ai-feedback/export-dataset', {
+      responseType: 'blob',
+      headers: { Accept: 'application/zip' },
+      timeout: EXPORT_TIMEOUT_MS,
+    });
+    return {
+      blob: response.data,
+      filename: parseFilename(response.headers['content-disposition']) ?? buildDatasetFilename(),
+    };
+  } catch (error) {
+    throw new Error(await readErrorMessage(error), { cause: error });
+  }
+};
