@@ -1,6 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
 import calendarCheckIcon from "../../../assets/plant-health/modal-calendar-check.svg";
-import bulbIcon from "../../../assets/plant-health/modal-bulb.svg";
 import arrowRightIcon from "../../../assets/plant-health/modal-arrow-right.svg";
 import clockIcon from "../../../assets/plant-health/modal-clock.svg";
 import calendarIcon from "../../../assets/plant-health/modal-calendar.svg";
@@ -13,13 +12,12 @@ import {
   INTERVAL_DAY_MIN,
   PICKER_INPUT_CLASS,
 } from "../../../constants/plantHealth";
+import type { CareScheduleResponse } from "../../../types/care";
 import type {
   CareScheduleFormValues,
-  CareScheduleSuggestion,
   FormErrors,
 } from "../../../types/plantHealth";
 import {
-  addDays,
   focusFirstInvalidField,
   formatIntervalDay,
   getFieldAria,
@@ -36,7 +34,8 @@ import ToggleSwitch from "./ToggleSwitch";
 interface UpdateCareScheduleModalProps {
   open: boolean;
   plantName: string;
-  suggestion: CareScheduleSuggestion;
+  /** Lịch đang được sửa (PUT /care-schedule/{id}); giá trị mặc định của form lấy từ đây */
+  schedule: CareScheduleResponse;
   onClose: () => void;
   onSubmit: (values: CareScheduleFormValues) => void | Promise<void>;
 }
@@ -61,18 +60,23 @@ export default function UpdateCareScheduleModal({
 
 function CareScheduleDialog({
   plantName,
-  suggestion,
+  schedule,
   onClose,
   onSubmit,
 }: Omit<UpdateCareScheduleModalProps, "open">) {
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const [today] = useState(() => toDateInputValue(new Date()));
   const [values, setValues] = useState<CareScheduleFormValues>(() => ({
-    intervalDay: suggestion.suggestedIntervalDay,
-    reminderTime: suggestion.reminderTime,
-    nextDueDate: toDateInputValue(addDays(new Date(), suggestion.nextDueInDays)),
-    dosageNotes: suggestion.dosageNotes,
-    isActive: true,
+    intervalDay: schedule.intervalDay,
+    // BE lưu reminderTime dạng chuỗi tự do; input type="time" cần "HH:mm"
+    reminderTime: (schedule.reminderTime ?? "").slice(0, 5),
+    // Ngày đến hạn đã qua thì mặc định là hôm nay (form không cho chọn ngày trước hôm nay)
+    nextDueDate:
+      schedule.nextDueDate && schedule.nextDueDate >= today
+        ? schedule.nextDueDate
+        : today,
+    dosageNotes: schedule.dosageNotes ?? "",
+    isActive: schedule.isActive,
   }));
   const [errors, setErrors] = useState<FormErrors<CareScheduleFormValues>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -110,7 +114,7 @@ function CareScheduleDialog({
   return (
     <ModalShell
       title="Cập nhật lịch chăm sóc mới"
-      subtitle={`Điều chỉnh lịch tưới theo đề xuất can thiệp cho ${plantName}`}
+      subtitle={`Điều chỉnh lịch chăm sóc cho ${plantName}`}
       icon={calendarCheckIcon}
       widthClassName="sm:max-w-[680px]"
       initialFocusRef={firstFieldRef}
@@ -125,23 +129,11 @@ function CareScheduleDialog({
         />
       }
     >
-      <div className="flex items-start gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3.5">
-        <img src={bulbIcon} alt="" aria-hidden="true" className="shrink-0" />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="text-[13px] font-semibold text-[#78350f]">
-            Gợi ý từ PlantCare
-          </p>
-          <p className="text-[12.5px] leading-[19px] text-[#1f4d3a]">
-            {suggestion.message}
-          </p>
-        </div>
-      </div>
-
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl border border-[#d2e6dc] bg-[#f6fcf8] px-3.5 py-2.5">
           <span className="text-xs text-[#4e6b5f]">Lịch hiện tại</span>
           <span className="text-[15px] font-semibold text-[#0b3d2c]">
-            {formatIntervalDay(suggestion.currentIntervalDay)}
+            {formatIntervalDay(schedule.intervalDay)}
           </span>
         </div>
         <img src={arrowRightIcon} alt="" aria-hidden="true" className="shrink-0" />

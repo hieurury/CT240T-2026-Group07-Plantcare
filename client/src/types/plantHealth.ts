@@ -3,16 +3,7 @@ import type { CareScheduleResponse } from "./care";
 /** Trạng thái sức khỏe cây, khớp enum BE enums.PlantHealthStatus (UserPlant.healthStatus) */
 export type PlantHealthStatus = "HEALTHY" | "MONITORING" | "DISEASED";
 
-/** Mức điểm sức khỏe, suy ra từ điểm số theo ngưỡng trong constants. */
-export type HealthScoreLevel = "good" | "fair" | "average" | "poor";
-
-export type MetricStatus = "watch" | "warning" | "good" | "stable" | "excellent";
-
-export type MetricIcon = "leaf" | "water" | "nutrition" | "disease" | "schedule";
-
 export type PlantInfoIcon = "sun" | "age" | "soil";
-
-export type RecommendationPriority = "high" | "today" | "watch";
 
 export interface PlantInfoItem {
   icon: PlantInfoIcon;
@@ -20,72 +11,27 @@ export interface PlantInfoItem {
 }
 
 export interface PlantOverview {
-  /** Mã cây hiển thị trên ảnh, ví dụ "#ROSE-04" */
-  code: string;
+  id: number;
   name: string;
+  /** Tên khoa học lấy từ PlantType, rỗng nếu cây chưa gắn loại */
   scientificName: string;
-  imageUrl: string;
+  /** null nếu cây chưa có ảnh */
+  imageUrl: string | null;
   imageAlt: string;
-  verified: boolean;
   info: PlantInfoItem[];
 }
 
-export interface HealthScore {
-  value: number;
-  max: number;
-  /** Chênh lệch điểm so với tuần trước (âm là giảm) */
-  changeFromLastWeek: number;
-}
-
+/** Tóm tắt chẩn đoán AI gần nhất của cây */
 export interface AiSummary {
   text: string;
-  /** Thời điểm quét gần nhất, dạng đã định dạng sẵn ("2 giờ trước") */
+  /** Thời điểm chẩn đoán dạng đã định dạng sẵn ("2 giờ trước") */
   scannedAgo: string;
-}
-
-export interface MetricItem {
-  id: string;
-  label: string;
-  icon: MetricIcon;
-  /** Phần trăm 0-100 */
-  value: number;
-  status: MetricStatus;
-  description: string;
-}
-
-export interface ChartPoint {
-  /** Nhãn trục X: "1".."13", "Nay" */
-  label: string;
-  /** Lượng nước tưới trong ngày (ml), 0 nếu không tưới */
-  waterMl: number;
-  /** Độ ẩm đất trung bình (%) */
-  moisture: number;
-}
-
-export interface WaterMoistureChartData {
-  points: ChartPoint[];
-  /** Ngưỡng báo động độ ẩm (%) */
-  moistureThreshold: number;
-  /** Lượng nước (ml) tương ứng 100% chiều cao cột */
-  waterScaleMaxMl: number;
-  caption: string;
-}
-
-export interface SoilStats {
-  drainage: string;
-  rootTemperature: string;
-}
-
-export interface HealthAlert {
-  title: string;
-  description: string;
 }
 
 export interface Recommendation {
   id: string;
   title: string;
   description: string;
-  priority: RecommendationPriority;
 }
 
 /** Lịch chăm sóc rút gọn để chọn trong form nhật ký (lấy từ CareScheduleResponse) */
@@ -94,43 +40,30 @@ export type CareScheduleOption = Pick<
   "id" | "intervalDay" | "reminderTime" | "dosageNotes"
 >;
 
-/** Gợi ý cập nhật một lịch có sẵn, dùng làm giá trị mặc định cho modal 2.1.7.2 */
-export interface CareScheduleSuggestion {
-  /** id lịch sẽ được cập nhật (PUT /care-schedule/{id}) */
-  scheduleId: number;
-  /** Số nguyên ngày */
-  currentIntervalDay: number;
-  suggestedIntervalDay: number;
-  message: string;
-  reminderTime: string;
-  /** Số ngày tính từ hôm nay tới lần đến hạn kế tiếp */
-  nextDueInDays: number;
-  dosageNotes: string;
-}
-
+/** Dữ liệu trang Đánh giá sức khỏe, dựng từ các endpoint thật của BE */
 export interface PlantHealthData {
   plantId: number;
-  status: PlantHealthStatus;
+  /** null khi cây chưa có trạng thái (chưa nằm trong vườn của người dùng) */
+  status: PlantHealthStatus | null;
   plant: PlantOverview;
-  score: HealthScore;
-  aiSummary: AiSummary;
-  metrics: MetricItem[];
-  chart: WaterMoistureChartData;
-  soilStats: SoilStats;
-  alert: HealthAlert;
+  /** null khi cây chưa có chẩn đoán nào */
+  aiSummary: AiSummary | null;
   recommendations: Recommendation[];
-  careSchedules: CareScheduleOption[];
-  scheduleSuggestion: CareScheduleSuggestion;
+  careSchedules: CareScheduleResponse[];
+  /** Lịch được sửa ở 2.1.7.2: lịch đang bật đầu tiên, nếu không có thì lịch đầu tiên; null nếu cây chưa có lịch */
+  currentSchedule: CareScheduleResponse | null;
+  /** Có chẩn đoán nhưng chưa tải phác đồ điều trị (bấm nút mới gọi GET /ai/history/{id}) */
+  canLoadTreatment: boolean;
 }
 
-/** Form 2.1.7.1, đổi sang multipart FormData bằng toCareLogFormData() */
+/** Form 2.1.7.1: có ảnh thì gửi multipart, không thì JSON (xem plantHealthService.createCareLog) */
 export interface DiaryNoteFormValues {
   /** "yyyy-MM-dd" (LocalDate) */
   performedAt: string;
   /** null khi chưa chọn lịch */
   careScheduleId: number | null;
   healthNote: string;
-  /** Gửi kèm trong multipart, BE tự upload */
+  /** Ảnh đính kèm tùy chọn, BE tự upload và điền logImageUrl */
   image: File | null;
 }
 
