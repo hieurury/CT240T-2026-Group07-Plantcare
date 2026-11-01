@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { apiClient, getErrorMessage } from './apiClient';
+import type { AdminDiagnosisRow, SpringPage } from '../types/adminDiagnosis';
 
 export interface DatasetExportResult {
   blob: Blob;
@@ -49,6 +50,30 @@ const readErrorMessage = async (error: unknown): Promise<string> => {
     }
   }
   return getErrorMessage(error);
+};
+
+// Tải theo trang để không vượt giới hạn size 200 của BE; MAX_PAGES chặn vòng lặp bất thường.
+const REPORT_PAGE_SIZE = 200;
+const REPORT_MAX_PAGES = 100;
+
+/**
+ * GET /admin/ai-diagnoses (ROLE_ADMIN), tải lần lượt mọi trang rồi gộp lại.
+ * Dùng cho nút "Xuất Excel" (CSV) trong trang kết quả chẩn đoán.
+ */
+export const fetchAllAdminDiagnoses = async (): Promise<AdminDiagnosisRow[]> => {
+  const rows: AdminDiagnosisRow[] = [];
+  try {
+    for (let page = 0; page < REPORT_MAX_PAGES; page += 1) {
+      const response = await apiClient.get<SpringPage<AdminDiagnosisRow>>('/admin/ai-diagnoses', {
+        params: { page, size: REPORT_PAGE_SIZE },
+      });
+      rows.push(...response.data.content);
+      if (response.data.last) break;
+    }
+  } catch (error) {
+    throw new Error(await readErrorMessage(error), { cause: error });
+  }
+  return rows;
 };
 
 /**

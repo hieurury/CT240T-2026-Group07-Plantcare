@@ -15,6 +15,7 @@ import ReviewDrawer from './ReviewDrawer';
 import ExportDiagnosisReportModal from './ExportDiagnosisReportModal';
 import reportIcon from '../../../assets/ai-report/icon-report-white.svg';
 import { saveBlob } from '../../../utils/download';
+import { fetchAllAdminDiagnoses } from '../../../services/aiFeedbackService';
 import { buildDiagnosisCsv, buildDiagnosisCsvFilename } from '../../../utils/diagnosisExport';
 
 export interface AIDiagnosisResultsProps {
@@ -35,6 +36,7 @@ export default function AIDiagnosisResults({
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [confidenceFilter, setConfidenceFilter] = useState('ALL');
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
   const selectedDate = '30/09/2026';
 
   // Filter diagnoses based on activeTab, search, plantFilter, confidenceFilter
@@ -75,14 +77,24 @@ export default function AIDiagnosisResults({
     alert(`Đã cập nhật trạng thái chẩn đoán cho ca ${updated.diagnosisCode}!`);
   };
 
-  // Xuất đúng danh sách đang hiển thị (đã áp dụng tab, tìm kiếm và bộ lọc)
-  const handleExportExcel = () => {
-    if (filteredList.length === 0) {
-      alert('Không có kết quả chẩn đoán nào để xuất.');
-      return;
+  // Xuất toàn bộ chẩn đoán thật từ Backend (GET /admin/ai-diagnoses). Bảng bên dưới vẫn là
+  // dữ liệu mẫu nên bộ lọc tab/tìm kiếm của bảng không áp dụng cho file CSV.
+  const handleExportExcel = async () => {
+    if (isExportingCsv) return;
+    setIsExportingCsv(true);
+    try {
+      const rows = await fetchAllAdminDiagnoses();
+      if (rows.length === 0) {
+        alert('Không có kết quả chẩn đoán nào để xuất.');
+        return;
+      }
+      const csv = buildDiagnosisCsv(rows);
+      saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), buildDiagnosisCsvFilename());
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Không thể xuất file Excel. Vui lòng thử lại.');
+    } finally {
+      setIsExportingCsv(false);
     }
-    const csv = buildDiagnosisCsv(filteredList);
-    saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), buildDiagnosisCsvFilename());
   };
 
   const handleExportReport = () => setIsReportModalOpen(true);
@@ -107,10 +119,11 @@ export default function AIDiagnosisResults({
         <div className="flex items-center gap-3">
           <button
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
+            disabled={isExportingCsv}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs disabled:cursor-not-allowed disabled:opacity-60"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            <span>Xuất Excel</span>
+            <span>{isExportingCsv ? 'Đang xuất…' : 'Xuất Excel'}</span>
           </button>
 
           <button
