@@ -1,9 +1,9 @@
 import { useMemo } from "react";
-import { PLANT_GUIDE_MOCK } from "../data/plantGuideMock";
 import {
   getCareGuideDetail,
   getDiseaseDetail,
-} from "../data/plantGuideDetailMock";
+  PLANT_GUIDE,
+} from "../data/plantGuide";
 import type {
   CareGuideCard,
   DiseaseGuideCard,
@@ -29,7 +29,7 @@ export type PlantGuideDetailResult =
       related: GuideCardData[];
     };
 
-const findCard = (id: string) => PLANT_GUIDE_MOCK.find((card) => card.id === id);
+const findCard = (id: string) => PLANT_GUIDE.find((card) => card.id === id);
 
 const resolveRelated = (ids: string[]) =>
   ids
@@ -37,8 +37,7 @@ const resolveRelated = (ids: string[]) =>
     .filter((card): card is GuideCardData => card !== undefined);
 
 /**
- * Lấy dữ liệu trang chi tiết theo id (slug) trên URL.
- * TODO: đổi sang gọi API ở src/services/ khi backend sẵn sàng.
+ * Lấy dữ liệu trang chi tiết theo id (slug) trên URL, từ data pack tĩnh (src/data/plantGuide).
  */
 export default function usePlantGuideDetail(
   id: string | undefined,

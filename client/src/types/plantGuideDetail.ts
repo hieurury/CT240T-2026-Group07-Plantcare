@@ -48,7 +48,8 @@ export interface CareGuideDetail {
   careFacts: CareFact[];
   careTopics: CareTopic[];
   commonIssues: LabeledText[];
-  safetyNote: string;
+  /** Bỏ trống thì ẩn khối "Lưu ý an toàn" */
+  safetyNote?: string;
   schedule: DetailInfoRow[];
   infoRows: DetailInfoRow[];
   /** id (slug) của các thẻ trong danh sách */
