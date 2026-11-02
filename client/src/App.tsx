@@ -7,6 +7,7 @@ import Auth from "./pages/Auth";
 import PlantGuide from "./pages/PlantGuide";
 import PlantGuideDetail from "./pages/PlantGuideDetail";
 import PlantHealth from "./pages/PlantHealth";
+import ProfilePage from "./pages/Profile";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 // AI Subsystem Layouts & Pages (Trần Tường Vy - Backend & Huấn luyện AI)
@@ -41,23 +42,9 @@ function App() {
           <Route path="plant-guide/:id" element={<PlantGuideDetail />} />
           <Route path="plant-health" element={<PlantHealth />} />
           {/* AI diagnosis & re-evaluation live inside MyGarden tab */}
-          <Route
-            path="diagnose"
-            element={<Navigate to="/my-garden?tab=ai-diagnosis" replace />}
-          />
-          <Route
-            path="re-evaluation"
-            element={
-              <Navigate
-                to="/my-garden?tab=ai-diagnosis&view=re-evaluation"
-                replace
-              />
-            }
-          />
-          <Route
-            path="profile"
-            element={<Navigate to="/my-garden" replace />}
-          />
+          <Route path="diagnose" element={<Navigate to="/my-garden?tab=ai-diagnosis" replace />} />
+          <Route path="re-evaluation" element={<Navigate to="/my-garden?tab=ai-diagnosis&view=re-evaluation" replace />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
 
         {/* Hub trình diễn 6 nhiệm vụ AI của Trần Tường Vy */}
