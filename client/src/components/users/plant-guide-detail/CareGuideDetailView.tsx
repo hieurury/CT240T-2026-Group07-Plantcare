@@ -30,7 +30,6 @@ import MarkerList from "./MarkerList";
 import QuickFact from "./QuickFact";
 import RelatedGuides from "./RelatedGuides";
 import SafetyNotice from "./SafetyNotice";
-import SaveToggleButton from "./SaveToggleButton";
 import SectionCard from "./SectionCard";
 import SidebarCta from "./SidebarCta";
 import StepList from "./StepList";
@@ -61,6 +60,12 @@ export default function CareGuideDetailView({
   detail,
   related,
 }: CareGuideDetailViewProps) {
+  const hasTopics = detail.careTopics.length > 0;
+  const hasIssues = detail.commonIssues.length > 0;
+  const hasSchedule = detail.schedule.length > 0;
+  // Mục chưa có nội dung biên soạn riêng: không hiển thị nội dung sinh chung
+  const hasArticle = hasTopics || hasIssues || Boolean(detail.safetyNote);
+
   return (
     <>
       <DetailBreadcrumb sectionLabel="Cẩm nang chăm sóc" currentLabel={item.title} />
@@ -91,43 +96,57 @@ export default function CareGuideDetailView({
           </div>
         }
         actions={
-          <>
-            <DetailActionLink
-              to={MY_GARDEN_PATH}
-              label="Thêm vào vườn của tôi"
-              iconUrl={plusIcon}
-            />
-            <SaveToggleButton label="Lưu cẩm nang" savedLabel="Đã lưu cẩm nang" />
-          </>
+          <DetailActionLink
+            to={MY_GARDEN_PATH}
+            label="Thêm vào vườn của tôi"
+            iconUrl={plusIcon}
+          />
         }
       />
 
       <DetailColumns
         main={
           <>
-            <SectionCard iconUrl={leafIcon} title="Hướng dẫn chăm sóc">
-              <StepList
-                numbered={false}
-                items={detail.careTopics.map((topic) => ({
-                  title: topic.title,
-                  description: topic.description,
-                  iconUrl: TOPIC_ICONS[topic.icon],
-                }))}
-              />
-            </SectionCard>
+            {hasTopics && (
+              <SectionCard iconUrl={leafIcon} title="Hướng dẫn chăm sóc">
+                <StepList
+                  numbered={false}
+                  items={detail.careTopics.map((topic) => ({
+                    title: topic.title,
+                    description: topic.description,
+                    iconUrl: TOPIC_ICONS[topic.icon],
+                  }))}
+                />
+              </SectionCard>
+            )}
 
-            <SectionCard iconUrl={alertHeadIcon} title="Vấn đề thường gặp">
-              <MarkerList items={detail.commonIssues} marker="warning" spacing="loose" />
-            </SectionCard>
+            {hasIssues && (
+              <SectionCard iconUrl={alertHeadIcon} title="Vấn đề thường gặp">
+                <MarkerList items={detail.commonIssues} marker="warning" spacing="loose" />
+              </SectionCard>
+            )}
 
-            <SafetyNotice title="Lưu ý an toàn" message={detail.safetyNote} />
+            {detail.safetyNote && (
+              <SafetyNotice title="Lưu ý an toàn" message={detail.safetyNote} />
+            )}
+
+            {!hasArticle && (
+              <SectionCard iconUrl={listIcon} title="Nội dung chi tiết">
+                <p className="text-[14px] leading-[22px] text-[#1f4d3a]">
+                  Hướng dẫn chăm sóc chi tiết (ánh sáng, tưới nước, đất, bón phân, vấn đề thường
+                  gặp) cho mục này đang được biên soạn.
+                </p>
+              </SectionCard>
+            )}
           </>
         }
         sidebar={
           <>
-            <SectionCard iconUrl={calendarIcon} title="Lịch chăm sóc gợi ý">
-              <InfoRowList rows={detail.schedule} spacing="loose" />
-            </SectionCard>
+            {hasSchedule && (
+              <SectionCard iconUrl={calendarIcon} title="Lịch chăm sóc gợi ý">
+                <InfoRowList rows={detail.schedule} spacing="loose" />
+              </SectionCard>
+            )}
 
             <SectionCard iconUrl={listIcon} title="Thông tin nhanh">
               <InfoRowList rows={detail.infoRows} spacing="loose" />

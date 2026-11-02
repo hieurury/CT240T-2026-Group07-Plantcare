@@ -35,3 +35,7 @@ export { default as CreateTrainingModal } from './training/CreateTrainingModal';
 export { default as RunDetailModal } from './training/RunDetailModal';
 export { default as ConfidenceChart } from './results/ConfidenceChart';
 export { default as ReviewDrawer } from './results/ReviewDrawer';
+
+// Task 3.5.1: Xuất báo cáo chẩn đoán (Admin)
+export { default as ExportDiagnosisReportModal } from './results/ExportDiagnosisReportModal';
+export type { ExportDiagnosisReportModalProps } from './results/ExportDiagnosisReportModal';

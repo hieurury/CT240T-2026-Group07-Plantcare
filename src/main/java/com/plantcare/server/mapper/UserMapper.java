@@ -18,10 +18,25 @@ public class UserMapper {
                 user.getUserStatus().name());
     }
 
-    public void update(User entity, UserRequest request) {
+    public User toEntity(UserRequest request, String imageUrl) {
+        User entity = new User();
+
+        entity.setFullName(request.getFullName());
+        entity.setEmail(request.getEmail());
+        entity.setPhone(request.getPhone());
+        entity.setAvatar_url(imageUrl);
+        entity.setRole(request.getRole());
+        entity.setUserStatus(request.getUserStatus());
+
+        return entity;
+    }
+
+    public void update(User entity,
+                       UserRequest request,
+                       String imageUrl) {
         entity.setFullName(request.getFullName());
         entity.setPhone(request.getPhone());
-        entity.setAvatar_url(request.getAvatar_url());
+        entity.setAvatar_url(imageUrl);
         entity.setRole(request.getRole());
         entity.setUserStatus(request.getUserStatus());
     }

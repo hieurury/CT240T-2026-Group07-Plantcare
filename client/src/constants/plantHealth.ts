@@ -1,10 +1,6 @@
 import { MY_GARDEN_PATH } from "./plantGuide";
-import type {
-  HealthScoreLevel,
-  MetricStatus,
-  PlantHealthStatus,
-  RecommendationPriority,
-} from "../types/plantHealth";
+import type { PlantHealthStatus } from "../types/plantHealth";
+import type { SeverityLevel } from "../types/plantHealthApi";
 
 export const PLANT_HEALTH_PATH = "/plant-health";
 
@@ -36,121 +32,12 @@ export const PLANT_HEALTH_STATUS_META: Record<
   },
 };
 
-interface ScoreLevelMeta {
-  label: string;
-  pill: string;
-  ring: string;
-  track: string;
-}
-
-export const SCORE_LEVEL_META: Record<HealthScoreLevel, ScoreLevelMeta> = {
-  good: {
-    label: "Mức tốt",
-    pill: "bg-[#d1fae5] text-[#064e3b]",
-    ring: "#10b981",
-    track: "#c9ebd8",
-  },
-  fair: {
-    label: "Mức trung bình khá",
-    pill: "bg-[#d1fae5] text-[#064e3b]",
-    ring: "#10b981",
-    track: "#c9ebd8",
-  },
-  average: {
-    label: "Mức trung bình",
-    pill: "bg-[#fef3c7] text-[#92400e]",
-    ring: "#f59e0b",
-    track: "#fde68a",
-  },
-  poor: {
-    label: "Mức yếu",
-    pill: "bg-[#ffedd5] text-[#9a3412]",
-    ring: "#ea580c",
-    track: "#fed7aa",
-  },
-};
-
-// Ngưỡng tính theo thang 100, xét từ cao xuống thấp.
-const SCORE_THRESHOLDS: { min: number; level: HealthScoreLevel }[] = [
-  { min: 85, level: "good" },
-  { min: 70, level: "fair" },
-  { min: 50, level: "average" },
-  { min: 0, level: "poor" },
-];
-
-export const getScoreLevel = (value: number, max = 100): HealthScoreLevel => {
-  const normalized = max > 0 ? (value / max) * 100 : 0;
-  return (
-    SCORE_THRESHOLDS.find((threshold) => normalized >= threshold.min)?.level ??
-    "poor"
-  );
-};
-
-interface MetricStatusMeta {
-  label: string;
-  pill: string;
-  card: string;
-  iconBox: string;
-  value: string;
-  description: string;
-  track: string;
-  bar: string;
-}
-
-const METRIC_POSITIVE_PILL = "bg-[#d1fae5] text-[#047857]";
-
-const METRIC_DEFAULT_STYLE = {
-  card: "border-[#9fb3a9] bg-white",
-  iconBox: "bg-[#c9f2de]",
-  value: "text-[#0b3d2c]",
-  description: "text-[#2f3e37]",
-  track: "bg-[#c9f2de]",
-  bar: "bg-[#0ea371]",
-};
-
-export const METRIC_STATUS_META: Record<MetricStatus, MetricStatusMeta> = {
-  watch: {
-    label: "Theo dõi",
-    pill: "bg-[#fef3c7] text-[#92400e]",
-    ...METRIC_DEFAULT_STYLE,
-  },
-  warning: {
-    label: "Cảnh báo",
-    pill: "bg-[#fef3c7] text-[#92400e]",
-    card: "border-[#fde68a] bg-[#fffbeb]",
-    iconBox: "bg-[#fde68a]",
-    value: "text-[#b45309]",
-    description: "text-[#b45309]",
-    track: "bg-[#fef3c7]",
-    bar: "bg-[#f59e0b]",
-  },
-  good: { label: "Tốt", pill: METRIC_POSITIVE_PILL, ...METRIC_DEFAULT_STYLE },
-  stable: {
-    label: "Ổn định",
-    pill: METRIC_POSITIVE_PILL,
-    ...METRIC_DEFAULT_STYLE,
-  },
-  excellent: {
-    label: "Xuất sắc",
-    pill: METRIC_POSITIVE_PILL,
-    ...METRIC_DEFAULT_STYLE,
-  },
-};
-
-export const RECOMMENDATION_PRIORITY_META: Record<
-  RecommendationPriority,
-  { label: string; pill: string }
-> = {
-  high: { label: "Ưu tiên cao", pill: "bg-[#fef3c7] text-[#92400e]" },
-  today: { label: "Hôm nay", pill: "bg-[#d1fae5] text-[#047857]" },
-  watch: { label: "Theo dõi", pill: "bg-[#e0f2fe] text-[#0369a1]" },
-};
-
-// Màu biểu đồ nước tưới & độ ẩm đất.
-export const CHART_COLORS = {
-  water: "bg-[#34d399]",
-  moisture: "bg-[#0369a1]",
-  moistureOverThreshold: "bg-[#d97706]",
+/** Nhãn mức độ nghiêm trọng của bệnh theo enum BE SeverityLevel */
+export const SEVERITY_LABELS: Record<SeverityLevel, string> = {
+  LOW: "thấp",
+  MEDIUM: "trung bình",
+  HIGH: "cao",
+  CRITICAL: "nghiêm trọng",
 };
 
 // ---- Modal 2.1.7.1 & 2.1.7.2 ----
@@ -159,7 +46,7 @@ export const DIARY_NOTE_MAX_LENGTH = 500;
 export const DOSAGE_NOTES_MAX_LENGTH = 300;
 export const NOTE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const NOTE_IMAGE_ACCEPTED_TYPES = ["image/png", "image/jpeg"];
-// TODO: tên field ảnh trong multipart POST /care-logs, tạm theo /ai/diagnose, chờ BE chốt.
+/** Tên part ảnh trong multipart POST /care-logs (khớp CareLogController) */
 export const CARE_LOG_IMAGE_FIELD = "imageFile";
 /** Chu kỳ lặp (CareScheduleRequest.intervalDay), số nguyên ngày */
 export const INTERVAL_DAY_MIN = 1;

@@ -17,7 +17,4 @@ public interface UserPlantRepository extends JpaRepository<UserPlant, UserPlantI
 
     Optional<UserPlant> findByUserIdAndPlantId(Integer userId, Integer plantId);
 
-    void deleteByUserId(Integer userId);
-
-    void deleteByUserIdAndPlantId(Integer userId, Integer plantId);
 }

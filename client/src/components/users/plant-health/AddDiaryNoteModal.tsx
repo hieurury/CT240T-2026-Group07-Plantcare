@@ -31,7 +31,7 @@ import ImageDropzone from "./ImageDropzone";
 
 interface AddDiaryNoteModalProps {
   open: boolean;
-  plant: Pick<PlantOverview, "code" | "name">;
+  plant: Pick<PlantOverview, "name">;
   careSchedules: CareScheduleOption[];
   /** Lịch được chọn sẵn khi mở (nếu có trong careSchedules) */
   defaultCareScheduleId?: number;
@@ -138,9 +138,7 @@ function DiaryNoteDialog({
       }
     >
       <p className="inline-flex max-w-full items-center gap-2 self-start rounded-full border border-[#d2e6dc] bg-[#f6fcf8] px-3 py-1.5 text-xs">
-        <span className="shrink-0 font-semibold text-[#064e3b]">
-          Mã {plant.code}
-        </span>
+        <span className="shrink-0 font-semibold text-[#064e3b]">Cây</span>
         <span className="truncate text-[#4e6b5f]">{plant.name}</span>
       </p>
 

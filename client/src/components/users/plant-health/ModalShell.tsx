@@ -14,8 +14,8 @@ import closeIcon from "../../../assets/plant-health/modal-close.svg";
 interface ModalShellProps {
   title: string;
   subtitle?: string;
-  /** Icon trong ô vuông ở header (22x22) */
-  icon: string;
+  /** Icon trong ô vuông ở header (22x22): đường dẫn ảnh hoặc một React node */
+  icon: string | ReactNode;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   /** Nội dung footer (nút Hủy / Lưu) */
@@ -131,7 +131,11 @@ export default function ModalShell({
       >
         <header className="flex shrink-0 items-center gap-3.5 border-b border-[#d2e6dc] px-5 pt-6 pb-5 sm:px-7">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#e2f2e8]">
-            <img src={icon} alt="" aria-hidden="true" />
+            {typeof icon === "string" ? (
+              <img src={icon} alt="" aria-hidden="true" />
+            ) : (
+              icon
+            )}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h2

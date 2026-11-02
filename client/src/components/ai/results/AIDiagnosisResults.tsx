@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   FileSpreadsheet,
-  FileText,
   Search,
   ScanEye,
   TrendingUp,
@@ -13,6 +12,11 @@ import { mockDiagnoses, mockDiagnosisStats } from '../../../data/mockDiagnoses';
 import type { DiagnosisRecord } from '../../../types/ai-diagnosis';
 import ConfidenceChart from './ConfidenceChart';
 import ReviewDrawer from './ReviewDrawer';
+import ExportDiagnosisReportModal from './ExportDiagnosisReportModal';
+import reportIcon from '../../../assets/ai-report/icon-report-white.svg';
+import { saveBlob } from '../../../utils/download';
+import { fetchAllAdminDiagnoses } from '../../../services/aiFeedbackService';
+import { buildDiagnosisCsv, buildDiagnosisCsvFilename } from '../../../utils/diagnosisExport';
 
 export interface AIDiagnosisResultsProps {
   initialDiagnoses?: DiagnosisRecord[];
@@ -31,6 +35,8 @@ export default function AIDiagnosisResults({
   const [searchQuery, setSearchQuery] = useState('');
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [confidenceFilter, setConfidenceFilter] = useState('ALL');
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
   const selectedDate = '30/09/2026';
 
   // Filter diagnoses based on activeTab, search, plantFilter, confidenceFilter
@@ -71,13 +77,27 @@ export default function AIDiagnosisResults({
     alert(`Đã cập nhật trạng thái chẩn đoán cho ca ${updated.diagnosisCode}!`);
   };
 
-  const handleExportExcel = () => {
-    alert('Đang kết xuất tệp Excel danh sách 5.732 kết quả chẩn đoán...');
+  // Xuất toàn bộ chẩn đoán thật từ Backend (GET /admin/ai-diagnoses). Bảng bên dưới vẫn là
+  // dữ liệu mẫu nên bộ lọc tab/tìm kiếm của bảng không áp dụng cho file CSV.
+  const handleExportExcel = async () => {
+    if (isExportingCsv) return;
+    setIsExportingCsv(true);
+    try {
+      const rows = await fetchAllAdminDiagnoses();
+      if (rows.length === 0) {
+        alert('Không có kết quả chẩn đoán nào để xuất.');
+        return;
+      }
+      const csv = buildDiagnosisCsv(rows);
+      saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), buildDiagnosisCsvFilename());
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Không thể xuất file Excel. Vui lòng thử lại.');
+    } finally {
+      setIsExportingCsv(false);
+    }
   };
 
-  const handleExportReport = () => {
-    alert('Đang tạo báo cáo thẩm định chất lượng AI chu kỳ 30 ngày...');
-  };
+  const handleExportReport = () => setIsReportModalOpen(true);
 
   return (
     <div className={`space-y-8 ${className}`}>
@@ -99,17 +119,18 @@ export default function AIDiagnosisResults({
         <div className="flex items-center gap-3">
           <button
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
+            disabled={isExportingCsv}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs disabled:cursor-not-allowed disabled:opacity-60"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            <span>Xuất Excel</span>
+            <span>{isExportingCsv ? 'Đang xuất…' : 'Xuất Excel'}</span>
           </button>
 
           <button
             onClick={handleExportReport}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-200 transition-all"
+            className="inline-flex h-10 items-center justify-center gap-2 px-4 rounded-xl text-sm font-semibold bg-[#10b981] hover:bg-[#0ea371] text-white shadow-[0px_4px_12px_-2px_rgba(16,185,129,0.3)] transition-colors"
           >
-            <FileText className="w-4 h-4 stroke-[2.2]" />
+            <img src={reportIcon} alt="" aria-hidden="true" className="h-5 w-4" />
             <span>Báo cáo chẩn đoán</span>
           </button>
         </div>
@@ -509,6 +530,11 @@ export default function AIDiagnosisResults({
           />
         </div>
       </div>
+
+      <ExportDiagnosisReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+      />
     </div>
   );
 }
