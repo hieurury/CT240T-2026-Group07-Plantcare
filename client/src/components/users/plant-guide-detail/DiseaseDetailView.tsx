@@ -18,7 +18,6 @@ import InfoRowList from "./InfoRowList";
 import MarkerList from "./MarkerList";
 import QuickFact from "./QuickFact";
 import RelatedGuides from "./RelatedGuides";
-import SaveToggleButton from "./SaveToggleButton";
 import SectionCard from "./SectionCard";
 import SeverityPill from "./SeverityPill";
 import SidebarCta from "./SidebarCta";
@@ -31,6 +30,13 @@ interface DiseaseDetailViewProps {
 }
 
 export default function DiseaseDetailView({ item, detail, related }: DiseaseDetailViewProps) {
+  const hasSymptoms = detail.symptoms.length > 0;
+  const hasCauses = detail.causes.length > 0;
+  const hasTreatment = detail.treatmentSteps.length > 0;
+  const hasPrevention = detail.prevention.length > 0;
+  // Mục chưa có nội dung biên soạn riêng: không hiển thị nội dung sinh chung
+  const hasArticle = hasSymptoms || hasCauses || hasTreatment || hasPrevention;
+
   return (
     <>
       <DetailBreadcrumb sectionLabel="Thư viện bệnh" currentLabel={item.title} />
@@ -55,43 +61,57 @@ export default function DiseaseDetailView({ item, detail, related }: DiseaseDeta
           </div>
         }
         actions={
-          <>
-            <DetailActionLink
-              to={DIAGNOSIS_PATH}
-              label="Chẩn đoán bệnh ngay"
-              iconUrl={cameraIcon}
-            />
-            <SaveToggleButton
-              label="Lưu vào danh sách theo dõi"
-              savedLabel="Đã lưu vào danh sách theo dõi"
-            />
-          </>
+          <DetailActionLink
+            to={DIAGNOSIS_PATH}
+            label="Chẩn đoán bệnh ngay"
+            iconUrl={cameraIcon}
+          />
         }
       />
 
       <DetailColumns
         main={
           <>
-            <SectionCard iconUrl={alertHeadIcon} title="Dấu hiệu nhận biết">
-              <MarkerList items={detail.symptoms} marker="alert" />
-            </SectionCard>
+            {hasSymptoms && (
+              <SectionCard iconUrl={alertHeadIcon} title="Dấu hiệu nhận biết">
+                <MarkerList items={detail.symptoms} marker="alert" />
+              </SectionCard>
+            )}
 
-            <SectionCard iconUrl={leafIcon} title="Nguyên nhân">
-              <div className="flex flex-col gap-3">
+            {hasCauses && (
+              <SectionCard iconUrl={leafIcon} title="Nguyên nhân">
+                <div className="flex flex-col gap-3">
+                  {detail.causeIntro && (
+                    <p className="text-[14px] leading-[22px] text-[#1f4d3a]">
+                      {detail.causeIntro}
+                    </p>
+                  )}
+                  <MarkerList items={detail.causes} marker="dot" />
+                </div>
+              </SectionCard>
+            )}
+
+            {hasTreatment && (
+              <SectionCard iconUrl={listIcon} title="Phác đồ xử lý">
+                <StepList items={detail.treatmentSteps} />
+              </SectionCard>
+            )}
+
+            {hasPrevention && (
+              <SectionCard iconUrl={shieldIcon} title="Cách phòng ngừa">
+                <MarkerList items={detail.prevention} marker="check" />
+              </SectionCard>
+            )}
+
+            {!hasArticle && (
+              <SectionCard iconUrl={listIcon} title="Nội dung chi tiết">
                 <p className="text-[14px] leading-[22px] text-[#1f4d3a]">
-                  {detail.causeIntro}
+                  Hướng dẫn chi tiết (dấu hiệu, nguyên nhân, phác đồ, phòng ngừa) cho mục này
+                  đang được biên soạn. Nếu nghi ngờ cây bị bệnh, bạn có thể chụp ảnh để
+                  AI PlantCare chẩn đoán.
                 </p>
-                <MarkerList items={detail.causes} marker="dot" />
-              </div>
-            </SectionCard>
-
-            <SectionCard iconUrl={listIcon} title="Phác đồ xử lý">
-              <StepList items={detail.treatmentSteps} />
-            </SectionCard>
-
-            <SectionCard iconUrl={shieldIcon} title="Cách phòng ngừa">
-              <MarkerList items={detail.prevention} marker="check" />
-            </SectionCard>
+              </SectionCard>
+            )}
           </>
         }
         sidebar={

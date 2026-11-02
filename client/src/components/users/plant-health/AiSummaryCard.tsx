@@ -22,7 +22,7 @@ export default function AiSummaryCard({ summary }: AiSummaryCardProps) {
         <span className="flex size-[18px] shrink-0 items-center justify-center">
           <img src={aiSproutIcon} alt="" aria-hidden="true" />
         </span>
-        Đánh giá tổng thể AI
+        Chẩn đoán AI gần nhất
       </h3>
 
       <p className="text-[12.5px] leading-5 text-[#2f3e37]">{summary.text}</p>
@@ -30,7 +30,7 @@ export default function AiSummaryCard({ summary }: AiSummaryCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#c9e3d3] pt-3.5">
         <span className="inline-flex items-center gap-[3px] text-[11.5px] font-semibold leading-[17.83px] text-[#0b3d2c]">
           <img src={historyIcon} alt="" aria-hidden="true" />
-          Vừa quét: {summary.scannedAgo}
+          Chẩn đoán: {summary.scannedAgo}
         </span>
         <a
           href={`#${RECOMMENDATION_SECTION_ID}`}

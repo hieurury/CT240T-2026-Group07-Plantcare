@@ -15,9 +15,6 @@ import type {
   FormErrors,
 } from "../types/plantHealth";
 
-export const clampPercent = (value: number) =>
-  Math.min(100, Math.max(0, value));
-
 // ---- Ngày giờ (giờ địa phương, đúng định dạng LocalDate của BE) ----
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -178,12 +175,6 @@ export const getFieldAria = (fieldId: string, error?: string) => ({
   "aria-invalid": error ? true : undefined,
   "aria-describedby": error ? getFieldErrorId(fieldId) : undefined,
 });
-
-export const formatScoreChange = (change: number) => {
-  if (change === 0) return "Không đổi so với tuần trước";
-  const direction = change < 0 ? "Giảm" : "Tăng";
-  return `${direction} ${Math.abs(change)} điểm so với tuần trước`;
-};
 
 /** Cuộn mượt tới phần tử theo id, tôn trọng prefers-reduced-motion. */
 export const scrollToSection = (id: string) => {

@@ -1,12 +1,19 @@
-import type { DiagnosisRecord, DiagnosisStatus } from '../types/ai-diagnosis';
+import type { AdminDiagnosisRow, AdminDiagnosisStatus } from '../types/adminDiagnosis';
 
-// Nhãn trạng thái giống badge trong bảng kết quả chẩn đoán
-export const DIAGNOSIS_STATUS_LABELS: Record<DiagnosisStatus, string> = {
-  PENDING_REVIEW: 'Chờ xem xét',
-  USER_REPORTED_ERROR: 'Báo sai',
-  VERIFIED: 'Đã xác nhận',
-  CORRECTED: 'Đã hiệu chỉnh',
+// Nhãn trạng thái chẩn đoán của BE (enums.DiagnosisStatus)
+export const DIAGNOSIS_STATUS_LABELS: Record<AdminDiagnosisStatus, string> = {
+  PENDING: 'Đang xử lý',
+  COMPLETED: 'Hoàn tất',
+  FAILED: 'Thất bại',
 };
+
+const GUEST_LABEL = 'Khách';
+
+const FEEDBACK_LABELS = {
+  correct: 'Đúng',
+  wrong: 'Báo sai',
+  none: 'Chưa đánh giá',
+} as const;
 
 const CSV_HEADERS = [
   'Mã chẩn đoán',
@@ -17,8 +24,7 @@ const CSV_HEADERS = [
   'Kết quả AI',
   'Độ tin cậy (%)',
   'Trạng thái',
-  'Nhãn hiệu chỉnh',
-  'Ghi chú quản trị viên',
+  'Phản hồi người dùng',
 ];
 
 // Excel cần BOM để nhận file CSV là UTF-8 (nếu không, tiếng Việt bị lỗi font)
@@ -34,29 +40,49 @@ const toCell = (value: string | number | undefined): string => {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
-/**
- * Dựng nội dung CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt, xuống dòng CRLF)
- * từ danh sách chẩn đoán đang hiển thị.
- */
-export const buildDiagnosisCsv = (records: DiagnosisRecord[]): string => {
-  const rows = records.map((record) => [
-    record.diagnosisCode,
-    record.createdAt,
-    record.userName,
-    record.plantName,
-    record.location,
-    record.disease.commonName,
-    record.confidenceScore,
-    DIAGNOSIS_STATUS_LABELS[record.status],
-    record.correctedDiseaseName,
-    record.adminNotes,
-  ]);
+const pad = (value: number): string => String(value).padStart(2, '0');
 
-  const lines = [CSV_HEADERS, ...rows].map((row) => row.map(toCell).join(','));
-  return `${UTF8_BOM}${lines.join('\r\n')}\r\n`;
+/** "2026-11-01T16:19:37.123" -> "01/11/2026 16:19:37"; không đọc được thì giữ nguyên chuỗi gốc. */
+const formatDateTime = (iso: string | null): string => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${day} ${time}`;
 };
 
-const pad = (value: number): string => String(value).padStart(2, '0');
+/** Họ tên, nếu trống thì email; không có user thì "Khách". */
+const toUserLabel = (row: AdminDiagnosisRow): string =>
+  row.userFullName?.trim() || row.userEmail?.trim() || GUEST_LABEL;
+
+const toFeedbackLabel = (userFeedback: boolean | null): string => {
+  if (userFeedback === true) return FEEDBACK_LABELS.correct;
+  if (userFeedback === false) return FEEDBACK_LABELS.wrong;
+  return FEEDBACK_LABELS.none;
+};
+
+/**
+ * Dựng nội dung CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt, xuống dòng CRLF)
+ * từ danh sách chẩn đoán lấy từ GET /admin/ai-diagnoses.
+ */
+export const buildDiagnosisCsv = (rows: AdminDiagnosisRow[]): string => {
+  const lines = [
+    CSV_HEADERS,
+    ...rows.map((row) => [
+      row.id,
+      formatDateTime(row.createdAt),
+      toUserLabel(row),
+      row.plantName ?? undefined,
+      row.plantLocation ?? undefined,
+      row.diseaseName ?? undefined,
+      row.confidenceScore ?? undefined,
+      row.diagnosisStatus ? DIAGNOSIS_STATUS_LABELS[row.diagnosisStatus] : undefined,
+      toFeedbackLabel(row.userFeedback),
+    ]),
+  ].map((cells) => cells.map(toCell).join(','));
+  return `${UTF8_BOM}${lines.join('\r\n')}\r\n`;
+};
 
 export const buildDiagnosisCsvFilename = (now: Date = new Date()): string => {
   const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;

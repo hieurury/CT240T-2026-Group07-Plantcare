@@ -6,7 +6,7 @@ import GuideCard from "../components/users/plant-guide/GuideCard";
 import GuideEmptyState from "../components/users/plant-guide/GuideEmptyState";
 import GuidePagination from "../components/users/plant-guide/GuidePagination";
 import DiagnosisCtaBanner from "../components/users/plant-guide/DiagnosisCtaBanner";
-import { PLANT_GUIDE_MOCK } from "../data/plantGuideMock";
+import { PLANT_GUIDE } from "../data/plantGuide";
 import usePlantGuide from "../hooks/usePlantGuide";
 
 export default function PlantGuide() {
@@ -22,7 +22,7 @@ export default function PlantGuide() {
     pageItems,
     totalItems,
     totalPages,
-  } = usePlantGuide(PLANT_GUIDE_MOCK);
+  } = usePlantGuide(PLANT_GUIDE);
 
   const resetFilters = () => {
     setKeyword("");
