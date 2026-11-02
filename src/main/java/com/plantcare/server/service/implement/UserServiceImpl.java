@@ -12,6 +12,7 @@ import com.plantcare.server.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +20,31 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository repository;
     private final UserMapper mapper;
+
+    // Them anh
+    private String saveImage(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return null;
+        }
+
+        try {
+            String uploadDir = "uploads/";
+            java.io.File dir = new java.io.File(uploadDir);
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+
+            // Tạo tên file duy nhất tránh trùng lặp
+            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
+            java.nio.file.Path path = java.nio.file.Paths.get(uploadDir + fileName);
+            java.nio.file.Files.copy(file.getInputStream(), path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+            // đường dẫn trả về sau khi lưu
+            return "/uploads/" + fileName;
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể lưu file ảnh: " + e.getMessage());
+        }
+    }
 
     public User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -49,7 +75,9 @@ public class UserServiceImpl implements UserService {
     public UserResponse update(UserRequest request) {
         User user = getCurrentUser();
 
-        mapper.update(user, request);
+        String imageUrl = saveImage(request.getAvatar_url());
+
+        mapper.update(user, request, imageUrl);
 
         return mapper.toResponse(repository.save(user));
     }

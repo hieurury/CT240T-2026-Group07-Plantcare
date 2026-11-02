@@ -2,7 +2,6 @@ import "./App.css";
 import { Route, Routes, Navigate } from "react-router-dom";
 import PageUser from "./layouts/PageUser";
 import UserMainContent from "./components/users/UserMainContent";
-import AdminMainContent from "./components/admin/AdminMainContent";
 import MyGarden from "./pages/garden";
 import Auth from "./pages/Auth";
 import PlantGuide from "./pages/PlantGuide";
@@ -16,6 +15,8 @@ import TaskHubPage from "./pages/TaskHub";
 import AITrainingPage from "./pages/Admin/AITraining";
 import AIDiagnosisResultsPage from "./pages/Admin/AIDiagnosisResults";
 import AdminDashboardPage from "./pages/Admin/Dashboard";
+import AdminPlantCategoryPage from "./pages/Admin/PlantCategory";
+import AdminUserAccountPage from "./pages/Admin/UserAccount";
 
 function App() {
   return (
@@ -32,14 +33,31 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="my_garden" element={<Navigate to="/my-garden" replace />} />
+          <Route
+            path="my_garden"
+            element={<Navigate to="/my-garden" replace />}
+          />
           <Route path="plant-guide" element={<PlantGuide />} />
           <Route path="plant-guide/:id" element={<PlantGuideDetail />} />
           <Route path="plant-health" element={<PlantHealth />} />
           {/* AI diagnosis & re-evaluation live inside MyGarden tab */}
-          <Route path="diagnose" element={<Navigate to="/my-garden?tab=ai-diagnosis" replace />} />
-          <Route path="re-evaluation" element={<Navigate to="/my-garden?tab=ai-diagnosis&view=re-evaluation" replace />} />
-          <Route path="profile" element={<Navigate to="/my-garden" replace />} />
+          <Route
+            path="diagnose"
+            element={<Navigate to="/my-garden?tab=ai-diagnosis" replace />}
+          />
+          <Route
+            path="re-evaluation"
+            element={
+              <Navigate
+                to="/my-garden?tab=ai-diagnosis&view=re-evaluation"
+                replace
+              />
+            }
+          />
+          <Route
+            path="profile"
+            element={<Navigate to="/my-garden" replace />}
+          />
         </Route>
 
         {/* Hub trình diễn 6 nhiệm vụ AI của Trần Tường Vy */}
@@ -59,7 +77,12 @@ function App() {
           <Route path="dashboard" element={<AdminDashboardPage />} />
           <Route path="ai-training" element={<AITrainingPage />} />
           <Route path="ai-diagnoses" element={<AIDiagnosisResultsPage />} />
-          <Route path="content" element={<AdminMainContent />} />
+
+          {/* PLANT CATEGORY */}
+          <Route path="plant-categories" element={<AdminPlantCategoryPage />} />
+
+          {/* TAI KHOAN NGUOI DUNG */}
+          <Route path="users" element={<AdminUserAccountPage />} />
         </Route>
 
         {/* SIGN IN / SIGN UP */}

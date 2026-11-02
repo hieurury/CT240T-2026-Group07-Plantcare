@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
 import {
   Users,
   ScanEye,
@@ -9,7 +9,7 @@ import {
   ArrowRight,
   FileCheck2,
   Download,
-} from 'lucide-react';
+} from "lucide-react";
 
 export default function AdminDashboardPage() {
   return (
@@ -24,15 +24,22 @@ export default function AdminDashboardPage() {
             Tổng quan hệ thống PlantCare
           </h1>
           <p className="text-sm text-slate-600">
-            Theo dõi dữ liệu, người dùng và hiệu suất chẩn đoán AI của PlantCare.
+            Theo dõi dữ liệu, người dùng và hiệu suất chẩn đoán AI của
+            PlantCare.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <div className="flex items-center bg-white rounded-xl border border-slate-200 p-1 text-xs font-semibold text-slate-600">
-            <span className="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer">7 ngày</span>
-            <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-bold">30 ngày</span>
-            <span className="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer">Quý này</span>
+            <span className="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer">
+              7 ngày
+            </span>
+            <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-bold">
+              30 ngày
+            </span>
+            <span className="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer">
+              Quý này
+            </span>
           </div>
           <button className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs">
             <Download className="w-3.5 h-3.5" />
@@ -46,7 +53,9 @@ export default function AdminDashboardPage() {
         {/* KPI 1 */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-semibold">Tổng người dùng</span>
+            <span className="text-xs text-slate-500 font-semibold">
+              Tổng người dùng
+            </span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
@@ -61,7 +70,9 @@ export default function AdminDashboardPage() {
         {/* KPI 2 */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-semibold">Lượt chẩn đoán (30 ngày)</span>
+            <span className="text-xs text-slate-500 font-semibold">
+              Lượt chẩn đoán (30 ngày)
+            </span>
             <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
               <ScanEye className="w-4 h-4" />
             </div>
@@ -76,25 +87,33 @@ export default function AdminDashboardPage() {
         {/* KPI 3 */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-semibold">Loại cây trong danh mục</span>
+            <span className="text-xs text-slate-500 font-semibold">
+              Loại cây trong danh mục
+            </span>
             <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Sprout className="w-4 h-4" />
             </div>
           </div>
           <div className="text-3xl font-black text-slate-900">86</div>
-          <div className="text-xs font-medium text-slate-500">72 loại đã hỗ trợ AI</div>
+          <div className="text-xs font-medium text-slate-500">
+            72 loại đã hỗ trợ AI
+          </div>
         </div>
 
         {/* KPI 4 */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-semibold">Độ chính xác mô hình</span>
+            <span className="text-xs text-slate-500 font-semibold">
+              Độ chính xác mô hình
+            </span>
             <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
               <Target className="w-4 h-4" />
             </div>
           </div>
           <div className="text-3xl font-black text-emerald-600">94,6%</div>
-          <div className="text-xs font-medium text-slate-500">&darr; 0,3% so với v2.2</div>
+          <div className="text-xs font-medium text-slate-500">
+            &darr; 0,3% so với v2.2
+          </div>
         </div>
       </div>
 
@@ -128,18 +147,25 @@ export default function AdminDashboardPage() {
               <span className="text-purple-600">68%</span>
             </div>
             <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-              <div className="bg-purple-600 h-full rounded-full" style={{ width: '68%' }} />
+              <div
+                className="bg-purple-600 h-full rounded-full"
+                style={{ width: "68%" }}
+              />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
               <span className="text-slate-500 block">Val accuracy</span>
-              <span className="font-extrabold text-emerald-600 text-sm">95,1%</span>
+              <span className="font-extrabold text-emerald-600 text-sm">
+                95,1%
+              </span>
             </div>
             <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
               <span className="text-slate-500 block">Val loss</span>
-              <span className="font-extrabold text-slate-900 text-sm">0,182</span>
+              <span className="font-extrabold text-slate-900 text-sm">
+                0,182
+              </span>
             </div>
           </div>
 
@@ -147,7 +173,9 @@ export default function AdminDashboardPage() {
             to="/admin/ai-training"
             className="w-full py-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-xs flex items-center justify-center gap-2 transition-colors border border-purple-200"
           >
-            <span>Giám sát chi tiết phiên huấn luyện &amp; Quản lý tập dữ liệu</span>
+            <span>
+              Giám sát chi tiết phiên huấn luyện &amp; Quản lý tập dữ liệu
+            </span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -175,15 +203,21 @@ export default function AdminDashboardPage() {
 
           <div className="space-y-2 text-xs">
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-              <span className="font-semibold text-slate-800">#CD-10492 &bull; Mốc sương (Cà chua)</span>
+              <span className="font-semibold text-slate-800">
+                #CD-10492 &bull; Mốc sương (Cà chua)
+              </span>
               <span className="text-rose-600 font-bold">58% tin cậy</span>
             </div>
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-              <span className="font-semibold text-slate-800">#CD-10488 &bull; Thán thư (Xoài)</span>
+              <span className="font-semibold text-slate-800">
+                #CD-10488 &bull; Thán thư (Xoài)
+              </span>
               <span className="text-rose-600 font-bold">64% tin cậy</span>
             </div>
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-              <span className="font-semibold text-slate-800">#CD-10471 &bull; Khô vằn (Lúa)</span>
+              <span className="font-semibold text-slate-800">
+                #CD-10471 &bull; Khô vằn (Lúa)
+              </span>
               <span className="text-rose-600 font-bold">67% tin cậy</span>
             </div>
           </div>

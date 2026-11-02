@@ -4,3 +4,5 @@ SUPABASE_DB_PORT=5432
 SUPABASE_DB_NAME=postgres
 SUPABASE_DB_USERNAME=postgres.bqkurddcpedlfgndwczi
 SUPABASE_DB_PASSWORD=plantcaredb123
+
+SUPABASE_BUCKET_NAME=avatars

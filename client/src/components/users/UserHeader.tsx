@@ -61,6 +61,14 @@ export default function UserHeader() {
                   {user.role === 'ROLE_ADMIN' ? 'Quản trị viên' : 'Thành viên'}
                 </span>
               </div>
+              {user.role === 'ROLE_ADMIN' && (
+                <Link
+                  to="/admin"
+                  className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors"
+                >
+                  Bảng quản trị
+                </Link>
+              )}
               <button
                 onClick={logout}
                 title="Đăng xuất"

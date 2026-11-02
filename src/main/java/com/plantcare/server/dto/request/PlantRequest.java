@@ -1,6 +1,7 @@
 package com.plantcare.server.dto.request;
 
 import com.plantcare.server.enums.PlantHealthStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -26,6 +27,7 @@ public class PlantRequest {
     @Size(max = 100, message = "Vị trí tối đa 100 ký tự")
     private String location;
 
+    @Schema(type = "string", format = "binary", description = "Ảnh của cây (tùy chọn)")
     private MultipartFile image;
 
     private String notes;
