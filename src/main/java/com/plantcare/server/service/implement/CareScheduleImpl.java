@@ -7,11 +7,13 @@ import com.plantcare.server.entity.Plant;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
 import com.plantcare.server.mapper.CareScheduleMapper;
+import com.plantcare.server.repository.CareLogRepository;
 import com.plantcare.server.repository.CareScheduleRepository;
 import com.plantcare.server.repository.PlantRepository;
 import com.plantcare.server.service.interfaces.CareScheduleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -20,6 +22,7 @@ import java.util.List;
 public class CareScheduleImpl implements CareScheduleService {
 
     private final CareScheduleRepository repository;
+    private final CareLogRepository careLogRepository;
     private final PlantRepository plantRepository;
     private final CareScheduleMapper mapper;
 
@@ -59,10 +62,15 @@ public class CareScheduleImpl implements CareScheduleService {
         return mapper.toResponse(repository.save(entity));
     }
 
+    // Xoa nhat ky cua lich truoc roi moi xoa lich: care_logs co khoa ngoai NOT NULL
+    // toi care_schedules nen xoa truc tiep lich da co nhat ky se bi loi rang buoc.
     @Override
+    @Transactional
     public void delete(Integer id) {
-        repository.findById(id)
-                .ifPresent(repository::delete);
+        repository.findById(id).ifPresent(schedule -> {
+            careLogRepository.deleteAllByCareScheduleId(id);
+            repository.delete(schedule);
+        });
     }
 
     @Override
