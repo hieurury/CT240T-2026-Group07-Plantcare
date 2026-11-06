@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   GardenOverviewView,
   PlantDetailModal,
@@ -14,6 +15,7 @@ import {
 import { Loader2, Plus } from 'lucide-react';
 
 export const MyGardenOverviewPage: React.FC = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState<boolean>(true);
   const [realPlants, setRealPlants] = useState<PlantDTO[]>([]);
   const [realSchedules, setRealSchedules] = useState<CareScheduleDTO[]>([]);
@@ -108,7 +110,7 @@ export const MyGardenOverviewPage: React.FC = () => {
   // Chuyển đổi dữ liệu Plants từ server sang GardenPlantItem
   const uiPlants: GardenPlantItem[] = realPlants.map((plant) => {
     const isDiseased = plant.healthStatus === 'DISEASED';
-    const isNeedCare = plant.healthStatus === 'NEED_CARE';
+    const isNeedCare = plant.healthStatus === 'MONITORING';
     const healthStatus = isDiseased ? 'infected' : isNeedCare ? 'attention' : 'healthy';
     const healthBadge = isDiseased
       ? 'Cần xử lý bệnh'
@@ -148,7 +150,7 @@ export const MyGardenOverviewPage: React.FC = () => {
   const healthyCount = realPlants.filter(
     (p) => p.healthStatus === 'HEALTHY' || !p.healthStatus
   ).length;
-  const attentionCount = realPlants.filter((p) => p.healthStatus === 'NEED_CARE').length;
+  const attentionCount = realPlants.filter((p) => p.healthStatus === 'MONITORING').length;
   const infectedCount = realPlants.filter((p) => p.healthStatus === 'DISEASED').length;
 
   // Thống kê thực tế từ dữ liệu
@@ -221,7 +223,18 @@ export const MyGardenOverviewPage: React.FC = () => {
         onSelectPlant={setSelectedPlant}
       />
 
-      <PlantDetailModal plant={modalPlant} onClose={() => setSelectedPlant(null)} />
+      <PlantDetailModal
+        plant={modalPlant}
+        onClose={() => setSelectedPlant(null)}
+        onUpdateDiary={() => {
+          // Sang tab "Đánh giá sức khỏe" với cây này được chọn sẵn để thêm ghi chú nhật ký
+          const plantId = selectedPlant?.id;
+          setSelectedPlant(null);
+          if (plantId) {
+            navigate(`/my-garden?tab=health-assessment&plantId=${plantId}&action=add-note`);
+          }
+        }}
+      />
 
       {/* Modal Thêm Cây Mới Vào Vườn */}
       <AddPlantModal

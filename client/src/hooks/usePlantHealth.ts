@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "../services/apiClient";
 import { plantHealthService } from "../services/plantHealthService";
+import type { CareLogResponse } from "../types/care";
 import type { PlantHealthData } from "../types/plantHealth";
 import {
   splitTreatmentSteps,
@@ -36,7 +37,16 @@ const loadSource = async (plantId: number | null): Promise<PlantHealthSource | n
     plantHealthService.getLatestDiagnosis(plant.id).catch(() => null),
   ]);
 
-  return { plant, plantType, schedules, latestDiagnosis, treatmentSteps: null };
+  // Nhật ký phụ như PlantType/chẩn đoán: lỗi tải nhật ký của một lịch thì bỏ qua lịch đó.
+  const careLogs = (
+    await Promise.all(
+      schedules.map((schedule) =>
+        plantHealthService.getCareLogs(schedule.id).catch((): CareLogResponse[] => []),
+      ),
+    )
+  ).flat();
+
+  return { plant, plantType, schedules, careLogs, latestDiagnosis, treatmentSteps: null };
 };
 
 export function usePlantHealth(plantId: number | null) {

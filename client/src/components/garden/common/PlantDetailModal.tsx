@@ -4,9 +4,11 @@ import { CalendarDays, CircleCheck, Droplet, MapPin, Sprout, X } from '../../ui/
 interface PlantDetailModalProps {
   plant: Plant | null;
   onClose: () => void;
+  /** Bấm "Cập nhật nhật ký"; không truyền thì ẩn nút (tránh nút bấm không làm gì) */
+  onUpdateDiary?: () => void;
 }
 
-export default function PlantDetailModal({ plant, onClose }: PlantDetailModalProps) {
+export default function PlantDetailModal({ plant, onClose, onUpdateDiary }: PlantDetailModalProps) {
   if (!plant) return null;
 
   return (
@@ -94,13 +96,15 @@ export default function PlantDetailModal({ plant, onClose }: PlantDetailModalPro
             >
               Đóng
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded bg-primary-500 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-600"
-            >
-              Cập nhật nhật ký
-            </button>
+            {onUpdateDiary && (
+              <button
+                type="button"
+                onClick={onUpdateDiary}
+                className="rounded bg-primary-500 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-600"
+              >
+                Cập nhật nhật ký
+              </button>
+            )}
           </div>
         </div>
       </div>

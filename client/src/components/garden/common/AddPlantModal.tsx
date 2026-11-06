@@ -45,7 +45,7 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
     () => new Date().toISOString().split('T')[0]
   );
   const [healthStatus, setHealthStatus] = useState<
-    'HEALTHY' | 'NEED_CARE' | 'DISEASED'
+    'HEALTHY' | 'MONITORING' | 'DISEASED'
   >('HEALTHY');
   const [notes, setNotes] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -331,9 +331,9 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setHealthStatus('NEED_CARE')}
+                  onClick={() => setHealthStatus('MONITORING')}
                   className={`px-2 py-2.5 rounded-xl text-xs font-medium text-center transition cursor-pointer ${
-                    healthStatus === 'NEED_CARE'
+                    healthStatus === 'MONITORING'
                       ? 'bg-amber-100 text-amber-800 ring-2 ring-amber-500'
                       : 'bg-surface-muted text-ink-muted hover:bg-amber-50'
                   }`}

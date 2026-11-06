@@ -8,11 +8,14 @@ import HealthPageHeading from "./HealthPageHeading";
 import PlantOverviewCard from "./PlantOverviewCard";
 import AiSummaryCard from "./AiSummaryCard";
 import RecommendationPanel from "./RecommendationPanel";
+import RecentNotesPanel from "./RecentNotesPanel";
 import AddDiaryNoteModal from "./AddDiaryNoteModal";
 import UpdateCareScheduleModal from "./UpdateCareScheduleModal";
 
 export interface PlantHealthAssessmentProps {
   data: PlantHealthData;
+  /** Mở sẵn modal "Thêm ghi chú nhật ký" khi component hiện lần đầu (chỉ khi cây đã có lịch chăm sóc) */
+  autoOpenNote?: boolean;
   /** Gọi khi bấm "Thêm ghi chú nhật ký" (2.1.7.1), trước khi mở modal */
   onAddNote?: () => void;
   /** Gọi khi bấm "Cập nhật lịch chăm sóc mới" (2.1.7.2), trước khi mở modal */
@@ -42,6 +45,7 @@ type OpenModal = "note" | "schedule" | null;
 // Chỉ nhận dữ liệu qua props, không tự gọi API; tự quản lý 2 modal 2.1.7.1 / 2.1.7.2.
 export default function PlantHealthAssessment({
   data,
+  autoOpenNote = false,
   onAddNote = noop,
   onUpdateSchedule = noop,
   onSubmitNote = noop,
@@ -52,7 +56,9 @@ export default function PlantHealthAssessment({
   onReappraise = noop,
   reappraiseSlot,
 }: PlantHealthAssessmentProps) {
-  const [openModal, setOpenModal] = useState<OpenModal>(null);
+  const [openModal, setOpenModal] = useState<OpenModal>(() =>
+    autoOpenNote && data.careSchedules.length > 0 ? "note" : null,
+  );
   const closeModal = () => setOpenModal(null);
 
   const { currentSchedule } = data;
@@ -86,6 +92,8 @@ export default function PlantHealthAssessment({
           </div>
         )}
       </section>
+
+      <RecentNotesPanel notes={data.recentNotes} />
 
       <RecommendationPanel
         recommendations={data.recommendations}

@@ -1,8 +1,9 @@
 import { API_BASE_URL } from "../services/apiClient";
 import { SEVERITY_LABELS } from "../constants/plantHealth";
-import type { CareScheduleResponse } from "../types/care";
+import type { CareLogResponse, CareScheduleResponse } from "../types/care";
 import type {
   AiSummary,
+  DiaryNoteItem,
   PlantHealthData,
   PlantInfoItem,
   PlantOverview,
@@ -19,6 +20,8 @@ export interface PlantHealthSource {
   plant: PlantApi;
   plantType: PlantTypeApi | null;
   schedules: CareScheduleResponse[];
+  /** Nhật ký của mọi lịch thuộc cây này (gộp lại) */
+  careLogs: CareLogResponse[];
   latestDiagnosis: DiagnosisHistoryItemApi | null;
   /** Các dòng phác đồ điều trị, null nếu chưa tải */
   treatmentSteps: string[] | null;
@@ -158,6 +161,23 @@ export const buildRecommendations = (
   return recommendations;
 };
 
+export const RECENT_NOTES_LIMIT = 5;
+
+/** Nhật ký mới nhất trước (theo ngày thực hiện, cùng ngày thì id lớn hơn trước), lấy tối đa `limit`. */
+export const toRecentNotes = (
+  logs: CareLogResponse[],
+  limit = RECENT_NOTES_LIMIT,
+): DiaryNoteItem[] =>
+  [...logs]
+    .sort((a, b) => b.performedAt.localeCompare(a.performedAt) || b.id - a.id)
+    .slice(0, limit)
+    .map((log) => ({
+      id: log.id,
+      performedAt: log.performedAt,
+      note: log.healthNote?.trim() ?? "",
+      imageUrl: resolveImageUrl(log.logImageUrl),
+    }));
+
 export const toPlantHealthData = (
   source: PlantHealthSource,
   now = new Date(),
@@ -168,6 +188,7 @@ export const toPlantHealthData = (
   aiSummary: buildAiSummary(source.latestDiagnosis, now),
   recommendations: buildRecommendations(source.schedules, source.treatmentSteps),
   careSchedules: source.schedules,
+  recentNotes: toRecentNotes(source.careLogs),
   currentSchedule: pickCurrentSchedule(source.schedules),
   canLoadTreatment: source.latestDiagnosis !== null && source.treatmentSteps === null,
 });

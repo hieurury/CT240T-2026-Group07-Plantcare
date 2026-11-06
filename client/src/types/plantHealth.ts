@@ -40,6 +40,17 @@ export type CareScheduleOption = Pick<
   "id" | "intervalDay" | "reminderTime" | "dosageNotes"
 >;
 
+/** Một ghi chú nhật ký hiển thị ở khối "Ghi chú nhật ký gần đây" */
+export interface DiaryNoteItem {
+  id: number;
+  /** "yyyy-MM-dd" (LocalDate) */
+  performedAt: string;
+  /** Rỗng khi nhật ký không có ghi chú */
+  note: string;
+  /** null nếu nhật ký không có ảnh */
+  imageUrl: string | null;
+}
+
 /** Dữ liệu trang Đánh giá sức khỏe, dựng từ các endpoint thật của BE */
 export interface PlantHealthData {
   plantId: number;
@@ -50,6 +61,8 @@ export interface PlantHealthData {
   aiSummary: AiSummary | null;
   recommendations: Recommendation[];
   careSchedules: CareScheduleResponse[];
+  /** Ghi chú nhật ký mới nhất của cây (tối đa 5), mới nhất trước */
+  recentNotes: DiaryNoteItem[];
   /** Lịch được sửa ở 2.1.7.2: lịch đang bật đầu tiên, nếu không có thì lịch đầu tiên; null nếu cây chưa có lịch */
   currentSchedule: CareScheduleResponse | null;
   /** Có chẩn đoán nhưng chưa tải phác đồ điều trị (bấm nút mới gọi GET /ai/history/{id}) */

@@ -28,5 +28,5 @@ export { default as CareScheduleView } from './schedule/CareScheduleView';
 // Tab 4: Chẩn đoán AI (AI Diagnosis)
 export { default as AiDiagnosisView } from './ai/AiDiagnosisView';
 
-// Tab 5: Đánh giá sức khỏe (Health Assessment)
-export { default as HealthAssessmentView } from './health/HealthAssessmentView';
+// Tab 5: Đánh giá sức khỏe (Health Assessment) dùng pages/garden/HealthAssessmentPage
+// (PlantHealthPanel trong components/users/plant-health).
