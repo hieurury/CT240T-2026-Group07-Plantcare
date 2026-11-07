@@ -134,6 +134,15 @@ export const AiDiagnosisView: React.FC = () => {
 
   useEffect(() => {
     loadInitialData();
+
+    const handlePlantAdded = () => {
+      loadInitialData();
+    };
+
+    window.addEventListener('garden:plant-added', handlePlantAdded);
+    return () => {
+      window.removeEventListener('garden:plant-added', handlePlantAdded);
+    };
   }, []);
 
   // Handle file selection
