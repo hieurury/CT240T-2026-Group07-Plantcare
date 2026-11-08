@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { GardenPlantItem } from '../../../types/garden';
+import { normalizeImageUrl } from '../../../services/gardenService';
 
 interface SelectedPlantWidgetProps {
   plant?: GardenPlantItem | null;
@@ -67,7 +68,7 @@ export const SelectedPlantWidget: React.FC<SelectedPlantWidgetProps> = ({
       {/* Plant Main Info */}
       <div className="mt-3.5 flex items-center gap-3">
         <img
-          src={plant.imageUrl}
+          src={normalizeImageUrl(plant.imageUrl)}
           alt={plant.name}
           className="size-14 rounded-lg object-cover shrink-0 cursor-pointer hover:opacity-90 transition"
           onClick={() => onOpenDetail?.(plant)}

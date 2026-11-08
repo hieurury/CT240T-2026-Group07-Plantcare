@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Camera } from 'lucide-react';
 import type { Plant } from '../../../services/myGraden';
+import { normalizeImageUrl } from '../../../services/gardenService';
 import { CalendarDays, CircleCheck, Droplet, MapPin, Sprout, X } from '../../ui/Icons';
 
 interface PlantDetailModalProps {
@@ -36,7 +37,7 @@ export default function PlantDetailModal({ plant, onClose }: PlantDetailModalPro
         <div className="relative aspect-video w-full bg-surface-muted overflow-hidden">
           {plant.imageUrl ? (
             <img
-              src={plant.imageUrl}
+              src={normalizeImageUrl(plant.imageUrl)}
               alt={plant.plantName}
               className="h-full w-full object-cover"
             />
@@ -94,8 +95,8 @@ export default function PlantDetailModal({ plant, onClose }: PlantDetailModalPro
             <button
               type="button"
               onClick={() => {
-                onClose();
                 navigate(`/my-garden?tab=ai-diagnosis&plantId=${plant.id}&quick=true`);
+                onClose();
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-300 active:scale-98 cursor-pointer"
             >

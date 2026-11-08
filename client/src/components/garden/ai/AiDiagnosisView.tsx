@@ -27,6 +27,7 @@ import {
   gardenApiService,
   type PlantDTO,
   type DiagnosisResponseDTO,
+  normalizeImageUrl,
 } from '../../../services/gardenService';
 import ReEvaluation from '../../ai/re-evaluation/ReEvaluation';
 
@@ -319,11 +320,18 @@ export const AiDiagnosisView: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [searchParams]);
+  }, []);
+
+  // Đồng bộ selectedPlantId khi query param plantId trên URL thay đổi
+  useEffect(() => {
+    const plantIdParam = searchParams.get('plantId');
+    if (plantIdParam && plants.length > 0 && plants.some((p) => String(p.id) === plantIdParam)) {
+      setSelectedPlantId(Number(plantIdParam));
+    }
+  }, [searchParams, plants]);
 
   // 1.1 Tự động kích hoạt Chẩn đoán nhanh khi nhận được cờ quick=true từ "Hồ sơ cây trồng"
   useEffect(() => {
-    if (autoDiagnosedRef.current) return;
     if (loadingPlants) return;
     if (searchParams.get('quick') !== 'true') return;
 
@@ -334,6 +342,7 @@ export const AiDiagnosisView: React.FC = () => {
 
     if (!targetPlant) return;
 
+    if (autoDiagnosedRef.current) return;
     autoDiagnosedRef.current = true;
 
     // Xóa cờ quick khỏi URL để không kích hoạt lặp lại khi re-render
@@ -349,7 +358,7 @@ export const AiDiagnosisView: React.FC = () => {
       return;
     }
 
-    const targetImageUrl = targetPlant.imageUrl.trim();
+    const targetImageUrl = normalizeImageUrl(targetPlant.imageUrl.trim());
 
     const triggerQuickDiagnosis = async () => {
       setAnalyzing(true);
@@ -381,7 +390,12 @@ export const AiDiagnosisView: React.FC = () => {
 
         const res = await gardenApiService.diagnosePlant(file, targetPlant.id);
         if (res) {
-          setDiagnosisResult(res);
+          const resWithPlant = {
+            ...res,
+            plantId: targetPlant.id,
+            plantName: targetPlant.plantName,
+          };
+          setDiagnosisResult(resWithPlant);
           if (res.geminiAdvice) {
             setGeminiAdvice(res.geminiAdvice);
           } else {
@@ -394,6 +408,13 @@ export const AiDiagnosisView: React.FC = () => {
           });
           setShowToast(true);
           setTimeout(() => setShowToast(false), 4500);
+
+          setTimeout(() => {
+            const reportEl = document.getElementById('diagnosis-result-section');
+            if (reportEl) {
+              reportEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }, 250);
         }
       } catch (err: any) {
         console.error('Lỗi khi chẩn đoán nhanh:', err);
@@ -440,13 +461,26 @@ export const AiDiagnosisView: React.FC = () => {
     if (!currentPlant) return;
 
     if (currentPlant.imageUrl && currentPlant.imageUrl.trim()) {
-      const url = currentPlant.imageUrl.trim();
+      const url = normalizeImageUrl(currentPlant.imageUrl.trim());
       setImagePreviewUrl(url);
       setFileName(`${currentPlant.plantName || 'anh_cay'}.jpg`);
       setFileSizeText('Ảnh từ vườn');
       setImageSource('plant');
-      setDiagnosisResult(null);
-      setShowRoiOverlay(false);
+      // CHỈ xóa kết quả nếu cây mới chọn khác với cây đã chẩn đoán
+      setDiagnosisResult((prev) => {
+        if (!prev) return null;
+        if (prev.plantId && Number(prev.plantId) === Number(currentPlant.id)) {
+          return prev;
+        }
+        return null;
+      });
+      setShowRoiOverlay((prev) => {
+        if (!diagnosisResult) return false;
+        if (diagnosisResult.plantId && Number(diagnosisResult.plantId) === Number(currentPlant.id)) {
+          return prev;
+        }
+        return false;
+      });
       setErrorMessage(null);
 
       // Preload file ảnh để sẵn sàng cho việc chẩn đoán
@@ -567,7 +601,8 @@ export const AiDiagnosisView: React.FC = () => {
     if (!imagePreviewUrl) return null;
 
     try {
-      const response = await fetch(imagePreviewUrl);
+      const fullUrl = normalizeImageUrl(imagePreviewUrl);
+      const response = await fetch(fullUrl);
       const blob = await response.blob();
       const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
       const file = new File([blob], fileName || `leaf_inspection.${ext}`, {
@@ -584,7 +619,8 @@ export const AiDiagnosisView: React.FC = () => {
   // Sử dụng lại ảnh của cây trong vườn (nếu người dùng muốn quay lại sau khi đã upload ảnh khác)
   const handleUsePlantImage = async (url: string, plantName: string) => {
     try {
-      setImagePreviewUrl(url);
+      const fullUrl = normalizeImageUrl(url);
+      setImagePreviewUrl(fullUrl);
       setFileName(`${plantName}.jpg`);
       setFileSizeText('Ảnh từ vườn');
       setImageSource('plant');
@@ -592,7 +628,7 @@ export const AiDiagnosisView: React.FC = () => {
       setDiagnosisResult(null);
       setErrorMessage(null);
 
-      const response = await fetch(url);
+      const response = await fetch(fullUrl);
       const blob = await response.blob();
       const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
       const file = new File([blob], `${plantName}.${ext}`, {
@@ -638,7 +674,12 @@ export const AiDiagnosisView: React.FC = () => {
 
       const res = await gardenApiService.diagnosePlant(fileToUpload, plantIdToSend);
       if (res) {
-        setDiagnosisResult(res);
+        const resWithPlant = {
+          ...res,
+          plantId: plantIdToSend || res.plantId,
+          plantName: selectedPlant?.plantName || res.plantName,
+        };
+        setDiagnosisResult(resWithPlant);
         if (res.geminiAdvice) {
           setGeminiAdvice(res.geminiAdvice);
         } else {
@@ -1249,7 +1290,7 @@ export const AiDiagnosisView: React.FC = () => {
             </div>
 
             {/* RIGHT COLUMN: AI Verification Report (7 cols) */}
-            <div className="lg:col-span-7 space-y-5">
+            <div id="diagnosis-result-section" className="lg:col-span-7 space-y-5">
               {diagnosisResult ? (
                 <div className="rounded-2xl bg-white p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-5 animate-in fade-in duration-300">
                   {/* Report Header */}

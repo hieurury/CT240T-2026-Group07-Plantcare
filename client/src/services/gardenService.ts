@@ -2,6 +2,25 @@ import { apiClient } from './apiClient';
 import { authStore } from '../store/authStore';
 import { decodeJwtPayload } from '../utils/token';
 
+/**
+ * Chuẩn hóa URL ảnh (hỗ trợ ảnh tải lên lưu ở backend /uploads/ai/...)
+ */
+export const normalizeImageUrl = (url?: string | null): string => {
+  if (!url || !url.trim()) return '';
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:')
+  ) {
+    return trimmed;
+  }
+  const clean = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api').replace(/\/api\/?$/, '');
+  return `${baseUrl}${clean}`;
+};
+
 export interface PlantDTO {
   id: number;
   plantName: string;
