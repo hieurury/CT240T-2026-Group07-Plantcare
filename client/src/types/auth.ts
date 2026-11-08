@@ -4,6 +4,8 @@ export interface User {
   fullName: string;
   role: string;
   phone?: string;
+  avatar_url?: string;
+  createdAt?: string;
 }
 
 export interface UserResponse {

@@ -10,7 +10,7 @@ interface ProfileSidebarProps {
   onLogout: () => void;
 }
 
-export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({ activeTab, onTabChange, aiDiagnosisCount = 8, onLogout, }) => {
+export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({ activeTab, onTabChange, aiDiagnosisCount, onLogout, }) => {
   return (
     <aside className="w-full lg:w-72 shrink-0">
       <div className="bg-white rounded-[8px] shadow-xs border border-emerald-100/70 p-3 sm:p-4 sticky top-20">
@@ -54,7 +54,7 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({ activeTab, onTab
                   : 'bg-slate-100 text-slate-600 border-slate-200'
               }`}
             >
-              {aiDiagnosisCount}
+              {aiDiagnosisCount ?? '—'}
             </span>
           </button>
         </nav>
