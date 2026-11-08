@@ -62,6 +62,15 @@ export const HealthAssessmentView: React.FC = () => {
     };
 
     fetchData();
+
+    const handlePlantAdded = () => {
+      fetchData();
+    };
+
+    window.addEventListener('garden:plant-added', handlePlantAdded);
+    return () => {
+      window.removeEventListener('garden:plant-added', handlePlantAdded);
+    };
   }, []);
 
   const selectedPlant = useMemo(() => {
