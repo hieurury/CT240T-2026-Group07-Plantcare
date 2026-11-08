@@ -25,7 +25,7 @@ import {
   UnlockOutlined,
 } from "@ant-design/icons";
 import type { UserResponse } from "../../../types/auth";
-import { EyeDashed, EyeIcon } from "lucide-react";
+import { EyeIcon } from "lucide-react";
 
 export type AccountRow = UserResponse & {
   lastActiveAt?: string; // ISO date

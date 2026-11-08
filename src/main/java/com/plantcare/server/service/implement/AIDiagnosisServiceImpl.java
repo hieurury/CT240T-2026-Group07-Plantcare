@@ -120,6 +120,11 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         AIDiagnosisHistory history = aiDiagnosisHistoryRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND));
 
+        User currentUser = getCurrentUser();
+        if (history.getUser() == null || !history.getUser().getId().equals(currentUser.getId())) {
+            throw new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND);
+        }
+
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(history);
         String geminiAdvice = geminiConsultantService.consultAdvice(
                 history.getPlant() != null ? history.getPlant().getPlantName() : null,

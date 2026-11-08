@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Stethoscope,
   Clock,
@@ -10,123 +10,92 @@ import {
   ExternalLink,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Loader2,
 } from 'lucide-react';
 import { DiagnosisDetailModal, type DiagnosisItem } from './DiagnosisDetailModal';
+import { apiClient, getErrorMessage } from '../../services/apiClient';
+import { imageUrl } from '../../services/profileService';
+import type { DiagnosisResponseDTO } from '../../services/gardenService';
 
-// Local images
-import monsteraImg from '../../assets/plant-guide/monstera.jpg';
-import zzPlantImg from '../../assets/plant-guide/zz-plant.jpg';
-import snakePlantImg from '../../assets/plant-guide/snake-plant.jpg';
-import philodendronImg from '../../assets/plant-guide/philodendron.jpg';
-import roseImg from '../../assets/plant-guide/climbing-rose.jpg';
+interface HistoryResponse {
+  diagnosisStatus?: 'PENDING' | 'COMPLETED' | 'FAILED';
+  id: number;
+  plantName?: string;
+  commonName?: string;
+  originalImageUrl?: string;
+  thumbnailUrl?: string;
+  confidenceScore?: number;
+  createdAt?: string;
+}
+interface HistoryPage { content: HistoryResponse[]; totalPages: number }
+const toItem = (item: HistoryResponse): DiagnosisItem => ({
+  id: item.id,
+  plantName: item.plantName || 'Chưa gắn với cây',
+  scientificName: '',
+  image: imageUrl(item.thumbnailUrl || item.originalImageUrl),
+  date: item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '—',
+  createdAt: item.createdAt,
+  issue: item.commonName || 'Chưa có kết quả',
+  confidence: item.confidenceScore ?? null,
+  status: item.diagnosisStatus === 'COMPLETED' ? 'Hoàn tất' : item.diagnosisStatus === 'PENDING' ? 'Chờ xử lý' : item.diagnosisStatus === 'FAILED' ? 'Thất bại' : 'Chưa có dữ liệu',
+  symptoms: 'Chưa có thông tin',
+  treatment: 'Chưa có thông tin',
+});
 
-const initialDiagnosisData: DiagnosisItem[] = [
-  {
-    id: 1,
-    plantName: 'Trầu bà lá xẻ',
-    scientificName: 'Monstera deliciosa',
-    image: monsteraImg,
-    date: '28/09/2026',
-    issue: 'Đốm lá do nấm',
-    confidence: 94,
-    status: 'Đã xử lý',
-    symptoms: 'Các đốm tròn nâu sẫm viền quầng vàng xuất hiện rải rác trên bề mặt lá già phía dưới.',
-    treatment: 'Cắt tỉa lá bệnh, ngừng phun nước lên mặt lá, phun dung dịch vi sinh Nano Bạc hoặc Antracol 2 lần cách nhau 5 ngày.',
-  },
-  {
-    id: 2,
-    plantName: 'Cây kim tiền',
-    scientificName: 'Zamioculcas zamiifolia',
-    image: zzPlantImg,
-    date: '21/09/2026',
-    issue: 'Vàng lá do úng nước',
-    confidence: 89,
-    status: 'Cần theo dõi',
-    symptoms: 'Cuống lá bị mềm, úng nước, các phiến lá chét ngả sang màu vàng trong suốt.',
-    treatment: 'Ngưng tưới nước lập tức, đặt cây nơi thông thoáng gió, xới tơi mặt đất và kiểm tra lỗ thoát nước đáy chậu.',
-  },
-  {
-    id: 3,
-    plantName: 'Húng quế',
-    scientificName: 'Ocimum basilicum',
-    image: 'https://images.unsplash.com/photo-1618164435735-413d3b066c9a?auto=format&fit=crop&w=300&q=80',
-    date: '12/09/2026',
-    issue: 'Sâu vẽ bùa',
-    confidence: 96,
-    status: 'Đang điều trị',
-    symptoms: 'Xuất hiện các đường ngoằn ngoèo màu trắng bạc do ấu trùng sâu ăn mô diệp lục bên trong biểu bì lá.',
-    treatment: 'Ngắt bỏ tiêu hủy lá bị vẽ bùa nặng, xịt dung dịch dầu neem nguyên chất 5ml/lít nước vào buổi chiều tắt nắng.',
-  },
-  {
-    id: 4,
-    plantName: 'Lan hồ điệp',
-    scientificName: 'Phalaenopsis',
-    image: 'https://images.unsplash.com/photo-1566873535350-466d3a95d7eb?auto=format&fit=crop&w=300&q=80',
-    date: '30/08/2026',
-    issue: 'Thối rễ giai đoạn sớm',
-    confidence: 91,
-    status: 'Đã xử lý',
-    symptoms: 'Đầu rễ bị nhũn nâu đen, giá thể ẩm ướt kéo dài, chóp rễ non bị teo tóp.',
-    treatment: 'Gỡ bầu rễ, cắt tỉa phần rễ hỏng bằng kéo sát trùng, bôi keo liền sẹo và thay vỏ thông dớn khô mới.',
-  },
-  {
-    id: 5,
-    plantName: 'Cây lưỡi hổ',
-    scientificName: 'Dracaena trifasciata',
-    image: snakePlantImg,
-    date: '18/08/2026',
-    issue: 'Cháy mép do nắng gắt',
-    confidence: 87,
-    status: 'Cần theo dõi',
-    symptoms: 'Mép viền vàng bị khô rát, bạc màu chuyển thành mảng giòn nâu xám do phơi nắng trực tiếp buổi trưa.',
-    treatment: 'Di dời chậu cây vào khu vực ánh sáng tán xạ dịu nhẹ, phun sương làm mát không gian xung quanh.',
-  },
-  {
-    id: 6,
-    plantName: 'Trầu bà thanh xuân',
-    scientificName: 'Philodendron bipinnatifidum',
-    image: philodendronImg,
-    date: '05/08/2026',
-    issue: 'Nhện đỏ gây hại',
-    confidence: 93,
-    status: 'Đã xử lý',
-    symptoms: 'Mặt dưới lá có màng tơ mỏng li ti, mặt trên lấm tấm các chấm vàng nhỏ li ti làm lá xỉn màu.',
-    treatment: 'Dùng vòi nước xịt mạnh mặt dưới lá, phun dung dịch dầu tỏi ớt sinh học định kỳ 3 ngày/lần.',
-  },
-  {
-    id: 7,
-    plantName: 'Hoa hồng leo',
-    scientificName: 'Rosa hybrid',
-    image: roseImg,
-    date: '19/07/2026',
-    issue: 'Bệnh phấn trắng',
-    confidence: 95,
-    status: 'Đã xử lý',
-    symptoms: 'Lớp phấn trắng mịn như bột bao phủ đọt non, nụ hoa và lá non làm lá bị quăn queo dị dạng.',
-    treatment: 'Tỉa thông thoáng tán lá, phun dung dịch baking soda hoặc chế phẩm sinh học Chitosan trị nấm.',
-  },
-  {
-    id: 8,
-    plantName: 'Sen đá ngọc bích',
-    scientificName: 'Crassula ovata',
-    image: 'https://images.unsplash.com/photo-1509423350716-97f9360b4e09?auto=format&fit=crop&w=300&q=80',
-    date: '02/07/2026',
-    issue: 'Rệp sáp bám nách lá',
-    confidence: 90,
-    status: 'Đã xử lý',
-    symptoms: 'Các đốm bông trắng như sáp bông gòn bám tại kẽ các cuống lá, cây sinh trưởng chậm lại.',
-    treatment: 'Dùng tăm bông nhúng cồn 70 độ chấm trực tiếp tiêu diệt rệp sáp, rửa lại bằng nước sạch sau 30 phút.',
-  },
-];
 
 export const AIDiagnosisHistoryTab: React.FC = () => {
-  const [diagnoses, setDiagnoses] = useState<DiagnosisItem[]>(initialDiagnosisData);
+  const [diagnoses, setDiagnoses] = useState<DiagnosisItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [timeFilter, setTimeFilter] = useState('6_MONTHS');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<DiagnosisItem | null>(null);
 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [detailLoading, setDetailLoading] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const items: DiagnosisItem[] = [];
+        let page = 0;
+        let totalPages = 1;
+        while (page < totalPages) {
+          const { data } = await apiClient.get<HistoryPage>('/ai/history', {
+            params: { page, size: 100 }, signal: controller.signal,
+          });
+          items.push(...data.content.map(toItem));
+          totalPages = data.totalPages;
+          page++;
+        }
+        if (!controller.signal.aborted) setDiagnoses([...new Map(items.map(item => [item.id, item])).values()]);
+      } catch (error) {
+        if (!controller.signal.aborted) setError(getErrorMessage(error));
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    void load();
+    return () => controller.abort();
+  }, [retry]);
+
+  const showDetail = async (item: DiagnosisItem) => {
+    setDetailLoading(true); setError('');
+    try {
+      const { data } = await apiClient.get<DiagnosisResponseDTO>('/ai/history/' + item.id);
+      setSelectedItem({
+        ...item,
+        scientificName: data.scientificName || '',
+        image: imageUrl(data.originalImageUrl) || item.image,
+        symptoms: data.symptoms || 'Chưa có thông tin',
+        treatment: data.treatmentProtocol || 'Chưa có thông tin',
+      });
+    } catch (error) { setError(getErrorMessage(error)); }
+    finally { setDetailLoading(false); }
+  };
   const pageSize = 5;
 
   // Filter diagnoses based on search and status
@@ -140,9 +109,15 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
       const matchStatus =
         statusFilter === 'ALL' || item.status === statusFilter;
 
-      return matchSearch && matchStatus;
+      const now = new Date();
+      const cutoff = new Date(now);
+      const months = timeFilter === '3_MONTHS' ? 3 : timeFilter === '1_YEAR' ? 12 : 6;
+      cutoff.setMonth(cutoff.getMonth() - months);
+      const timestamp = item.createdAt ? new Date(item.createdAt).getTime() : NaN;
+      const matchTime = timeFilter === 'ALL' || (timestamp >= cutoff.getTime() && timestamp <= now.getTime());
+      return matchSearch && matchStatus && matchTime;
     });
-  }, [diagnoses, searchQuery, statusFilter]);
+  }, [diagnoses, searchQuery, statusFilter, timeFilter]);
 
   // Paginated items
   const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
@@ -151,17 +126,21 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
     return filteredData.slice(startIndex, startIndex + pageSize);
   }, [filteredData, currentPage, pageSize]);
 
-  const handleStatusChange = (id: number, newStatus: DiagnosisItem['status']) => {
-    setDiagnoses((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
-    );
-    if (selectedItem && selectedItem.id === id) {
-      setSelectedItem((prev) => (prev ? { ...prev, status: newStatus } : null));
-    }
-  };
+  const confidenceValues = filteredData.flatMap(item => item.confidence == null ? [] : [item.confidence]);
+  const averageConfidence = confidenceValues.length
+    ? (confidenceValues.reduce((sum, value) => sum + value, 0) / confidenceValues.length).toFixed(1) + '%'
+    : '—';
 
   const statusPillStyle = (status: DiagnosisItem['status']) => {
     switch (status) {
+      case 'Hoàn tất':
+        return { bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' };
+      case 'Chờ xử lý':
+        return { bg: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' };
+      case 'Thất bại':
+        return { bg: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' };
+      case 'Chưa có dữ liệu':
+        return { bg: 'bg-slate-50 text-slate-500 border-slate-200', dot: 'bg-slate-400' };
       case 'Đã xử lý':
         return {
           bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -180,8 +159,18 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div role="status" className="flex flex-col items-center justify-center min-h-[350px] space-y-3">
+        <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-primary-600" />
+        <p className="text-xs text-ink-muted">Đang tải lịch sử chẩn đoán AI...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {error && <div role="alert" className="p-4 rounded-lg bg-rose-50 text-rose-700 text-sm"><p>{error}</p><button type="button" className="underline" onClick={() => { setLoading(true); setError(''); setCurrentPage(1); setRetry(value => value + 1); }}>Thử lại</button></div>}
       {/* 1. Header Banner */}
       <div className="bg-white rounded-[8px] shadow-xs border border-emerald-100/70 p-5 sm:p-6 space-y-5">
         <div className="flex items-start sm:items-center gap-3.5">
@@ -206,10 +195,9 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
             </div>
             <div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold text-slate-900 tracking-tight">8</span>
+                <span className="text-xl font-bold text-slate-900 tracking-tight">{loading || error ? '—' : filteredData.length}</span>
                 <span className="text-xs font-semibold text-slate-700">lượt chẩn đoán</span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">Trong 6 tháng gần nhất</p>
             </div>
           </div>
 
@@ -219,10 +207,9 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
             </div>
             <div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold text-slate-900 tracking-tight">6</span>
+                <span className="text-xl font-bold text-slate-900 tracking-tight">—</span>
                 <span className="text-xs font-semibold text-slate-700">lượt đã xử lý</span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">75% vấn đề đã ổn định</p>
             </div>
           </div>
 
@@ -232,10 +219,9 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
             </div>
             <div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold text-slate-900 tracking-tight">92%</span>
+                <span className="text-xl font-bold text-slate-900 tracking-tight">{loading || error ? '—' : averageConfidence}</span>
                 <span className="text-xs font-semibold text-slate-700">độ tin cậy trung bình</span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">Độ chính xác AI cao</p>
             </div>
           </div>
         </div>
@@ -273,32 +259,39 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
           </div>
 
           {/* Status Dropdown */}
+          <div className="relative">
           <select
             value={statusFilter}
+            aria-label="Lọc theo trạng thái chẩn đoán"
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-3.5 py-2 rounded-[8px] border border-slate-200 text-xs text-slate-700 bg-white outline-none focus:border-emerald-600 cursor-pointer font-medium"
+            className="w-full appearance-none pl-3.5 pr-9 py-2 rounded-[8px] border border-slate-200 text-xs text-slate-700 bg-white outline-none focus:border-emerald-600 cursor-pointer font-medium"
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="Đã xử lý">Đã xử lý</option>
-            <option value="Cần theo dõi">Cần theo dõi</option>
-            <option value="Đang điều trị">Đang điều trị</option>
+            <option value="Chờ xử lý">Chờ xử lý</option>
+            <option value="Hoàn tất">Hoàn tất</option>
+            <option value="Thất bại">Thất bại</option>
+            <option value="Chưa có dữ liệu">Chưa có dữ liệu</option>
           </select>
+          <ChevronDown aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none text-slate-400" />
+          </div>
 
           {/* Time Filter */}
           <div className="relative">
             <select
               value={timeFilter}
-              onChange={(e) => setTimeFilter(e.target.value)}
-              className="pl-8 pr-4 py-2 rounded-[8px] border border-slate-200 text-xs text-slate-700 bg-white outline-none focus:border-emerald-600 cursor-pointer font-medium"
+              aria-label="Lọc theo thời gian chẩn đoán"
+              onChange={(e) => { setTimeFilter(e.target.value); setCurrentPage(1); }}
+              className="w-full appearance-none pl-8 pr-9 py-2 rounded-[8px] border border-slate-200 text-xs text-slate-700 bg-white outline-none focus:border-emerald-600 cursor-pointer font-medium"
             >
               <option value="6_MONTHS">6 tháng gần nhất</option>
               <option value="3_MONTHS">3 tháng gần nhất</option>
               <option value="1_YEAR">1 năm qua</option>
               <option value="ALL">Tất cả thời gian</option>
             </select>
+            <ChevronDown aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none text-slate-400" />
             <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
               <Calendar className="w-3.5 h-3.5" />
             </div>
@@ -309,12 +302,12 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
         <div className="overflow-x-auto mt-5">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
-              <tr className="bg-emerald-50/50 text-[11px] text-center font-semibold text-slate-600 uppercase tracking-wider border-y border-emerald-100/60">
-                <th className="py-3 px-4 rounded-l-xl">Cây trồng</th>
-                <th className="py-3 px-4">Ngày chẩn đoán</th>
-                <th className="py-3 px-4">Vấn đề phát hiện</th>
-                <th className="py-3 px-4">Tin cậy</th>
-                <th className="py-3 px-4">Trạng thái</th>
+              <tr className="bg-emerald-50/50 text-[10px] text-center font-semibold text-slate-600 uppercase tracking-wider border-y border-emerald-100/60">
+                <th className="py-3 px-4 text-center rounded-l-xl">Cây trồng</th>
+                <th className="py-3 px-4 text-center">Ngày chẩn đoán</th>
+                <th className="py-3 px-4 text-center">Vấn đề phát hiện</th>
+                <th className="py-3 px-4 text-center">Tin cậy</th>
+                <th className="py-3 px-4 text-center">Trạng thái</th>
                 <th className="py-3 px-4 text-center rounded-r-xl">Thao tác</th>
               </tr>
             </thead>
@@ -364,12 +357,12 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
                       <td className="py-3.5 px-4">
                         <div className="space-y-1 w-24">
                           <span className="font-bold text-slate-800 text-xs">
-                            {item.confidence}%
+                            {item.confidence == null ? '—' : item.confidence + '%'}
                           </span>
                           <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                             <div
                               className="bg-[#059669] h-full rounded-full transition-all duration-500"
-                              style={{ width: `${item.confidence}%` }}
+                              style={{ width: `${item.confidence ?? 0}%` }}
                             />
                           </div>
                         </div>
@@ -387,7 +380,8 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => setSelectedItem(item)}
+                          disabled={detailLoading}
+                          onClick={() => void showDetail(item)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-500 hover:text-emerald-700 text-xs font-medium text-slate-700 transition-colors cursor-pointer bg-white"
                         >
                           <span>Xem chi tiết</span>
@@ -400,7 +394,7 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
               ) : (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                    Không tìm thấy kết quả nào phù hợp.
+                    {loading ? 'Đang tải dữ liệu…' : error ? 'Không tải được dữ liệu.' : 'Không tìm thấy kết quả nào phù hợp.'}
                   </td>
                 </tr>
               )}
@@ -458,7 +452,6 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
         <DiagnosisDetailModal
           item={selectedItem}
           onClose={() => setSelectedItem(null)}
-          onStatusChange={handleStatusChange}
         />
       )}
     </div>

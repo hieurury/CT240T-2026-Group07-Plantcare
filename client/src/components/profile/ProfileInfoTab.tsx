@@ -1,48 +1,67 @@
+import { authStore } from '../../store/authStore';
 import { useState, useRef } from 'react';
 import { Camera, Mail, User as UserIcon, Phone, Calendar, Lock, Save, Sprout, CheckCircle2, Stethoscope, Flame, ArrowRight, TrendingUp, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { getErrorMessage } from '../../services/apiClient';
+import { profileService, imageUrl, type ProfileStats } from '../../services/profileService';
 import type { User } from '../../types/auth';
 
 interface ProfileInfoTabProps {
   user: User | null;
-  onUpdateUser: (updatedData: Partial<User>) => void;
+  onUpdateUser: (updatedData: Partial<User>) => Promise<void>;
+  stats: ProfileStats | null;
   onNavigateToAiHistory: () => void;
 }
 
 export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
   user,
   onUpdateUser,
+  stats,
   onNavigateToAiHistory,
 }) => {
-  const initialName = user?.fullName || 'Nguyễn Văn A';
-  const initialPhone = user?.phone || '0912 345 678';
-  const email = user?.email || 'nguyenvana@gmail.com';
-  const joinDate = '15/03/2024';
+  const initialName = user?.fullName || '';
+  const initialPhone = user?.phone || '';
+  const email = user?.email || '';
+  const joinDate = user?.createdAt ? new Date(user.createdAt).toLocaleDateString('vi-VN') : 'Chưa có thông tin';
 
   const [fullName, setFullName] = useState(initialName);
   const [phone, setPhone] = useState(initialPhone);
-  const [avatarUrl, setAvatarUrl] = useState<string>('');
+  const avatarUrl = imageUrl(user?.avatar_url);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [previousUser, setPreviousUser] = useState(user);
+  if (user !== previousUser) {
+    setPreviousUser(user);
+    setFullName(user?.fullName || '');
+    setPhone(user?.phone || '');
+  }
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const objectUrl = URL.createObjectURL(file);
-      setAvatarUrl(objectUrl);
+    if (!file) return;
+    e.target.value = '';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setError('Chỉ nhận ảnh JPG, PNG, WebP tối đa 5 MB.'); return;
     }
+    setBusy(true); setError(''); setSavedSuccess(false);
+    try {
+      const updated = await profileService.uploadAvatar(file);
+      authStore.updateUser(updated);
+      setSavedSuccess(true);
+    } catch (error) { setError(getErrorMessage(error)); }
+    finally { setBusy(false); }
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    onUpdateUser({
-      fullName,
-      phone,
-    });
-    setSavedSuccess(true);
-    setTimeout(() => {
-      setSavedSuccess(false);
-    }, 3000);
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setError(''); setSavedSuccess(false);
+    try {
+      await onUpdateUser({ fullName: fullName.trim(), phone: phone.trim() });
+      setSavedSuccess(true);
+    } catch (error) { setError(getErrorMessage(error)); }
+    finally { setBusy(false); }
   };
 
   const handleCancel = () => {
@@ -52,6 +71,7 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
 
   return (
     <div className="space-y-6">
+      {error && <p role="alert" className="text-rose-700 bg-rose-50 p-4 rounded-lg">{error}</p>}
       {/* Pop-up Toast Alert */}
       {savedSuccess && (
         <div className="fixed top-20 right-6 z-50 flex items-center gap-3 bg-white border border-emerald-200 shadow-xl shadow-emerald-950/10 px-4 py-3 rounded-2xl text-slate-800 transition-all duration-300 animate-in slide-in-from-top-4 fade-in">
@@ -87,13 +107,13 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
                 {fullName ? fullName.trim().split(' ').pop()?.charAt(0).toUpperCase() : <UserIcon className="w-10 h-10 text-emerald-600" />}
               </div>
             )}
-            <input type="file" ref={fileInputRef} onChange={handleAvatarChange} accept="image/*" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleAvatarChange} disabled={busy} accept="image/jpeg,image/png,image/webp" className="hidden" />
           </div>
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-xl sm:text-2xl font-bold text-[#064e3b] tracking-tight">
-                {fullName || 'Nguyen Van A'}
+                {fullName || 'Hồ sơ cá nhân'}
               </h1>
             </div>
 
@@ -105,7 +125,7 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
             <div className="mt-3">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                disabled={busy} onClick={() => fileInputRef.current?.click()}
                 className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-100/80 hover:bg-emerald-200/80 text-emerald-900 text-xs font-semibold transition-colors cursor-pointer border border-emerald-200/70"
               >
                 <Camera className="w-3.5 h-3.5 text-emerald-800" />
@@ -187,13 +207,13 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
-              onClick={handleCancel}
+              disabled={busy} onClick={handleCancel}
               className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
             >
               Hủy
             </button>
             <button
-              type="submit"
+              type="submit" disabled={busy}
               className="px-5 py-2.5 rounded-xl bg-[#064e3b] hover:bg-[#043d2e] text-white text-xs sm:text-sm font-semibold transition-all shadow-xs flex items-center gap-2 cursor-pointer"
             >
               <Save className="w-4 h-4" />
@@ -232,13 +252,8 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
               <Sprout className="w-5 h-5" />
             </div>
             <div className="mt-4">
-              <div className="text-2xl font-bold text-slate-900 tracking-tight">12</div>
+              <div className="text-2xl font-bold text-slate-900 tracking-tight">{stats?.plants ?? '—'}</div>
               <div className="text-xs text-slate-500 font-medium mt-0.5">Cây đang quản lý</div>
-            </div>
-            <div className="mt-3">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded-md">
-                <span>📈</span> +2 cây tháng này
-              </span>
             </div>
           </div>
 
@@ -248,13 +263,8 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div className="mt-4">
-              <div className="text-2xl font-bold text-slate-900 tracking-tight">45</div>
+              <div className="text-2xl font-bold text-slate-900 tracking-tight">{stats?.careLogs ?? '—'}</div>
               <div className="text-xs text-slate-500 font-medium mt-0.5">Lần hoàn thành chăm sóc</div>
-            </div>
-            <div className="mt-3">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded-md">
-                <span>⏱</span> Tưới & Bón đúng hạn 98%
-              </span>
             </div>
           </div>
 
@@ -268,13 +278,8 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
               <Stethoscope className="w-5 h-5" />
             </div>
             <div className="mt-4">
-              <div className="text-2xl font-bold text-slate-900 tracking-tight">8</div>
+              <div className="text-2xl font-bold text-slate-900 tracking-tight">{stats?.diagnoses ?? '—'}</div>
               <div className="text-xs text-slate-500 font-medium mt-0.5">Lần chẩn đoán AI</div>
-            </div>
-            <div className="mt-3">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded-md">
-                <span>✔</span> Tất cả đã xử lý xong
-              </span>
             </div>
           </button>
 
@@ -284,13 +289,8 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
               <Flame className="w-5 h-5 text-amber-600" />
             </div>
             <div className="mt-4">
-              <div className="text-2xl font-bold text-slate-900 tracking-tight">24</div>
+              <div className="text-2xl font-bold text-slate-900 tracking-tight">{stats?.streak ?? '—'}</div>
               <div className="text-xs text-slate-500 font-medium mt-0.5">Ngày chăm cây liên tục</div>
-            </div>
-            <div className="mt-3">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded-md">
-                <span>⚡</span> Giữ phong độ rất tốt!
-              </span>
             </div>
           </div>
         </div>

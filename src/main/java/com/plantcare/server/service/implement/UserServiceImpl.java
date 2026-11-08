@@ -64,6 +64,7 @@ public class UserServiceImpl implements UserService {
         User user = getCurrentUser();
 
         return new UserResponse(
+                user.getCreatedAt(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getPhone(),
@@ -77,6 +78,9 @@ public class UserServiceImpl implements UserService {
 
         String imageUrl = saveImage(request.getAvatar_url());
 
+        // Self-service profile updates cannot change account privileges.
+        request.setRole(null);
+        request.setUserStatus(null);
         mapper.update(user, request, imageUrl);
 
         return mapper.toResponse(repository.save(user));
