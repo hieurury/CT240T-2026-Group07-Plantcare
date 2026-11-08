@@ -32,8 +32,9 @@ const SORTERS: Record<
 
 /**
  * Lọc, sắp xếp và phân trang danh sách cẩm nang ở phía client.
- * TODO: khi có API (src/services/), chuyển phần lọc/phân trang sang server
- * và giữ nguyên giá trị trả về để các component không phải sửa.
+ * Danh sách lấy một lần từ GET /guides (khoảng 50 thẻ, không kèm detail) nên chưa cần
+ * đưa lọc/phân trang về server; nếu sau này danh sách lớn lên thì đổi tại đây và giữ
+ * nguyên giá trị trả về để các component không phải sửa.
  */
 export default function usePlantGuide(
   items: GuideCardData[],

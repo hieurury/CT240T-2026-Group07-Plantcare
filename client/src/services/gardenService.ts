@@ -363,4 +363,58 @@ export const gardenApiService = {
     const response = await apiClient.post<DiagnosisResponseDTO>(`/ai/history/${historyId}/consult-gemini`);
     return response.data;
   },
+
+  /**
+   * Xem chi tiết một lần chẩn đoán theo ID
+   */
+  getDiagnosisDetail: async (historyId: number): Promise<DiagnosisResponseDTO> => {
+    const response = await apiClient.get<DiagnosisResponseDTO>(`/ai/history/${historyId}`);
+    return response.data;
+  },
+
+  /**
+   * Gửi phản hồi đánh giá độ chính xác chẩn đoán AI
+   */
+  submitFeedback: async (data: {
+    diagnosisHistoryId: number;
+    feedbackType?: 'INCORRECT_DISEASE' | 'WRONG_PLANT_TYPE' | 'UNCLEAR_IMAGE' | 'TREATMENT_INEFFECTIVE' | 'OTHER';
+    userComment?: string;
+    isAccurate: boolean;
+  }): Promise<any> => {
+    const response = await apiClient.post('/ai/feedback', data);
+    return response.data;
+  },
+
+  /**
+   * Cập nhật trạng thái sức khỏe cho cây của người dùng
+   */
+  updatePlantHealthStatus: async (
+    plantId: number,
+    healthStatus: 'HEALTHY' | 'NEED_CARE' | 'DISEASED'
+  ): Promise<void> => {
+    const uid = getCurrentUserId();
+    if (uid) {
+      try {
+        await apiClient.put(`/user-plants/${uid}/${plantId}`, {
+          userId: uid,
+          plantId,
+          healthStatus,
+        });
+        return;
+      } catch (err) {
+        console.warn('Cập nhật user-plants thất bại, thử endpoint /plants:', err);
+      }
+    }
+    const formData = new FormData();
+    formData.append('healthStatus', healthStatus);
+    await apiClient.put(`/plants/${plantId}`, formData);
+  },
+
+  /**
+   * Lấy thông tin chi tiết của một bệnh theo diseaseCode
+   */
+  getDiseaseByCode: async (diseaseCode: string): Promise<any> => {
+    const response = await apiClient.get(`/disease/${encodeURIComponent(diseaseCode)}`);
+    return response.data;
+  },
 };

@@ -22,13 +22,17 @@ import {
   Activity,
   UploadCloud,
   Sprout,
+  Clock,
+  Send,
 } from 'lucide-react';
 import {
   gardenApiService,
   type PlantDTO,
   type DiagnosisResponseDTO,
+  type AIDiagnosisHistoryItemDTO,
   normalizeImageUrl,
 } from '../../../services/gardenService';
+import { getErrorMessage } from '../../../services/apiClient';
 import ReEvaluation from '../../ai/re-evaluation/ReEvaluation';
 
 // Image assets for differential comparison
@@ -203,19 +207,37 @@ export const AiDiagnosisView: React.FC = () => {
   const [showRoiOverlay, setShowRoiOverlay] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // 3. Diagnosis Result - KHÔNG set cứng, bắt đầu là null
+  // 3. Diagnosis Result - Bắt đầu là null
   const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResponseDTO | null>(null);
 
-  // 4. Action states
+  // 4. History list
+  const [historyList, setHistoryList] = useState<AIDiagnosisHistoryItemDTO[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
+
+  // 5. Action & Feedback states
   const [feedback, setFeedback] = useState<'helpful' | 'inaccurate' | null>(null);
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState<boolean>(false);
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState<boolean>(false);
+  const [feedbackType, setFeedbackType] = useState<
+    'INCORRECT_DISEASE' | 'WRONG_PLANT_TYPE' | 'UNCLEAR_IMAGE' | 'TREATMENT_INEFFECTIVE' | 'OTHER'
+  >('INCORRECT_DISEASE');
+  const [feedbackComment, setFeedbackComment] = useState<string>('');
+  const [submittingFeedback, setSubmittingFeedback] = useState<boolean>(false);
+
   const [showToast, setShowToast] = useState<boolean>(false);
   const [toastContent, setToastContent] = useState<{ title: string; desc: string }>({
-    title: 'Đã lưu vào hồ sơ cây trồng thành công!',
-    desc: 'Trạng thái cây đã được cập nhật theo kết quả thẩm định.',
+    title: '',
+    desc: '',
   });
+
   const [consultingGemini, setConsultingGemini] = useState<boolean>(false);
   const [geminiAdvice, setGeminiAdvice] = useState<string | null>(null);
+  const [isSavingRecord, setIsSavingRecord] = useState<boolean>(false);
+
+  // 6. Differential diagnosis & Prediction detail modal
   const [selectedSimilar, setSelectedSimilar] = useState<SimilarDisease | null>(null);
+  const [detailModalDisease, setDetailModalDisease] = useState<any | null>(null);
+  const [loadingDiseaseDetail, setLoadingDiseaseDetail] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoDiagnosedRef = useRef<boolean>(false);
@@ -317,8 +339,29 @@ export const AiDiagnosisView: React.FC = () => {
 
     fetchUserGardenPlants();
 
+    const fetchHistory = async () => {
+      try {
+        setLoadingHistory(true);
+        const historyRes = await gardenApiService.getDiagnosisHistory(0, 6);
+        if (isMounted && historyRes && Array.isArray(historyRes.content)) {
+          setHistoryList(historyRes.content);
+        }
+      } catch (err) {
+        console.warn('Không thể tải lịch sử chẩn đoán:', err);
+      } finally {
+        if (isMounted) setLoadingHistory(false);
+      }
+    };
+    fetchHistory();
+
+    const handlePlantAdded = () => {
+      fetchUserGardenPlants();
+    };
+
+    window.addEventListener('garden:plant-added', handlePlantAdded);
     return () => {
       isMounted = false;
+      window.removeEventListener('garden:plant-added', handlePlantAdded);
     };
   }, []);
 
@@ -406,8 +449,19 @@ export const AiDiagnosisView: React.FC = () => {
             title: 'Chẩn đoán nhanh hoàn tất!',
             desc: `Đã phân tích tình trạng sức khỏe cho cây ${targetPlant.plantName}.`,
           });
+          setFeedbackSubmitted(false);
+          setFeedback(null);
           setShowToast(true);
           setTimeout(() => setShowToast(false), 4500);
+
+          try {
+            const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 6);
+            if (updatedHistory && Array.isArray(updatedHistory.content)) {
+              setHistoryList(updatedHistory.content);
+            }
+          } catch {
+            // ignore
+          }
 
           setTimeout(() => {
             const reportEl = document.getElementById('diagnosis-result-section');
@@ -557,6 +611,8 @@ export const AiDiagnosisView: React.FC = () => {
     setImageSource('upload');
     setDiagnosisResult(null);
     setShowRoiOverlay(false);
+    setFeedbackSubmitted(false);
+    setFeedback(null);
 
     // Khi người dùng upload ảnh mới từ máy tính, tự động chuyển về "Không liên kết (Chẩn đoán tự do)"
     // để tránh nhận diện nhầm cây hoặc ghép tên cây trong vườn vào ảnh bệnh khác
@@ -686,13 +742,22 @@ export const AiDiagnosisView: React.FC = () => {
           setGeminiAdvice(null);
         }
         setShowRoiOverlay(true);
+        setFeedbackSubmitted(false);
+        setFeedback(null);
+
+        // Refresh recent diagnosis history
+        try {
+          const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 6);
+          if (updatedHistory && Array.isArray(updatedHistory.content)) {
+            setHistoryList(updatedHistory.content);
+          }
+        } catch {
+          // ignore
+        }
       }
     } catch (err: any) {
       console.error('Lỗi khi chẩn đoán:', err);
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        'Không thể hoàn thành chẩn đoán. Vui lòng kiểm tra lại hình ảnh và kết nối.';
+      const msg = getErrorMessage(err);
       setErrorMessage(msg);
     } finally {
       clearTimeout(timer1);
@@ -700,6 +765,145 @@ export const AiDiagnosisView: React.FC = () => {
       setAnalyzing(false);
       setScanStep(0);
     }
+  };
+
+  // Nạp ca chẩn đoán trong lịch sử vào báo cáo
+  const handleSelectHistoryItem = async (historyId: number) => {
+    try {
+      setErrorMessage(null);
+      const detail = await gardenApiService.getDiagnosisDetail(historyId);
+      if (detail) {
+        setDiagnosisResult(detail);
+        setFeedbackSubmitted(false);
+        setFeedback(null);
+        if (detail.originalImageUrl) {
+          const fullImgUrl = normalizeImageUrl(detail.originalImageUrl);
+          setImagePreviewUrl(fullImgUrl);
+          setFileName(`Lần quét #${detail.historyId || historyId}`);
+          setFileSizeText('Lịch sử đã lưu');
+          setImageSource('plant');
+        }
+        if (detail.plantId) {
+          setSelectedPlantId(detail.plantId);
+        }
+        setShowRoiOverlay(true);
+        setTimeout(() => {
+          const reportEl = document.getElementById('diagnosis-result-section');
+          if (reportEl) {
+            reportEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 200);
+      }
+    } catch (err) {
+      console.error('Không thể tải chi tiết chẩn đoán:', err);
+      setToastContent({
+        title: 'Lỗi tải lịch sử',
+        desc: getErrorMessage(err),
+      });
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 4000);
+    }
+  };
+
+  // Gửi phản hồi hữu ích (Helpful feedback)
+  const handleSendHelpfulFeedback = async () => {
+    if (feedbackSubmitted) return;
+    setFeedback('helpful');
+    if (diagnosisResult?.historyId) {
+      try {
+        await gardenApiService.submitFeedback({
+          diagnosisHistoryId: diagnosisResult.historyId,
+          isAccurate: true,
+          feedbackType: 'OTHER',
+          userComment: 'Kết quả chẩn đoán chính xác và hữu ích.',
+        });
+      } catch (err) {
+        console.warn('Lỗi khi gửi phản hồi hữu ích:', err);
+      }
+    }
+    setFeedbackSubmitted(true);
+    setToastContent({
+      title: 'Cảm ơn phản hồi của bạn!',
+      desc: 'Đánh giá đã được ghi nhận để cải thiện độ chính xác của mô hình AI.',
+    });
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 4000);
+  };
+
+  const handleOpenInaccurateModal = () => {
+    if (feedbackSubmitted) return;
+    setFeedbackModalOpen(true);
+  };
+
+  const handleSubmitInaccurateFeedback = async () => {
+    if (!diagnosisResult?.historyId) {
+      setFeedback('inaccurate');
+      setFeedbackSubmitted(true);
+      setFeedbackModalOpen(false);
+      return;
+    }
+    try {
+      setSubmittingFeedback(true);
+      await gardenApiService.submitFeedback({
+        diagnosisHistoryId: diagnosisResult.historyId,
+        isAccurate: false,
+        feedbackType,
+        userComment: feedbackComment.trim() || undefined,
+      });
+      setFeedback('inaccurate');
+      setFeedbackSubmitted(true);
+      setFeedbackModalOpen(false);
+      setFeedbackComment('');
+      setToastContent({
+        title: 'Đã tiếp nhận báo sai chẩn đoán',
+        desc: 'Đội ngũ kỹ sư PlantCare sẽ kiểm tra và hiệu chỉnh mô hình AI.',
+      });
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 4000);
+    } catch (err) {
+      console.error('Lỗi khi gửi báo sai:', err);
+      setToastContent({
+        title: 'Không thể gửi phản hồi',
+        desc: getErrorMessage(err),
+      });
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 4000);
+    } finally {
+      setSubmittingFeedback(false);
+    }
+  };
+
+  // Xem chi tiết bệnh dự đoán khác từ API
+  const handleViewPredictionDetail = async (diseaseCode: string) => {
+    try {
+      setLoadingDiseaseDetail(true);
+      const diseaseData = await gardenApiService.getDiseaseByCode(diseaseCode);
+      setDetailModalDisease(diseaseData);
+    } catch (err) {
+      console.warn('Không thể lấy chi tiết bệnh:', err);
+      const prediction = diagnosisResult?.topPredictions?.find((p) => p.diseaseCode === diseaseCode);
+      setDetailModalDisease({
+        diseaseCode,
+        commonName: prediction?.commonName || diseaseCode,
+        symptoms: 'Triệu chứng được mô hình nhận diện trong nhóm bệnh tương đồng.',
+        treatmentProtocol: 'Cách ly cây bệnh, loại bỏ các lá có dấu hiệu nhiễm nấm và giữ tán lá luôn khô thoáng.',
+      });
+    } finally {
+      setLoadingDiseaseDetail(false);
+    }
+  };
+
+  // Helper format độ tin cậy
+  const formatConfidence = (score?: number): { percent: number; label: string } => {
+    if (typeof score !== 'number' || isNaN(score)) {
+      return { percent: 0, label: 'Chưa có' };
+    }
+    const val = score <= 1 ? Math.round(score * 100) : Math.round(score);
+    const clamped = Math.min(100, Math.max(0, val));
+    let label = 'Cần theo dõi thêm';
+    if (clamped >= 80) label = 'Rất cao';
+    else if (clamped >= 60) label = 'Trung bình khá';
+    return { percent: clamped, label };
   };
 
   // 4. Gemini AI Consultation
@@ -730,6 +934,7 @@ export const AiDiagnosisView: React.FC = () => {
         : 'DISEASED';
 
       try {
+        setIsSavingRecord(true);
         await gardenApiService.updateUserPlantHealth(plantIdNum, targetStatus);
         // Cập nhật trạng thái trong mảng plants cục bộ
         setPlants((prev) =>
@@ -747,6 +952,8 @@ export const AiDiagnosisView: React.FC = () => {
           title: 'Đã lưu kết quả chẩn đoán!',
           desc: `Kết quả chẩn đoán cho cây "${selectedPlant.plantName}" đã được ghi nhận vào lịch sử AI.`,
         });
+      } finally {
+        setIsSavingRecord(false);
       }
     } else {
       setToastContent({
@@ -1475,14 +1682,25 @@ export const AiDiagnosisView: React.FC = () => {
                         return (
                           <div
                             key={idx}
-                            className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-white border border-slate-100"
+                            className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-white border border-slate-100"
                           >
                             <span className="truncate pr-2 font-medium text-slate-700">
                               {idx + 1}. {label}
                             </span>
-                            <span className="font-bold text-slate-900 shrink-0">
-                              {scoreDisplay}%
-                            </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-bold text-slate-900">
+                                {scoreDisplay}%
+                              </span>
+                              {item.diseaseCode && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleViewPredictionDetail(item.diseaseCode!)}
+                                  className="text-[11px] font-semibold text-[#00b074] hover:underline cursor-pointer"
+                                >
+                                  Xem
+                                </button>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
@@ -1615,10 +1833,15 @@ export const AiDiagnosisView: React.FC = () => {
 
                   <button
                     type="button"
+                    disabled={isSavingRecord}
                     onClick={handleSaveToRecord}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#0e3a2f] hover:bg-[#134e3f] active:scale-98 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#0e3a2f] hover:bg-[#134e3f] active:scale-98 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition cursor-pointer disabled:opacity-60"
                   >
-                    <BookmarkCheck size={15} />
+                    {isSavingRecord ? (
+                      <RefreshCw size={14} className="animate-spin" />
+                    ) : (
+                      <BookmarkCheck size={15} />
+                    )}
                     <span>Lưu vào hồ sơ</span>
                   </button>
                 </div>
@@ -1631,7 +1854,7 @@ export const AiDiagnosisView: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setFeedback('helpful')}
+                      onClick={handleSendHelpfulFeedback}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                         feedback === 'helpful'
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-700 font-semibold'
@@ -1646,7 +1869,7 @@ export const AiDiagnosisView: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFeedback('inaccurate')}
+                      onClick={handleOpenInaccurateModal}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                         feedback === 'inaccurate'
                           ? 'bg-rose-50 border-rose-300 text-rose-700 font-semibold'
@@ -1657,7 +1880,7 @@ export const AiDiagnosisView: React.FC = () => {
                         size={13}
                         className={feedback === 'inaccurate' ? 'text-rose-600' : 'text-slate-500'}
                       />
-                      <span>Không chính xác</span>
+                      <span>Báo sai / Chưa đúng</span>
                     </button>
                   </div>
                 </div>
@@ -1711,6 +1934,48 @@ export const AiDiagnosisView: React.FC = () => {
                     </p>
                   </div>
                 </div>
+
+                {/* Recent History Quick Picker */}
+                {loadingHistory ? (
+                  <div className="w-full pt-6 border-t border-slate-100 flex items-center justify-center text-xs text-slate-400 gap-1.5 py-4">
+                    <RefreshCw size={13} className="animate-spin text-[#00b074]" />
+                    <span>Đang tải lịch sử các ca chẩn đoán gần đây...</span>
+                  </div>
+                ) : historyList.length > 0 ? (
+                  <div className="w-full pt-6 border-t border-slate-100 text-left space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <Clock size={14} className="text-slate-400" />
+                        <span>Lịch sử các lần chẩn đoán gần đây</span>
+                      </h4>
+                      <span className="text-[11px] text-slate-400">
+                        {historyList.length} ca gần nhất
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {historyList.slice(0, 4).map((item) => (
+                        <div
+                          key={item.id}
+                          onClick={() => handleSelectHistoryItem(item.id)}
+                          className="p-3 rounded-xl border border-slate-200/80 hover:border-[#00b074] hover:bg-emerald-50/20 transition-all cursor-pointer flex items-center justify-between text-xs"
+                        >
+                          <div className="truncate pr-2">
+                            <div className="font-bold text-slate-800 truncate">
+                              {item.commonName || 'Bệnh cây'}
+                            </div>
+                            <div className="text-[10px] text-slate-400 truncate">
+                              #{item.id} &bull; {new Date(item.createdAt).toLocaleDateString('vi-VN')}
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-[11px] font-bold text-[#00b074]">
+                            {formatConfidence(item.confidenceScore).percent}%
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             )}
             </div>
@@ -1854,6 +2119,145 @@ export const AiDiagnosisView: React.FC = () => {
                     className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer"
                   >
                     Đã hiểu
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 5. Modal Chi tiết bệnh dự đoán từ API */}
+          {detailModalDisease && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
+              <div className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+                <button
+                  type="button"
+                  onClick={() => setDetailModalDisease(null)}
+                  className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+
+                <div>
+                  <span className="rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5">
+                    Thông tin bệnh lý dự đoán
+                  </span>
+                  <h3 className="text-base font-bold text-slate-900 mt-1">
+                    {detailModalDisease.commonName || detailModalDisease.diseaseCode}
+                  </h3>
+                  <p className="text-xs text-slate-400 italic">
+                    {detailModalDisease.scientificName || detailModalDisease.diseaseCode}
+                  </p>
+                </div>
+
+                {loadingDiseaseDetail ? (
+                  <div className="flex flex-col items-center justify-center py-8 gap-2">
+                    <RefreshCw size={20} className="animate-spin text-[#00b074]" />
+                    <span className="text-xs text-slate-500">Đang tra cứu cơ sở dữ liệu bệnh học...</span>
+                  </div>
+                ) : (
+                  <div className="space-y-3 text-xs max-h-[60vh] overflow-y-auto pr-1">
+                    {detailModalDisease.symptoms && (
+                      <div className="rounded-xl bg-slate-50 p-3 space-y-1 border border-slate-200/60">
+                        <div className="font-bold text-slate-800">Triệu chứng nhận diện:</div>
+                        <p className="text-slate-600 leading-relaxed">
+                          {detailModalDisease.symptoms}
+                        </p>
+                      </div>
+                    )}
+
+                    {detailModalDisease.treatmentProtocol && (
+                      <div className="rounded-xl bg-emerald-50/50 p-3 space-y-1 border border-emerald-100">
+                        <div className="font-bold text-emerald-900">Phác đồ xử lý khuyến nghị:</div>
+                        <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                          {detailModalDisease.treatmentProtocol}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-slate-100 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setDetailModalDisease(null)}
+                    className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer"
+                  >
+                    Đã hiểu
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 6. Modal Inaccurate Feedback */}
+          {feedbackModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
+              <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+                <button
+                  type="button"
+                  onClick={() => setFeedbackModalOpen(false)}
+                  className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Báo sai kết quả chẩn đoán AI
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Góp ý của bạn sẽ được gửi thẳng vào hàng đợi xem xét của kỹ sư nông nghiệp để hiệu chỉnh mô hình.
+                  </p>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-800 block">Lý do báo sai:</label>
+                    <select
+                      value={feedbackType}
+                      onChange={(e: any) => setFeedbackType(e.target.value)}
+                      className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none cursor-pointer"
+                    >
+                      <option value="INCORRECT_DISEASE">Sai loại bệnh (Nhận diện nhầm tên bệnh)</option>
+                      <option value="WRONG_PLANT_TYPE">Sai loại cây trồng</option>
+                      <option value="UNCLEAR_IMAGE">Ảnh mờ hoặc không nhận diện đúng vết bệnh</option>
+                      <option value="TREATMENT_INEFFECTIVE">Phác đồ điều trị chưa phù hợp</option>
+                      <option value="OTHER">Lý do khác</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-800 block">Ghi chú chi tiết (nếu có):</label>
+                    <textarea
+                      rows={3}
+                      value={feedbackComment}
+                      onChange={(e) => setFeedbackComment(e.target.value)}
+                      placeholder="Mô tả cụ thể tên bệnh đúng hoặc triệu chứng bạn nhận thấy trên cây..."
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 flex justify-end gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setFeedbackModalOpen(false)}
+                    className="px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submittingFeedback}
+                    onClick={handleSubmitInaccurateFeedback}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold transition cursor-pointer disabled:opacity-50"
+                  >
+                    {submittingFeedback ? (
+                      <RefreshCw size={13} className="animate-spin" />
+                    ) : (
+                      <Send size={13} />
+                    )}
+                    <span>Gửi báo sai</span>
                   </button>
                 </div>
               </div>

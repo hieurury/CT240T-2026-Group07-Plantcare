@@ -64,6 +64,7 @@ public class UserServiceImpl implements UserService {
         User user = getCurrentUser();
 
         return new UserResponse(
+                user.getCreatedAt(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getPhone(),
@@ -77,7 +78,8 @@ public class UserServiceImpl implements UserService {
 
         String imageUrl = saveImage(request.getAvatar_url());
 
-        mapper.update(user, request, imageUrl);
+        mapper.update(user, request);
+        if (imageUrl != null) user.setAvatar_url(imageUrl);
 
         return mapper.toResponse(repository.save(user));
     }

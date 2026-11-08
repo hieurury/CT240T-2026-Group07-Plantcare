@@ -8,8 +8,9 @@ export interface DiagnosisItem {
   image: string;
   date: string;
   issue: string;
-  confidence: number;
-  status: 'Đã xử lý' | 'Cần theo dõi' | 'Đang điều trị';
+  confidence: number | null;
+  createdAt?: string;
+  status: 'Đã xử lý' | 'Cần theo dõi' | 'Đang điều trị' | 'Chưa có dữ liệu' | 'Chờ xử lý' | 'Hoàn tất' | 'Thất bại';
   symptoms: string;
   treatment: string;
 }
@@ -28,6 +29,15 @@ export const DiagnosisDetailModal: React.FC<DiagnosisDetailModalProps> = ({
   if (!item) return null;
 
   const statusConfig = {
+    'Chờ xử lý': { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
+    'Hoàn tất': { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', dot: 'bg-emerald-500' },
+    'Thất bại': { bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200', dot: 'bg-rose-500' },
+    'Chưa có dữ liệu': {
+      bg: 'bg-slate-50',
+      text: 'text-slate-500',
+      border: 'border-slate-200',
+      dot: 'bg-slate-400',
+    },
     'Đã xử lý': {
       bg: 'bg-emerald-50',
       text: 'text-emerald-700',
@@ -64,7 +74,7 @@ export const DiagnosisDetailModal: React.FC<DiagnosisDetailModalProps> = ({
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-[#064e3b]">Chi tiết kết quả chẩn đoán AI</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Mã kết quả: #CD-2026-{item.id}</p>
+              <p className="text-xs text-slate-500 mt-0.5">Mã kết quả: #{item.id}</p>
             </div>
           </div>
           <button
@@ -103,7 +113,7 @@ export const DiagnosisDetailModal: React.FC<DiagnosisDetailModalProps> = ({
                   {item.date}
                 </span>
                 <span className="font-semibold text-emerald-800 bg-emerald-100/60 px-2 py-0.5 rounded-md">
-                  Độ tin cậy: {item.confidence}%
+                  Độ tin cậy: {item.confidence == null ? '—' : item.confidence + '%'}
                 </span>
               </div>
             </div>

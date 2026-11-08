@@ -1,0 +1,3630 @@
+[
+  {
+    "id": "benh-dom-la-cercospora",
+    "kind": "disease",
+    "publishedAt": "2026-10-12",
+    "title": "Bệnh Đốm Lá (Cercospora)",
+    "scientificName": "Cercospora spp.",
+    "metaNote": "Phổ biến ở Cây trong nhà",
+    "category": "indoor",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/cercospora-leaf-spot.jpg",
+    "imageAlt": "Lá có đốm Cercospora",
+    "tag": {
+      "label": "Bệnh nấm",
+      "icon": "fungus"
+    },
+    "summary": "Xuất hiện đốm tròn nâu vàng hoại tử lan dần trên phiến lá già, mép đốm có quầng vàng rực rõ rệt.",
+    "footnote": {
+      "text": "Phác đồ: Thuốc gốc đồng",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-dom-la-cercospora",
+      "description": "Bệnh nấm phổ biến trên lá cây cảnh, gây các đốm tròn nâu vàng có quầng vàng bao quanh. Bệnh lan nhanh trong điều kiện ẩm, thông gió kém nhưng có thể kiểm soát tốt nếu phát hiện sớm.",
+      "quickFacts": [
+        {
+          "label": "Bộ phận bị hại",
+          "value": "Lá, cuống lá"
+        },
+        {
+          "label": "Điều kiện thuận lợi",
+          "value": "Ẩm cao, lá đọng nước"
+        },
+        {
+          "label": "Thời gian hồi phục",
+          "value": "2–4 tuần"
+        }
+      ],
+      "symptoms": [
+        {
+          "label": "Đốm tròn nâu vàng",
+          "text": "xuất hiện trên bề mặt lá, kích thước khoảng 2–10 mm."
+        },
+        {
+          "label": "Quầng vàng",
+          "text": "viền đốm có vòng vàng rõ, tâm đốm dần chuyển xám."
+        },
+        {
+          "label": "Đốm lan thành mảng",
+          "text": "nhiều đốm liên kết làm lá khô và rụng sớm."
+        },
+        {
+          "label": "Bắt đầu từ lá già",
+          "text": "lá dưới thấp và lá gần mặt đất thường bị trước."
+        }
+      ],
+      "causeIntro": "Do nấm Cercospora spp. phát tán bào tử qua nước bắn, gió và dụng cụ cắt tỉa chưa vệ sinh. Bệnh bùng phát khi:",
+      "causes": [
+        "Độ ẩm không khí cao, lá ướt qua đêm",
+        "Tưới phun lên lá hoặc để nước đọng trên lá",
+        "Cây trồng dày, thiếu thông gió và ánh sáng",
+        "Lá bệnh rụng xuống chậu không được dọn"
+      ],
+      "treatmentSteps": [
+        {
+          "title": "Cách ly và cắt bỏ lá bệnh",
+          "description": "Cắt các lá có nhiều đốm, cho vào túi kín và bỏ đi, không ủ làm phân. Khử trùng kéo bằng cồn sau mỗi lần cắt."
+        },
+        {
+          "title": "Phun thuốc gốc đồng",
+          "description": "Phun đều hai mặt lá theo hướng dẫn trên nhãn, lặp lại sau 7–10 ngày. Có thể thay bằng thuốc sinh học nếu muốn hạn chế hóa chất."
+        },
+        {
+          "title": "Điều chỉnh cách tưới",
+          "description": "Chỉ tưới vào gốc, tưới vào buổi sáng để lá khô nhanh, tránh để nước đọng trên lá."
+        },
+        {
+          "title": "Tăng thông thoáng và theo dõi",
+          "description": "Dời cây ra nơi nhiều sáng, thoáng gió và kiểm tra lại sau 7 ngày. Nếu đốm vẫn lan, chụp ảnh để chẩn đoán lại bằng AI."
+        }
+      ],
+      "prevention": [
+        "Tưới vào gốc, giữ lá luôn khô ráo",
+        "Giữ khoảng cách giữa các cây để thông gió",
+        "Dọn lá rụng khỏi chậu thường xuyên",
+        "Vệ sinh dụng cụ cắt tỉa trước khi dùng"
+      ],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Nấm Cercospora spp."
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Phác đồ",
+          "value": "Thuốc gốc đồng"
+        }
+      ],
+      "affectedPlants": [
+        "Trầu bà",
+        "Môn",
+        "Lan hồ điệp",
+        "Cây lá màu",
+        "Cây trong nhà"
+      ],
+      "relatedIds": [
+        "benh-phan-trang-oidium",
+        "benh-thoi-re-do-ung-nuoc",
+        "benh-rep-sap-trang"
+      ]
+    }
+  },
+  {
+    "id": "benh-rep-sap-trang",
+    "kind": "disease",
+    "publishedAt": "2026-10-11",
+    "title": "Bệnh Rệp sáp trắng",
+    "scientificName": "Pseudococcidae",
+    "metaNote": "Sen đá & Cây mọng nước",
+    "category": "succulent",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/mealybug-succulent.jpg",
+    "imageAlt": "Rệp sáp trắng trên sen đá",
+    "tag": {
+      "label": "Côn trùng hại",
+      "icon": "insect"
+    },
+    "summary": "Bám trắng như bông tại kẽ lá và ngọn non, hút nhựa liên tục làm lá biến dạng, vàng héo và rụng.",
+    "footnote": {
+      "text": "Lây lan cực nhanh",
+      "icon": "alert",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-rep-sap-trang",
+      "description": "Bám trắng như bông tại kẽ lá và ngọn non, hút nhựa liên tục làm lá biến dạng, vàng héo và rụng.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Sen đá & Cây mọng nước"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Pseudococcidae"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Sen đá & Mọng nước"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Lây lan cực nhanh"
+        }
+      ],
+      "affectedPlants": [
+        "Sen đá & Mọng nước"
+      ],
+      "relatedIds": [
+        "benh-thoi-nhun-vi-khuan",
+        "benh-thoi-re-sen-da",
+        "benh-chay-la-do-nang"
+      ]
+    }
+  },
+  {
+    "id": "benh-thoi-re-do-ung-nuoc",
+    "kind": "disease",
+    "publishedAt": "2026-10-10",
+    "title": "Bệnh Thối rễ do úng nước",
+    "scientificName": "Phytophthora spp.",
+    "metaNote": "Độ ẩm đất > 85%",
+    "category": "indoor",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/root-rot.jpg",
+    "imageAlt": "Rễ cây bị thối do úng nước",
+    "tag": {
+      "label": "Đất & Rễ",
+      "icon": "soil"
+    },
+    "summary": "Gốc mềm nhũn, đất bốc mùi yếm khí, lá vàng rụng hàng loạt từ dưới lên dù giá thể vẫn ướt đẫm.",
+    "footnote": {
+      "text": "Cần thay giá thể ngay",
+      "icon": "warning",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-thoi-re-do-ung-nuoc",
+      "description": "Gốc mềm nhũn, đất bốc mùi yếm khí, lá vàng rụng hàng loạt từ dưới lên dù giá thể vẫn ướt đẫm.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Độ ẩm đất > 85%"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Phytophthora spp."
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Cần thay giá thể ngay"
+        }
+      ],
+      "affectedPlants": [
+        "Cây trong nhà"
+      ],
+      "relatedIds": [
+        "benh-dom-la-cercospora",
+        "benh-nhen-do",
+        "benh-vang-la-thieu-sat"
+      ]
+    }
+  },
+  {
+    "id": "benh-phan-trang-oidium",
+    "kind": "disease",
+    "publishedAt": "2026-10-09",
+    "title": "Bệnh Phấn trắng (Oidium)",
+    "scientificName": "Oidium neolycopersici",
+    "metaNote": "Cây kiểng lá & Bonsai",
+    "category": "bonsai",
+    "severity": "mild",
+    "imageUrl": "/plant-guide/powdery-mildew.jpg",
+    "imageAlt": "Lá phủ phấn trắng",
+    "tag": {
+      "label": "Bệnh nấm mặt lá",
+      "icon": "leaf"
+    },
+    "summary": "Xuất hiện lớp bột mịn trắng xám bao phủ phiến lá và chồi, cản trở quang hợp nhưng dễ điều trị sớm.",
+    "footnote": {
+      "text": "Trị bằng dầu neem hữu cơ",
+      "icon": "neem",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-phan-trang-oidium",
+      "description": "Xuất hiện lớp bột mịn trắng xám bao phủ phiến lá và chồi, cản trở quang hợp nhưng dễ điều trị sớm.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh nấm mặt lá"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Cây kiểng lá & Bonsai"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Oidium neolycopersici"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm mặt lá"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Trị bằng dầu neem hữu cơ"
+        }
+      ],
+      "affectedPlants": [
+        "Bonsai"
+      ],
+      "relatedIds": [
+        "benh-rep-vay-nau",
+        "benh-gi-sat",
+        "benh-dom-den-hoa-hong"
+      ]
+    }
+  },
+  {
+    "id": "cay-kim-tien-zz-plant",
+    "kind": "care",
+    "publishedAt": "2026-10-08",
+    "title": "Cây Kim Tiền (ZZ Plant)",
+    "scientificName": "Zamioculcas zamiifolia",
+    "metaNote": "Nhu cầu sáng: Thấp",
+    "category": "indoor",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Kim Tiền trong phòng khách",
+    "tag": {
+      "label": "Cây nội thất",
+      "icon": "leaf"
+    },
+    "summary": "Hướng dẫn kiểm soát cữ tưới 2 tuần/lần, kỹ thuật phòng ngừa vàng củ tích nước và thối nhũn thân mùa mưa.",
+    "footnote": {
+      "text": "Tưới ít: 10-14 ngày/lần",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-kim-tien-zz-plant",
+      "description": "Cây nội thất dễ chăm, chịu hạn và chịu bóng râm tốt, rất hợp với văn phòng và phòng khách ít nắng. Điều quan trọng nhất là không tưới quá nhiều: củ rễ của cây tích nước nên đất cần khô hẳn giữa hai lần tưới.",
+      "careFacts": [
+        {
+          "icon": "sun",
+          "label": "Ánh sáng",
+          "value": "Thấp, tán xạ nhẹ"
+        },
+        {
+          "icon": "droplet",
+          "label": "Tưới nước",
+          "value": "10–14 ngày/lần"
+        },
+        {
+          "icon": "thermo",
+          "label": "Nhiệt độ",
+          "value": "18–30°C"
+        },
+        {
+          "icon": "sprout",
+          "label": "Đất trồng",
+          "value": "Thoát nước tốt"
+        }
+      ],
+      "careTopics": [
+        {
+          "icon": "sun",
+          "title": "Ánh sáng",
+          "description": "Chịu được ánh sáng yếu, đặt cách cửa sổ 1–2 m hoặc nơi sáng gián tiếp. Tránh nắng gắt trực tiếp làm cháy lá."
+        },
+        {
+          "icon": "droplet",
+          "title": "Tưới nước",
+          "description": "Tưới khi đất khô hẳn, khoảng 10–14 ngày/lần; giảm còn 3–4 tuần/lần vào mùa lạnh. Đổ bỏ nước thừa ở đĩa lót."
+        },
+        {
+          "icon": "sprout",
+          "title": "Đất và chậu",
+          "description": "Dùng đất tơi xốp, thoát nước tốt (trộn đất, perlite, xơ dừa). Chậu phải có lỗ thoát nước."
+        },
+        {
+          "icon": "leaf",
+          "title": "Bón phân",
+          "description": "Bón phân tan chậm hoặc NPK pha loãng mỗi 6–8 tuần vào mùa sinh trưởng, ngừng bón khi trời lạnh."
+        },
+        {
+          "icon": "check",
+          "title": "Vệ sinh lá",
+          "description": "Lau lá bằng khăn ẩm 2–3 tuần/lần để lá bóng và quang hợp tốt; cắt bỏ lá vàng sát gốc."
+        }
+      ],
+      "commonIssues": [
+        {
+          "label": "Lá vàng, thân mềm",
+          "text": "thường do tưới quá nhiều. Ngừng tưới, kiểm tra rễ và thay giá thể nếu có mùi hôi."
+        },
+        {
+          "label": "Đầu lá nâu khô",
+          "text": "do không khí quá khô hoặc nắng gắt. Dời xa cửa sổ nắng và lau lá."
+        },
+        {
+          "label": "Cây mọc chậm, thân vươn dài",
+          "text": "thiếu sáng. Dời ra nơi sáng hơn, xoay chậu định kỳ."
+        },
+        {
+          "label": "Lá rụng đột ngột",
+          "text": "do thay đổi vị trí hoặc nhiệt độ đột ngột. Giữ cây ổn định một chỗ."
+        }
+      ],
+      "safetyNote": "Cây có độc tính nhẹ nếu ăn phải. Hãy để xa tầm tay trẻ em và thú cưng, rửa tay sau khi cắt tỉa.",
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "10–14 ngày/lần"
+        },
+        {
+          "label": "Lau lá",
+          "value": "2–3 tuần/lần"
+        },
+        {
+          "label": "Bón phân",
+          "value": "6–8 tuần/lần (mùa ấm)"
+        },
+        {
+          "label": "Thay chậu",
+          "value": "2–3 năm/lần"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Zamioculcas zamiifolia"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Cây nội thất"
+        },
+        {
+          "label": "Độ khó chăm",
+          "value": "Dễ"
+        },
+        {
+          "label": "Chiều cao",
+          "value": "60–90 cm"
+        },
+        {
+          "label": "Tốc độ lớn",
+          "value": "Chậm"
+        }
+      ],
+      "relatedIds": [
+        "cay-luoi-ho-snake-plant",
+        "cay-trau-ba-pothos",
+        "cay-lan-y-peace-lily"
+      ]
+    }
+  },
+  {
+    "id": "cay-luoi-ho-snake-plant",
+    "kind": "care",
+    "publishedAt": "2026-10-07",
+    "title": "Cây Lưỡi Hổ (Snake Plant)",
+    "scientificName": "Sansevieria trifasciata",
+    "metaNote": "Chịu hạn xuất sắc",
+    "category": "indoor",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Lưỡi Hổ",
+    "tag": {
+      "label": "Lọc không khí",
+      "icon": "air"
+    },
+    "summary": "Hướng dẫn nhận biết nấm đốm đỏ, xử lý vết sẹo nâu trên lá do đọng nước trong mùa nồm ẩm miền Bắc.",
+    "footnote": {
+      "text": "Ánh sáng tán xạ nhẹ",
+      "icon": "light",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-luoi-ho-snake-plant",
+      "description": "Hướng dẫn nhận biết nấm đốm đỏ, xử lý vết sẹo nâu trên lá do đọng nước trong mùa nồm ẩm miền Bắc.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Lọc không khí"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Chịu hạn xuất sắc"
+        },
+        {
+          "icon": "sun",
+          "label": "Lưu ý",
+          "value": "Ánh sáng tán xạ nhẹ"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Sansevieria trifasciata"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Lọc không khí"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Chịu hạn xuất sắc"
+        }
+      ],
+      "relatedIds": [
+        "cay-kim-tien-zz-plant",
+        "cay-trau-ba-pothos",
+        "cay-lan-y-peace-lily"
+      ]
+    }
+  },
+  {
+    "id": "benh-than-thu-anthracnose",
+    "kind": "disease",
+    "publishedAt": "2026-10-06",
+    "title": "Bệnh Thán thư (Anthracnose)",
+    "scientificName": "Colletotrichum spp.",
+    "metaNote": "Phổ biến ở Cây ăn quả",
+    "category": "fruit",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/cercospora-leaf-spot.jpg",
+    "imageAlt": "Lá cây bị bệnh thán thư",
+    "tag": {
+      "label": "Bệnh nấm",
+      "icon": "fungus"
+    },
+    "summary": "Vết bệnh lõm màu nâu đen trên lá và quả, có vòng đồng tâm, lan mạnh khi trời nồm ẩm.",
+    "footnote": {
+      "text": "Phác đồ: Mancozeb",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-than-thu-anthracnose",
+      "description": "Vết bệnh lõm màu nâu đen trên lá và quả, có vòng đồng tâm, lan mạnh khi trời nồm ẩm.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Phổ biến ở Cây ăn quả"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Colletotrichum spp."
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Mancozeb"
+        }
+      ],
+      "affectedPlants": [
+        "Cây ăn quả"
+      ],
+      "relatedIds": [
+        "benh-suong-mai",
+        "benh-bo-hong",
+        "benh-sau-ve-bua"
+      ]
+    }
+  },
+  {
+    "id": "benh-rep-vay-nau",
+    "kind": "disease",
+    "publishedAt": "2026-10-05",
+    "title": "Bệnh Rệp vảy nâu",
+    "scientificName": "Coccus hesperidum",
+    "metaNote": "Cây kiểng lá & Bonsai",
+    "category": "bonsai",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/mealybug-succulent.jpg",
+    "imageAlt": "Rệp vảy nâu bám trên cành",
+    "tag": {
+      "label": "Côn trùng hại",
+      "icon": "insect"
+    },
+    "summary": "Vảy nâu bám dọc gân lá và thân non, tiết dịch ngọt gây nấm bồ hóng đen phủ lá.",
+    "footnote": {
+      "text": "Lau cồn 70° rồi xịt dầu khoáng",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-rep-vay-nau",
+      "description": "Vảy nâu bám dọc gân lá và thân non, tiết dịch ngọt gây nấm bồ hóng đen phủ lá.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Cây kiểng lá & Bonsai"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Coccus hesperidum"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Lau cồn 70° rồi xịt dầu khoáng"
+        }
+      ],
+      "affectedPlants": [
+        "Bonsai"
+      ],
+      "relatedIds": [
+        "benh-phan-trang-oidium",
+        "benh-gi-sat",
+        "benh-dom-den-hoa-hong"
+      ]
+    }
+  },
+  {
+    "id": "benh-nhen-do",
+    "kind": "disease",
+    "publishedAt": "2026-10-04",
+    "title": "Bệnh Nhện đỏ",
+    "scientificName": "Tetranychus urticae",
+    "metaNote": "Mùa khô nóng",
+    "category": "indoor",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/mealybug-succulent.jpg",
+    "imageAlt": "Lá cây bị nhện đỏ gây hại",
+    "tag": {
+      "label": "Côn trùng hại",
+      "icon": "insect"
+    },
+    "summary": "Lá lốm đốm chấm vàng li ti, mặt dưới có tơ mảnh, lá khô giòn và rụng sớm.",
+    "footnote": {
+      "text": "Lây lan cực nhanh",
+      "icon": "alert",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-nhen-do",
+      "description": "Lá lốm đốm chấm vàng li ti, mặt dưới có tơ mảnh, lá khô giòn và rụng sớm.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Mùa khô nóng"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Tetranychus urticae"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Lây lan cực nhanh"
+        }
+      ],
+      "affectedPlants": [
+        "Cây trong nhà"
+      ],
+      "relatedIds": [
+        "benh-dom-la-cercospora",
+        "benh-thoi-re-do-ung-nuoc",
+        "benh-vang-la-thieu-sat"
+      ]
+    }
+  },
+  {
+    "id": "benh-thoi-nhun-vi-khuan",
+    "kind": "disease",
+    "publishedAt": "2026-10-03",
+    "title": "Bệnh Thối nhũn vi khuẩn",
+    "scientificName": "Erwinia carotovora",
+    "metaNote": "Sen đá & Xương rồng",
+    "category": "succulent",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/root-rot.jpg",
+    "imageAlt": "Thân sen đá bị thối nhũn",
+    "tag": {
+      "label": "Đất & Rễ",
+      "icon": "soil"
+    },
+    "summary": "Thân mọng chuyển trong suốt, nhũn nước và bốc mùi hôi chỉ sau 2–3 ngày.",
+    "footnote": {
+      "text": "Cắt bỏ phần thối ngay",
+      "icon": "warning",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-thoi-nhun-vi-khuan",
+      "description": "Thân mọng chuyển trong suốt, nhũn nước và bốc mùi hôi chỉ sau 2–3 ngày.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Sen đá & Xương rồng"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Erwinia carotovora"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Sen đá & Mọng nước"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Cắt bỏ phần thối ngay"
+        }
+      ],
+      "affectedPlants": [
+        "Sen đá & Mọng nước"
+      ],
+      "relatedIds": [
+        "benh-rep-sap-trang",
+        "benh-thoi-re-sen-da",
+        "benh-chay-la-do-nang"
+      ]
+    }
+  },
+  {
+    "id": "benh-gi-sat",
+    "kind": "disease",
+    "publishedAt": "2026-10-02",
+    "title": "Bệnh Gỉ sắt",
+    "scientificName": "Puccinia spp.",
+    "metaNote": "Cây kiểng lá & Bonsai",
+    "category": "bonsai",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/cercospora-leaf-spot.jpg",
+    "imageAlt": "Lá cây bị bệnh gỉ sắt",
+    "tag": {
+      "label": "Bệnh nấm",
+      "icon": "fungus"
+    },
+    "summary": "Mặt dưới lá nổi ụ bào tử màu cam gỉ sắt, mặt trên có đốm vàng nhạt tương ứng.",
+    "footnote": {
+      "text": "Phác đồ: Thuốc gốc lưu huỳnh",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-gi-sat",
+      "description": "Mặt dưới lá nổi ụ bào tử màu cam gỉ sắt, mặt trên có đốm vàng nhạt tương ứng.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Cây kiểng lá & Bonsai"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Puccinia spp."
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Thuốc gốc lưu huỳnh"
+        }
+      ],
+      "affectedPlants": [
+        "Bonsai"
+      ],
+      "relatedIds": [
+        "benh-phan-trang-oidium",
+        "benh-rep-vay-nau",
+        "benh-dom-den-hoa-hong"
+      ]
+    }
+  },
+  {
+    "id": "benh-vang-la-thieu-sat",
+    "kind": "disease",
+    "publishedAt": "2026-10-01",
+    "title": "Bệnh Vàng lá thiếu sắt",
+    "scientificName": "Iron chlorosis",
+    "metaNote": "Đất kiềm, pH > 7.5",
+    "category": "indoor",
+    "severity": "mild",
+    "imageUrl": "/plant-guide/powdery-mildew.jpg",
+    "imageAlt": "Lá non vàng do thiếu sắt",
+    "tag": {
+      "label": "Dinh dưỡng",
+      "icon": "leaf"
+    },
+    "summary": "Lá non vàng nhạt trong khi gân lá vẫn xanh, cây chậm lớn và kém ra hoa.",
+    "footnote": {
+      "text": "Bổ sung sắt chelate",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-vang-la-thieu-sat",
+      "description": "Lá non vàng nhạt trong khi gân lá vẫn xanh, cây chậm lớn và kém ra hoa.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Dinh dưỡng"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Đất kiềm, pH > 7.5"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Iron chlorosis"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Dinh dưỡng"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Bổ sung sắt chelate"
+        }
+      ],
+      "affectedPlants": [
+        "Cây trong nhà"
+      ],
+      "relatedIds": [
+        "benh-dom-la-cercospora",
+        "benh-thoi-re-do-ung-nuoc",
+        "benh-nhen-do"
+      ]
+    }
+  },
+  {
+    "id": "benh-tao-soi-bam-la",
+    "kind": "disease",
+    "publishedAt": "2026-09-30",
+    "title": "Bệnh Tảo sợi bám lá",
+    "scientificName": "Cladophora spp.",
+    "metaNote": "Bể thủy sinh thiếu sáng",
+    "category": "aquatic",
+    "severity": "mild",
+    "imageUrl": "/plant-guide/powdery-mildew.jpg",
+    "imageAlt": "Tảo sợi bám trên lá thủy sinh",
+    "tag": {
+      "label": "Tảo hại",
+      "icon": "leaf"
+    },
+    "summary": "Sợi tảo xanh mảnh quấn quanh lá và giá thể, che khuất ánh sáng của cây thủy sinh.",
+    "footnote": {
+      "text": "Giảm giờ chiếu sáng",
+      "icon": "light",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-tao-soi-bam-la",
+      "description": "Sợi tảo xanh mảnh quấn quanh lá và giá thể, che khuất ánh sáng của cây thủy sinh.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Tảo hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Bể thủy sinh thiếu sáng"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Cladophora spp."
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Tảo hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây thủy sinh"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Giảm giờ chiếu sáng"
+        }
+      ],
+      "affectedPlants": [
+        "Cây thủy sinh"
+      ],
+      "relatedIds": [
+        "benh-thoi-than-cay-thuy-sinh",
+        "benh-oc-buou-hai-cay-thuy-sinh",
+        "benh-tao-nau-diatom"
+      ]
+    }
+  },
+  {
+    "id": "benh-thoi-than-cay-thuy-sinh",
+    "kind": "disease",
+    "publishedAt": "2026-09-29",
+    "title": "Bệnh Thối thân cây thủy sinh",
+    "scientificName": "Pythium spp.",
+    "metaNote": "Nhiệt độ nước > 30°C",
+    "category": "aquatic",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/root-rot.jpg",
+    "imageAlt": "Gốc cây thủy sinh bị thối",
+    "tag": {
+      "label": "Đất & Rễ",
+      "icon": "soil"
+    },
+    "summary": "Gốc thân chuyển nâu đen, mềm nhũn và đứt rời khỏi giá thể, nước bể đục nhanh.",
+    "footnote": {
+      "text": "Thay 30% nước ngay",
+      "icon": "warning",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-thoi-than-cay-thuy-sinh",
+      "description": "Gốc thân chuyển nâu đen, mềm nhũn và đứt rời khỏi giá thể, nước bể đục nhanh.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Nhiệt độ nước > 30°C"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Pythium spp."
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây thủy sinh"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Thay 30% nước ngay"
+        }
+      ],
+      "affectedPlants": [
+        "Cây thủy sinh"
+      ],
+      "relatedIds": [
+        "benh-tao-soi-bam-la",
+        "benh-oc-buou-hai-cay-thuy-sinh",
+        "benh-tao-nau-diatom"
+      ]
+    }
+  },
+  {
+    "id": "benh-suong-mai",
+    "kind": "disease",
+    "publishedAt": "2026-09-28",
+    "title": "Bệnh Sương mai",
+    "scientificName": "Phytophthora infestans",
+    "metaNote": "Cây ăn quả & Rau màu",
+    "category": "fruit",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/cercospora-leaf-spot.jpg",
+    "imageAlt": "Lá cây bị bệnh sương mai",
+    "tag": {
+      "label": "Bệnh nấm",
+      "icon": "fungus"
+    },
+    "summary": "Vết bệnh xanh xám như bị dội nước sôi, mặt dưới lá có lớp mốc trắng vào sáng sớm.",
+    "footnote": {
+      "text": "Lây lan cực nhanh",
+      "icon": "alert",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-suong-mai",
+      "description": "Vết bệnh xanh xám như bị dội nước sôi, mặt dưới lá có lớp mốc trắng vào sáng sớm.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Cây ăn quả & Rau màu"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Phytophthora infestans"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Lây lan cực nhanh"
+        }
+      ],
+      "affectedPlants": [
+        "Cây ăn quả"
+      ],
+      "relatedIds": [
+        "benh-than-thu-anthracnose",
+        "benh-bo-hong",
+        "benh-sau-ve-bua"
+      ]
+    }
+  },
+  {
+    "id": "benh-bo-hong",
+    "kind": "disease",
+    "publishedAt": "2026-09-27",
+    "title": "Bệnh Bồ hóng",
+    "scientificName": "Capnodium spp.",
+    "metaNote": "Đi kèm rệp, rầy",
+    "category": "fruit",
+    "severity": "mild",
+    "imageUrl": "/plant-guide/powdery-mildew.jpg",
+    "imageAlt": "Lá cây phủ muội đen bồ hóng",
+    "tag": {
+      "label": "Bệnh nấm mặt lá",
+      "icon": "leaf"
+    },
+    "summary": "Lớp muội đen phủ mặt lá như bồ hóng, lau được bằng tay, cản trở quang hợp.",
+    "footnote": {
+      "text": "Trị rệp, rầy trước",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-bo-hong",
+      "description": "Lớp muội đen phủ mặt lá như bồ hóng, lau được bằng tay, cản trở quang hợp.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh nấm mặt lá"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Đi kèm rệp, rầy"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Capnodium spp."
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm mặt lá"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Trị rệp, rầy trước"
+        }
+      ],
+      "affectedPlants": [
+        "Cây ăn quả"
+      ],
+      "relatedIds": [
+        "benh-than-thu-anthracnose",
+        "benh-suong-mai",
+        "benh-sau-ve-bua"
+      ]
+    }
+  },
+  {
+    "id": "benh-sau-ve-bua",
+    "kind": "disease",
+    "publishedAt": "2026-09-26",
+    "title": "Bệnh Sâu vẽ bùa",
+    "scientificName": "Phyllocnistis citrella",
+    "metaNote": "Cây có múi",
+    "category": "fruit",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/mealybug-succulent.jpg",
+    "imageAlt": "Lá non bị sâu vẽ bùa",
+    "tag": {
+      "label": "Côn trùng hại",
+      "icon": "insect"
+    },
+    "summary": "Đường hầm ngoằn ngoèo màu bạc trên lá non, lá quăn queo và dễ nhiễm bệnh loét.",
+    "footnote": {
+      "text": "Trị bằng dầu neem hữu cơ",
+      "icon": "neem",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-sau-ve-bua",
+      "description": "Đường hầm ngoằn ngoèo màu bạc trên lá non, lá quăn queo và dễ nhiễm bệnh loét.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Cây có múi"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Phyllocnistis citrella"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Trị bằng dầu neem hữu cơ"
+        }
+      ],
+      "affectedPlants": [
+        "Cây ăn quả"
+      ],
+      "relatedIds": [
+        "benh-than-thu-anthracnose",
+        "benh-suong-mai",
+        "benh-bo-hong"
+      ]
+    }
+  },
+  {
+    "id": "benh-thoi-re-sen-da",
+    "kind": "disease",
+    "publishedAt": "2026-09-25",
+    "title": "Bệnh Thối rễ sen đá",
+    "scientificName": "Fusarium oxysporum",
+    "metaNote": "Tưới quá nhiều",
+    "category": "succulent",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/root-rot.jpg",
+    "imageAlt": "Rễ sen đá bị thối đen",
+    "tag": {
+      "label": "Đất & Rễ",
+      "icon": "soil"
+    },
+    "summary": "Lá dưới gốc teo nhăn dù đất ẩm, rễ chuyển nâu đen và tuột vỏ khi nhổ lên.",
+    "footnote": {
+      "text": "Cần thay giá thể ngay",
+      "icon": "warning",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-thoi-re-sen-da",
+      "description": "Lá dưới gốc teo nhăn dù đất ẩm, rễ chuyển nâu đen và tuột vỏ khi nhổ lên.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Tưới quá nhiều"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Fusarium oxysporum"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Sen đá & Mọng nước"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Cần thay giá thể ngay"
+        }
+      ],
+      "affectedPlants": [
+        "Sen đá & Mọng nước"
+      ],
+      "relatedIds": [
+        "benh-rep-sap-trang",
+        "benh-thoi-nhun-vi-khuan",
+        "benh-chay-la-do-nang"
+      ]
+    }
+  },
+  {
+    "id": "benh-bo-tri",
+    "kind": "disease",
+    "publishedAt": "2026-09-24",
+    "title": "Bệnh Bọ trĩ",
+    "scientificName": "Thrips palmi",
+    "metaNote": "Phổ biến ở Cây trong nhà",
+    "category": "indoor",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/mealybug-succulent.jpg",
+    "imageAlt": "Lá cây bị bọ trĩ gây hại",
+    "tag": {
+      "label": "Côn trùng hại",
+      "icon": "insect"
+    },
+    "summary": "Vệt bạc lấp lánh trên mặt lá kèm chấm phân đen nhỏ, hoa và chồi non biến dạng.",
+    "footnote": {
+      "text": "Đặt bẫy dính màu xanh dương",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-bo-tri",
+      "description": "Vệt bạc lấp lánh trên mặt lá kèm chấm phân đen nhỏ, hoa và chồi non biến dạng.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Phổ biến ở Cây trong nhà"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Thrips palmi"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Đặt bẫy dính màu xanh dương"
+        }
+      ],
+      "affectedPlants": [
+        "Cây trong nhà"
+      ],
+      "relatedIds": [
+        "benh-dom-la-cercospora",
+        "benh-thoi-re-do-ung-nuoc",
+        "benh-nhen-do"
+      ]
+    }
+  },
+  {
+    "id": "benh-chay-la-do-nang",
+    "kind": "disease",
+    "publishedAt": "2026-09-23",
+    "title": "Bệnh Cháy lá do nắng",
+    "scientificName": "Sunscald",
+    "metaNote": "Đổi chỗ đặt cây đột ngột",
+    "category": "succulent",
+    "severity": "mild",
+    "imageUrl": "/plant-guide/powdery-mildew.jpg",
+    "imageAlt": "Lá sen đá bị cháy nắng",
+    "tag": {
+      "label": "Môi trường",
+      "icon": "leaf"
+    },
+    "summary": "Mảng lá bạc trắng hoặc nâu khô ở phía hướng nắng, mép vết cháy rõ ràng.",
+    "footnote": {
+      "text": "Ánh sáng tán xạ nhẹ",
+      "icon": "light",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-chay-la-do-nang",
+      "description": "Mảng lá bạc trắng hoặc nâu khô ở phía hướng nắng, mép vết cháy rõ ràng.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Môi trường"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Đổi chỗ đặt cây đột ngột"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Sunscald"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Môi trường"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Sen đá & Mọng nước"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Ánh sáng tán xạ nhẹ"
+        }
+      ],
+      "affectedPlants": [
+        "Sen đá & Mọng nước"
+      ],
+      "relatedIds": [
+        "benh-rep-sap-trang",
+        "benh-thoi-nhun-vi-khuan",
+        "benh-thoi-re-sen-da"
+      ]
+    }
+  },
+  {
+    "id": "benh-nam-hong",
+    "kind": "disease",
+    "publishedAt": "2026-09-22",
+    "title": "Bệnh Nấm hồng",
+    "scientificName": "Corticium salmonicolor",
+    "metaNote": "Cây ăn quả lâu năm",
+    "category": "fruit",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/cercospora-leaf-spot.jpg",
+    "imageAlt": "Cành cây bị nấm hồng",
+    "tag": {
+      "label": "Bệnh nấm",
+      "icon": "fungus"
+    },
+    "summary": "Lớp nấm màu hồng phấn bao quanh cành, vỏ nứt và cành phía trên héo khô.",
+    "footnote": {
+      "text": "Cạo vết bệnh, quét thuốc gốc đồng",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-nam-hong",
+      "description": "Lớp nấm màu hồng phấn bao quanh cành, vỏ nứt và cành phía trên héo khô.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Cây ăn quả lâu năm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Corticium salmonicolor"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Cạo vết bệnh, quét thuốc gốc đồng"
+        }
+      ],
+      "affectedPlants": [
+        "Cây ăn quả"
+      ],
+      "relatedIds": [
+        "benh-than-thu-anthracnose",
+        "benh-suong-mai",
+        "benh-bo-hong"
+      ]
+    }
+  },
+  {
+    "id": "benh-oc-buou-hai-cay-thuy-sinh",
+    "kind": "disease",
+    "publishedAt": "2026-09-21",
+    "title": "Bệnh Ốc bươu hại cây thủy sinh",
+    "scientificName": "Pomacea canaliculata",
+    "metaNote": "Bể thủy sinh & Ao",
+    "category": "aquatic",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/mealybug-succulent.jpg",
+    "imageAlt": "Lá thủy sinh bị ốc gặm",
+    "tag": {
+      "label": "Côn trùng hại",
+      "icon": "insect"
+    },
+    "summary": "Lá thủy sinh bị gặm thủng lỗ lớn, trứng màu hồng bám thành chùm trên thành bể.",
+    "footnote": {
+      "text": "Bắt thủ công, hớt bỏ trứng",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-oc-buou-hai-cay-thuy-sinh",
+      "description": "Lá thủy sinh bị gặm thủng lỗ lớn, trứng màu hồng bám thành chùm trên thành bể.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Bể thủy sinh & Ao"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Pomacea canaliculata"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây thủy sinh"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Bắt thủ công, hớt bỏ trứng"
+        }
+      ],
+      "affectedPlants": [
+        "Cây thủy sinh"
+      ],
+      "relatedIds": [
+        "benh-tao-soi-bam-la",
+        "benh-thoi-than-cay-thuy-sinh",
+        "benh-tao-nau-diatom"
+      ]
+    }
+  },
+  {
+    "id": "benh-kho-dau-la",
+    "kind": "disease",
+    "publishedAt": "2026-09-20",
+    "title": "Bệnh Khô đầu lá",
+    "scientificName": "Leaf tip burn",
+    "metaNote": "Độ ẩm không khí < 40%",
+    "category": "indoor",
+    "severity": "mild",
+    "imageUrl": "/plant-guide/powdery-mildew.jpg",
+    "imageAlt": "Chóp lá bị khô nâu",
+    "tag": {
+      "label": "Môi trường",
+      "icon": "leaf"
+    },
+    "summary": "Chóp lá khô nâu giòn lan dần vào trong, thường gặp ở cây để phòng máy lạnh.",
+    "footnote": {
+      "text": "Phun sương tăng độ ẩm",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-kho-dau-la",
+      "description": "Chóp lá khô nâu giòn lan dần vào trong, thường gặp ở cây để phòng máy lạnh.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Môi trường"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Độ ẩm không khí < 40%"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Leaf tip burn"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Môi trường"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Phun sương tăng độ ẩm"
+        }
+      ],
+      "affectedPlants": [
+        "Cây trong nhà"
+      ],
+      "relatedIds": [
+        "benh-dom-la-cercospora",
+        "benh-thoi-re-do-ung-nuoc",
+        "benh-nhen-do"
+      ]
+    }
+  },
+  {
+    "id": "benh-dom-den-hoa-hong",
+    "kind": "disease",
+    "publishedAt": "2026-09-19",
+    "title": "Bệnh Đốm đen hoa hồng",
+    "scientificName": "Diplocarpon rosae",
+    "metaNote": "Bonsai & Cây hoa",
+    "category": "bonsai",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/cercospora-leaf-spot.jpg",
+    "imageAlt": "Lá hồng bị đốm đen",
+    "tag": {
+      "label": "Bệnh nấm",
+      "icon": "fungus"
+    },
+    "summary": "Đốm đen viền tua trên lá, lá vàng quanh đốm rồi rụng hàng loạt từ gốc lên.",
+    "footnote": {
+      "text": "Phác đồ: Thuốc gốc đồng",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-dom-den-hoa-hong",
+      "description": "Đốm đen viền tua trên lá, lá vàng quanh đốm rồi rụng hàng loạt từ gốc lên.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Bonsai & Cây hoa"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Diplocarpon rosae"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Thuốc gốc đồng"
+        }
+      ],
+      "affectedPlants": [
+        "Bonsai"
+      ],
+      "relatedIds": [
+        "benh-phan-trang-oidium",
+        "benh-rep-vay-nau",
+        "benh-gi-sat"
+      ]
+    }
+  },
+  {
+    "id": "benh-rep-muoi",
+    "kind": "disease",
+    "publishedAt": "2026-09-18",
+    "title": "Bệnh Rệp muội",
+    "scientificName": "Aphis gossypii",
+    "metaNote": "Tập trung ở chồi non",
+    "category": "fruit",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/mealybug-succulent.jpg",
+    "imageAlt": "Rệp muội bám trên đọt non",
+    "tag": {
+      "label": "Côn trùng hại",
+      "icon": "insect"
+    },
+    "summary": "Rệp xanh đen bu dày ở đọt non, lá xoăn lại và có dịch ngọt dẫn dụ kiến.",
+    "footnote": {
+      "text": "Xịt nước xà phòng loãng",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-rep-muoi",
+      "description": "Rệp xanh đen bu dày ở đọt non, lá xoăn lại và có dịch ngọt dẫn dụ kiến.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Tập trung ở chồi non"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Aphis gossypii"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Xịt nước xà phòng loãng"
+        }
+      ],
+      "affectedPlants": [
+        "Cây ăn quả"
+      ],
+      "relatedIds": [
+        "benh-than-thu-anthracnose",
+        "benh-suong-mai",
+        "benh-bo-hong"
+      ]
+    }
+  },
+  {
+    "id": "benh-tuyen-trung-re",
+    "kind": "disease",
+    "publishedAt": "2026-09-17",
+    "title": "Bệnh Tuyến trùng rễ",
+    "scientificName": "Meloidogyne spp.",
+    "metaNote": "Đất trồng tái sử dụng",
+    "category": "bonsai",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/root-rot.jpg",
+    "imageAlt": "Rễ cây sưng u do tuyến trùng",
+    "tag": {
+      "label": "Đất & Rễ",
+      "icon": "soil"
+    },
+    "summary": "Rễ sưng u bướu từng chuỗi, cây còi cọc và héo vào buổi trưa dù đủ nước.",
+    "footnote": {
+      "text": "Cần thay giá thể ngay",
+      "icon": "warning",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-tuyen-trung-re",
+      "description": "Rễ sưng u bướu từng chuỗi, cây còi cọc và héo vào buổi trưa dù đủ nước.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Đất trồng tái sử dụng"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Meloidogyne spp."
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Đất & Rễ"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Cần thay giá thể ngay"
+        }
+      ],
+      "affectedPlants": [
+        "Bonsai"
+      ],
+      "relatedIds": [
+        "benh-phan-trang-oidium",
+        "benh-rep-vay-nau",
+        "benh-gi-sat"
+      ]
+    }
+  },
+  {
+    "id": "benh-moc-xam",
+    "kind": "disease",
+    "publishedAt": "2026-09-16",
+    "title": "Bệnh Mốc xám",
+    "scientificName": "Botrytis cinerea",
+    "metaNote": "Độ ẩm > 85%",
+    "category": "indoor",
+    "severity": "moderate",
+    "imageUrl": "/plant-guide/powdery-mildew.jpg",
+    "imageAlt": "Lá và hoa bị mốc xám",
+    "tag": {
+      "label": "Bệnh nấm",
+      "icon": "fungus"
+    },
+    "summary": "Lớp mốc xám tro phủ hoa và lá già, phần mô bị bệnh mềm nhũn rồi khô teo.",
+    "footnote": {
+      "text": "Cắt tỉa cho thông thoáng",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-moc-xam",
+      "description": "Lớp mốc xám tro phủ hoa và lá già, phần mô bị bệnh mềm nhũn rồi khô teo.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Độ ẩm > 85%"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Botrytis cinerea"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh nấm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Trung bình"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Cắt tỉa cho thông thoáng"
+        }
+      ],
+      "affectedPlants": [
+        "Cây trong nhà"
+      ],
+      "relatedIds": [
+        "benh-dom-la-cercospora",
+        "benh-thoi-re-do-ung-nuoc",
+        "benh-nhen-do"
+      ]
+    }
+  },
+  {
+    "id": "benh-tao-nau-diatom",
+    "kind": "disease",
+    "publishedAt": "2026-09-15",
+    "title": "Bệnh Tảo nâu (Diatom)",
+    "scientificName": "Bacillariophyta",
+    "metaNote": "Bể mới thiết lập",
+    "category": "aquatic",
+    "severity": "mild",
+    "imageUrl": "/plant-guide/powdery-mildew.jpg",
+    "imageAlt": "Tảo nâu phủ trên lá thủy sinh",
+    "tag": {
+      "label": "Tảo hại",
+      "icon": "leaf"
+    },
+    "summary": "Lớp phủ màu nâu bụi trên lá và đá, lau nhẹ là sạch, thường tự hết sau vài tuần.",
+    "footnote": {
+      "text": "Thả ốc Nerita dọn tảo",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-tao-nau-diatom",
+      "description": "Lớp phủ màu nâu bụi trên lá và đá, lau nhẹ là sạch, thường tự hết sau vài tuần.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Tảo hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Bể mới thiết lập"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Bacillariophyta"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Tảo hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nhẹ"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây thủy sinh"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Thả ốc Nerita dọn tảo"
+        }
+      ],
+      "affectedPlants": [
+        "Cây thủy sinh"
+      ],
+      "relatedIds": [
+        "benh-tao-soi-bam-la",
+        "benh-thoi-than-cay-thuy-sinh",
+        "benh-oc-buou-hai-cay-thuy-sinh"
+      ]
+    }
+  },
+  {
+    "id": "benh-loet-cam",
+    "kind": "disease",
+    "publishedAt": "2026-09-14",
+    "title": "Bệnh Loét cam",
+    "scientificName": "Xanthomonas citri",
+    "metaNote": "Cây có múi",
+    "category": "fruit",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/cercospora-leaf-spot.jpg",
+    "imageAlt": "Lá cam bị bệnh loét",
+    "tag": {
+      "label": "Bệnh vi khuẩn",
+      "icon": "leaf"
+    },
+    "summary": "Vết loét sần sùi nâu nhạt có quầng vàng trên lá, cành và quả, quả dễ rụng sớm.",
+    "footnote": {
+      "text": "Lây lan cực nhanh",
+      "icon": "alert",
+      "tone": "danger"
+    },
+    "detail": {
+      "id": "benh-loet-cam",
+      "description": "Vết loét sần sùi nâu nhạt có quầng vàng trên lá, cành và quả, quả dễ rụng sớm.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Bệnh vi khuẩn"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Cây có múi"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Xanthomonas citri"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Bệnh vi khuẩn"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Lây lan cực nhanh"
+        }
+      ],
+      "affectedPlants": [
+        "Cây ăn quả"
+      ],
+      "relatedIds": [
+        "benh-than-thu-anthracnose",
+        "benh-suong-mai",
+        "benh-bo-hong"
+      ]
+    }
+  },
+  {
+    "id": "benh-sau-duc-than",
+    "kind": "disease",
+    "publishedAt": "2026-09-13",
+    "title": "Bệnh Sâu đục thân",
+    "scientificName": "Zeuzera coffeae",
+    "metaNote": "Cây ăn quả lâu năm",
+    "category": "fruit",
+    "severity": "severe",
+    "imageUrl": "/plant-guide/root-rot.jpg",
+    "imageAlt": "Thân cây bị sâu đục",
+    "tag": {
+      "label": "Côn trùng hại",
+      "icon": "insect"
+    },
+    "summary": "Lỗ đục nhỏ trên thân có mùn cưa đùn ra, cành phía trên héo đột ngột.",
+    "footnote": {
+      "text": "Bơm thuốc vào lỗ đục",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "benh-sau-duc-than",
+      "description": "Lỗ đục nhỏ trên thân có mùn cưa đùn ra, cành phía trên héo đột ngột.",
+      "quickFacts": [
+        {
+          "label": "Nhóm tác nhân",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Điều kiện thường gặp",
+          "value": "Cây ăn quả lâu năm"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        }
+      ],
+      "symptoms": [],
+      "causeIntro": "",
+      "causes": [],
+      "treatmentSteps": [],
+      "prevention": [],
+      "infoRows": [
+        {
+          "label": "Tác nhân",
+          "value": "Zeuzera coffeae"
+        },
+        {
+          "label": "Loại bệnh",
+          "value": "Côn trùng hại"
+        },
+        {
+          "label": "Mức độ",
+          "value": "Nguy hiểm"
+        },
+        {
+          "label": "Phổ biến ở",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Khuyến nghị",
+          "value": "Bơm thuốc vào lỗ đục"
+        }
+      ],
+      "affectedPlants": [
+        "Cây ăn quả"
+      ],
+      "relatedIds": [
+        "benh-than-thu-anthracnose",
+        "benh-suong-mai",
+        "benh-bo-hong"
+      ]
+    }
+  },
+  {
+    "id": "cay-trau-ba-pothos",
+    "kind": "care",
+    "publishedAt": "2026-09-12",
+    "title": "Cây Trầu Bà (Pothos)",
+    "scientificName": "Epipremnum aureum",
+    "metaNote": "Nhu cầu sáng: Trung bình",
+    "category": "indoor",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Trầu Bà",
+    "tag": {
+      "label": "Cây nội thất",
+      "icon": "leaf"
+    },
+    "summary": "Hướng dẫn giâm cành trong nước, cắt tỉa dây dài và xử lý vàng lá do tưới quá tay.",
+    "footnote": {
+      "text": "Tưới khi mặt đất khô 2 cm",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-trau-ba-pothos",
+      "description": "Hướng dẫn giâm cành trong nước, cắt tỉa dây dài và xử lý vàng lá do tưới quá tay.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Cây nội thất"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Nhu cầu sáng: Trung bình"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tưới khi mặt đất khô 2 cm"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Tưới khi mặt đất khô 2 cm"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Epipremnum aureum"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Cây nội thất"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Nhu cầu sáng: Trung bình"
+        }
+      ],
+      "relatedIds": [
+        "cay-kim-tien-zz-plant",
+        "cay-luoi-ho-snake-plant",
+        "cay-lan-y-peace-lily"
+      ]
+    }
+  },
+  {
+    "id": "cay-lan-y-peace-lily",
+    "kind": "care",
+    "publishedAt": "2026-09-11",
+    "title": "Cây Lan Ý (Peace Lily)",
+    "scientificName": "Spathiphyllum wallisii",
+    "metaNote": "Ưa bóng râm",
+    "category": "indoor",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Lan Ý",
+    "tag": {
+      "label": "Lọc không khí",
+      "icon": "air"
+    },
+    "summary": "Cách giữ ẩm đều cho bầu rễ, kích ra hoa trắng và cắt bỏ lá già sát gốc.",
+    "footnote": {
+      "text": "Tưới 2-3 lần/tuần",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-lan-y-peace-lily",
+      "description": "Cách giữ ẩm đều cho bầu rễ, kích ra hoa trắng và cắt bỏ lá già sát gốc.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Lọc không khí"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Ưa bóng râm"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tưới 2-3 lần/tuần"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Tưới 2-3 lần/tuần"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Spathiphyllum wallisii"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Lọc không khí"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Ưa bóng râm"
+        }
+      ],
+      "relatedIds": [
+        "cay-kim-tien-zz-plant",
+        "cay-luoi-ho-snake-plant",
+        "cay-trau-ba-pothos"
+      ]
+    }
+  },
+  {
+    "id": "cay-bang-singapore",
+    "kind": "care",
+    "publishedAt": "2026-09-10",
+    "title": "Cây Bàng Singapore",
+    "scientificName": "Ficus lyrata",
+    "metaNote": "Nhu cầu sáng: Cao",
+    "category": "indoor",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Bàng Singapore",
+    "tag": {
+      "label": "Cây nội thất",
+      "icon": "leaf"
+    },
+    "summary": "Xoay chậu định kỳ để tán cân đối, lau bóng lá và phòng rụng lá khi đổi chỗ đặt.",
+    "footnote": {
+      "text": "Ánh sáng tán xạ mạnh",
+      "icon": "light",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-bang-singapore",
+      "description": "Xoay chậu định kỳ để tán cân đối, lau bóng lá và phòng rụng lá khi đổi chỗ đặt.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Cây nội thất"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Nhu cầu sáng: Cao"
+        },
+        {
+          "icon": "sun",
+          "label": "Lưu ý",
+          "value": "Ánh sáng tán xạ mạnh"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Ficus lyrata"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Cây nội thất"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Nhu cầu sáng: Cao"
+        }
+      ],
+      "relatedIds": [
+        "cay-kim-tien-zz-plant",
+        "cay-luoi-ho-snake-plant",
+        "cay-trau-ba-pothos"
+      ]
+    }
+  },
+  {
+    "id": "cay-sen-da-nau",
+    "kind": "care",
+    "publishedAt": "2026-09-09",
+    "title": "Cây Sen Đá Nâu",
+    "scientificName": "Echeveria 'Chocolate'",
+    "metaNote": "Chịu hạn xuất sắc",
+    "category": "succulent",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Sen Đá Nâu",
+    "tag": {
+      "label": "Mọng nước",
+      "icon": "leaf"
+    },
+    "summary": "Hướng dẫn phối giá thể thoát nước, tưới ngấm rồi để khô hoàn toàn và tách nhánh con.",
+    "footnote": {
+      "text": "Tưới ít: 7-10 ngày/lần",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-sen-da-nau",
+      "description": "Hướng dẫn phối giá thể thoát nước, tưới ngấm rồi để khô hoàn toàn và tách nhánh con.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Mọng nước"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Chịu hạn xuất sắc"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tưới ít: 7-10 ngày/lần"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Tưới ít: 7-10 ngày/lần"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Echeveria 'Chocolate'"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Mọng nước"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Sen đá & Mọng nước"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Chịu hạn xuất sắc"
+        }
+      ],
+      "relatedIds": [
+        "cay-xuong-rong-tai-tho",
+        "cay-ngoc-bich-jade-plant",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-xuong-rong-tai-tho",
+    "kind": "care",
+    "publishedAt": "2026-09-08",
+    "title": "Cây Xương Rồng Tai Thỏ",
+    "scientificName": "Opuntia microdasys",
+    "metaNote": "Nhu cầu sáng: Cao",
+    "category": "succulent",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Xương Rồng Tai Thỏ",
+    "tag": {
+      "label": "Mọng nước",
+      "icon": "leaf"
+    },
+    "summary": "Cách đặt cây nơi nắng trực tiếp, hạn chế tưới mùa đông và đeo găng khi thay chậu.",
+    "footnote": {
+      "text": "Nắng trực tiếp 4-6 giờ",
+      "icon": "light",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-xuong-rong-tai-tho",
+      "description": "Cách đặt cây nơi nắng trực tiếp, hạn chế tưới mùa đông và đeo găng khi thay chậu.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Mọng nước"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Nhu cầu sáng: Cao"
+        },
+        {
+          "icon": "sun",
+          "label": "Lưu ý",
+          "value": "Nắng trực tiếp 4-6 giờ"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Opuntia microdasys"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Mọng nước"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Sen đá & Mọng nước"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Nhu cầu sáng: Cao"
+        }
+      ],
+      "relatedIds": [
+        "cay-sen-da-nau",
+        "cay-ngoc-bich-jade-plant",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-co-lan-chi",
+    "kind": "care",
+    "publishedAt": "2026-09-07",
+    "title": "Cây Cỏ Lan Chi",
+    "scientificName": "Chlorophytum comosum",
+    "metaNote": "Dễ nhân giống",
+    "category": "indoor",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Cỏ Lan Chi",
+    "tag": {
+      "label": "Lọc không khí",
+      "icon": "air"
+    },
+    "summary": "Hướng dẫn tách cây con từ ngồng, bón phân loãng và xử lý cháy đầu lá do nước máy.",
+    "footnote": {
+      "text": "Tưới 2 lần/tuần",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-co-lan-chi",
+      "description": "Hướng dẫn tách cây con từ ngồng, bón phân loãng và xử lý cháy đầu lá do nước máy.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Lọc không khí"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Dễ nhân giống"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tưới 2 lần/tuần"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Tưới 2 lần/tuần"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Chlorophytum comosum"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Lọc không khí"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Dễ nhân giống"
+        }
+      ],
+      "relatedIds": [
+        "cay-kim-tien-zz-plant",
+        "cay-luoi-ho-snake-plant",
+        "cay-trau-ba-pothos"
+      ]
+    }
+  },
+  {
+    "id": "cay-sanh-bonsai",
+    "kind": "care",
+    "publishedAt": "2026-09-06",
+    "title": "Cây Sanh Bonsai",
+    "scientificName": "Ficus microcarpa",
+    "metaNote": "Thế dáng trực",
+    "category": "bonsai",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Sanh Bonsai",
+    "tag": {
+      "label": "Bonsai",
+      "icon": "leaf"
+    },
+    "summary": "Kỹ thuật uốn dây, cắt tỉa tạo tán, thay chậu và cắt rễ định kỳ 2 năm/lần.",
+    "footnote": {
+      "text": "Bón phân hữu cơ 1 lần/tháng",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-sanh-bonsai",
+      "description": "Kỹ thuật uốn dây, cắt tỉa tạo tán, thay chậu và cắt rễ định kỳ 2 năm/lần.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Bonsai"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Thế dáng trực"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Bón phân hữu cơ 1 lần/tháng"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Ficus microcarpa"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Thế dáng trực"
+        }
+      ],
+      "relatedIds": [
+        "cay-tung-la-han-bonsai",
+        "cay-kim-quyt-bonsai",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-tung-la-han-bonsai",
+    "kind": "care",
+    "publishedAt": "2026-09-05",
+    "title": "Cây Tùng La Hán Bonsai",
+    "scientificName": "Podocarpus macrophyllus",
+    "metaNote": "Sinh trưởng chậm",
+    "category": "bonsai",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Tùng La Hán Bonsai",
+    "tag": {
+      "label": "Bonsai",
+      "icon": "leaf"
+    },
+    "summary": "Hướng dẫn tỉa đọt non tạo tầng, kiểm soát độ ẩm giá thể và phòng nấm rễ mùa mưa.",
+    "footnote": {
+      "text": "Nắng sáng 3-4 giờ",
+      "icon": "light",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-tung-la-han-bonsai",
+      "description": "Hướng dẫn tỉa đọt non tạo tầng, kiểm soát độ ẩm giá thể và phòng nấm rễ mùa mưa.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Bonsai"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Sinh trưởng chậm"
+        },
+        {
+          "icon": "sun",
+          "label": "Lưu ý",
+          "value": "Nắng sáng 3-4 giờ"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Podocarpus macrophyllus"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Sinh trưởng chậm"
+        }
+      ],
+      "relatedIds": [
+        "cay-sanh-bonsai",
+        "cay-kim-quyt-bonsai",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-kim-quyt-bonsai",
+    "kind": "care",
+    "publishedAt": "2026-09-04",
+    "title": "Cây Kim Quýt Bonsai",
+    "scientificName": "Triphasia trifolia",
+    "metaNote": "Cây cảnh ra quả",
+    "category": "bonsai",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Kim Quýt Bonsai",
+    "tag": {
+      "label": "Bonsai",
+      "icon": "leaf"
+    },
+    "summary": "Cách tạo dáng, xử lý ra hoa đậu quả đúng dịp Tết và phòng rệp sáp bám cành.",
+    "footnote": {
+      "text": "Tưới đều 1 lần/ngày",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-kim-quyt-bonsai",
+      "description": "Cách tạo dáng, xử lý ra hoa đậu quả đúng dịp Tết và phòng rệp sáp bám cành.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Bonsai"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Cây cảnh ra quả"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tưới đều 1 lần/ngày"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Tưới đều 1 lần/ngày"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Triphasia trifolia"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Bonsai"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Cây cảnh ra quả"
+        }
+      ],
+      "relatedIds": [
+        "cay-sanh-bonsai",
+        "cay-tung-la-han-bonsai",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-ray-thuy-sinh-anubias",
+    "kind": "care",
+    "publishedAt": "2026-09-03",
+    "title": "Cây Ráy Thủy Sinh (Anubias)",
+    "scientificName": "Anubias barteri",
+    "metaNote": "Nhu cầu sáng: Thấp",
+    "category": "aquatic",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Ráy Thủy Sinh",
+    "tag": {
+      "label": "Thủy sinh",
+      "icon": "leaf"
+    },
+    "summary": "Hướng dẫn buộc thân rễ lên lũa, đá; tránh vùi thân xuống nền và cắt bỏ lá già.",
+    "footnote": {
+      "text": "Ánh sáng tán xạ nhẹ",
+      "icon": "light",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-ray-thuy-sinh-anubias",
+      "description": "Hướng dẫn buộc thân rễ lên lũa, đá; tránh vùi thân xuống nền và cắt bỏ lá già.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Thủy sinh"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Nhu cầu sáng: Thấp"
+        },
+        {
+          "icon": "sun",
+          "label": "Lưu ý",
+          "value": "Ánh sáng tán xạ nhẹ"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Anubias barteri"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Thủy sinh"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây thủy sinh"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Nhu cầu sáng: Thấp"
+        }
+      ],
+      "relatedIds": [
+        "cay-duong-xi-java",
+        "cay-rong-duoi-cho",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-duong-xi-java",
+    "kind": "care",
+    "publishedAt": "2026-09-02",
+    "title": "Cây Dương Xỉ Java",
+    "scientificName": "Microsorum pteropus",
+    "metaNote": "Dễ chăm sóc",
+    "category": "aquatic",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Dương Xỉ Java",
+    "tag": {
+      "label": "Thủy sinh",
+      "icon": "leaf"
+    },
+    "summary": "Kỹ thuật gắn lên lũa, nhân giống từ cây con trên lá và xử lý lá đen do thiếu dinh dưỡng.",
+    "footnote": {
+      "text": "Thay 20% nước mỗi tuần",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-duong-xi-java",
+      "description": "Kỹ thuật gắn lên lũa, nhân giống từ cây con trên lá và xử lý lá đen do thiếu dinh dưỡng.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Thủy sinh"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Dễ chăm sóc"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Thay 20% nước mỗi tuần"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Thay 20% nước mỗi tuần"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Microsorum pteropus"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Thủy sinh"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây thủy sinh"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Dễ chăm sóc"
+        }
+      ],
+      "relatedIds": [
+        "cay-ray-thuy-sinh-anubias",
+        "cay-rong-duoi-cho",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-rong-duoi-cho",
+    "kind": "care",
+    "publishedAt": "2026-09-01",
+    "title": "Cây Rong Đuôi Chó",
+    "scientificName": "Ceratophyllum demersum",
+    "metaNote": "Sinh trưởng nhanh",
+    "category": "aquatic",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Rong Đuôi Chó",
+    "tag": {
+      "label": "Lọc nước",
+      "icon": "air"
+    },
+    "summary": "Hướng dẫn thả nổi hoặc trồng nền, tỉa bớt khi mọc dày để hạn chế tảo và giữ nước trong.",
+    "footnote": {
+      "text": "Tỉa bớt 2 tuần/lần",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-rong-duoi-cho",
+      "description": "Hướng dẫn thả nổi hoặc trồng nền, tỉa bớt khi mọc dày để hạn chế tảo và giữ nước trong.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Lọc nước"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Sinh trưởng nhanh"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tỉa bớt 2 tuần/lần"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Ceratophyllum demersum"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Lọc nước"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây thủy sinh"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Sinh trưởng nhanh"
+        }
+      ],
+      "relatedIds": [
+        "cay-ray-thuy-sinh-anubias",
+        "cay-duong-xi-java",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-buoi-dien",
+    "kind": "care",
+    "publishedAt": "2026-08-31",
+    "title": "Cây Bưởi Diễn",
+    "scientificName": "Citrus maxima",
+    "metaNote": "Ưa nắng toàn phần",
+    "category": "fruit",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Bưởi Diễn",
+    "tag": {
+      "label": "Cây ăn quả",
+      "icon": "leaf"
+    },
+    "summary": "Lịch bón phân theo giai đoạn, kỹ thuật khoanh vỏ kích ra hoa và tỉa cành sau thu hoạch.",
+    "footnote": {
+      "text": "Tưới đẫm 2-3 ngày/lần",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-buoi-dien",
+      "description": "Lịch bón phân theo giai đoạn, kỹ thuật khoanh vỏ kích ra hoa và tỉa cành sau thu hoạch.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Cây ăn quả"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Ưa nắng toàn phần"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tưới đẫm 2-3 ngày/lần"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Tưới đẫm 2-3 ngày/lần"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Citrus maxima"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Ưa nắng toàn phần"
+        }
+      ],
+      "relatedIds": [
+        "cay-chanh-day",
+        "cay-oi-le",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-chanh-day",
+    "kind": "care",
+    "publishedAt": "2026-08-30",
+    "title": "Cây Chanh Dây",
+    "scientificName": "Passiflora edulis",
+    "metaNote": "Leo giàn",
+    "category": "fruit",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Chanh Dây",
+    "tag": {
+      "label": "Cây ăn quả",
+      "icon": "leaf"
+    },
+    "summary": "Hướng dẫn làm giàn, bấm ngọn cho ra nhánh cấp 2 và thụ phấn bổ sung bằng tay.",
+    "footnote": {
+      "text": "Nắng trực tiếp 6-8 giờ",
+      "icon": "light",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-chanh-day",
+      "description": "Hướng dẫn làm giàn, bấm ngọn cho ra nhánh cấp 2 và thụ phấn bổ sung bằng tay.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Cây ăn quả"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Leo giàn"
+        },
+        {
+          "icon": "sun",
+          "label": "Lưu ý",
+          "value": "Nắng trực tiếp 6-8 giờ"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Passiflora edulis"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Leo giàn"
+        }
+      ],
+      "relatedIds": [
+        "cay-buoi-dien",
+        "cay-oi-le",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-oi-le",
+    "kind": "care",
+    "publishedAt": "2026-08-29",
+    "title": "Cây Ổi Lê",
+    "scientificName": "Psidium guajava",
+    "metaNote": "Dễ trồng chậu",
+    "category": "fruit",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Ổi Lê",
+    "tag": {
+      "label": "Cây ăn quả",
+      "icon": "leaf"
+    },
+    "summary": "Cách trồng ổi trong chậu ban công, bao trái chống ruồi vàng và bón kali tăng độ ngọt.",
+    "footnote": {
+      "text": "Bón kali trước thu hoạch",
+      "icon": "treatment",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-oi-le",
+      "description": "Cách trồng ổi trong chậu ban công, bao trái chống ruồi vàng và bón kali tăng độ ngọt.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Cây ăn quả"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Dễ trồng chậu"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Bón kali trước thu hoạch"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Psidium guajava"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây ăn quả"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Dễ trồng chậu"
+        }
+      ],
+      "relatedIds": [
+        "cay-buoi-dien",
+        "cay-chanh-day",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  },
+  {
+    "id": "cay-thuong-xuan-ivy",
+    "kind": "care",
+    "publishedAt": "2026-08-28",
+    "title": "Cây Thường Xuân (Ivy)",
+    "scientificName": "Hedera helix",
+    "metaNote": "Ưa khí hậu mát",
+    "category": "indoor",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Thường Xuân",
+    "tag": {
+      "label": "Lọc không khí",
+      "icon": "air"
+    },
+    "summary": "Hướng dẫn trồng giỏ treo, phun sương giữ ẩm và phòng nhện đỏ khi để gần điều hòa.",
+    "footnote": {
+      "text": "Phun sương hằng ngày",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-thuong-xuan-ivy",
+      "description": "Hướng dẫn trồng giỏ treo, phun sương giữ ẩm và phòng nhện đỏ khi để gần điều hòa.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Lọc không khí"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Ưa khí hậu mát"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Phun sương hằng ngày"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Phun sương hằng ngày"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Hedera helix"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Lọc không khí"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Ưa khí hậu mát"
+        }
+      ],
+      "relatedIds": [
+        "cay-kim-tien-zz-plant",
+        "cay-luoi-ho-snake-plant",
+        "cay-trau-ba-pothos"
+      ]
+    }
+  },
+  {
+    "id": "cay-phat-tai-dracaena",
+    "kind": "care",
+    "publishedAt": "2026-08-27",
+    "title": "Cây Phát Tài (Dracaena)",
+    "scientificName": "Dracaena fragrans",
+    "metaNote": "Chịu bóng tốt",
+    "category": "indoor",
+    "imageUrl": "/plant-guide/zz-plant.jpg",
+    "imageAlt": "Cây Phát Tài",
+    "tag": {
+      "label": "Cây nội thất",
+      "icon": "leaf"
+    },
+    "summary": "Cách trồng thủy canh hoặc trồng đất, thay nước định kỳ và xử lý vàng chóp lá.",
+    "footnote": {
+      "text": "Tưới ít: 7 ngày/lần",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-phat-tai-dracaena",
+      "description": "Cách trồng thủy canh hoặc trồng đất, thay nước định kỳ và xử lý vàng chóp lá.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Cây nội thất"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Chịu bóng tốt"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tưới ít: 7 ngày/lần"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Tưới ít: 7 ngày/lần"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Dracaena fragrans"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Cây nội thất"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Cây trong nhà"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Chịu bóng tốt"
+        }
+      ],
+      "relatedIds": [
+        "cay-kim-tien-zz-plant",
+        "cay-luoi-ho-snake-plant",
+        "cay-trau-ba-pothos"
+      ]
+    }
+  },
+  {
+    "id": "cay-ngoc-bich-jade-plant",
+    "kind": "care",
+    "publishedAt": "2026-08-26",
+    "title": "Cây Ngọc Bích (Jade Plant)",
+    "scientificName": "Crassula ovata",
+    "metaNote": "Dễ nhân giống",
+    "category": "succulent",
+    "imageUrl": "/plant-guide/snake-plant.jpg",
+    "imageAlt": "Cây Ngọc Bích",
+    "tag": {
+      "label": "Mọng nước",
+      "icon": "leaf"
+    },
+    "summary": "Hướng dẫn giâm lá và giâm cành, tạo dáng bonsai mini và kích lá đỏ viền khi đủ nắng.",
+    "footnote": {
+      "text": "Tưới ít: 10-14 ngày/lần",
+      "icon": "water",
+      "tone": "default"
+    },
+    "detail": {
+      "id": "cay-ngoc-bich-jade-plant",
+      "description": "Hướng dẫn giâm lá và giâm cành, tạo dáng bonsai mini và kích lá đỏ viền khi đủ nắng.",
+      "careFacts": [
+        {
+          "icon": "sprout",
+          "label": "Nhóm cây",
+          "value": "Mọng nước"
+        },
+        {
+          "icon": "sun",
+          "label": "Đặc điểm",
+          "value": "Dễ nhân giống"
+        },
+        {
+          "icon": "droplet",
+          "label": "Lưu ý",
+          "value": "Tưới ít: 10-14 ngày/lần"
+        }
+      ],
+      "careTopics": [],
+      "commonIssues": [],
+      "schedule": [
+        {
+          "label": "Tưới nước",
+          "value": "Tưới ít: 10-14 ngày/lần"
+        }
+      ],
+      "infoRows": [
+        {
+          "label": "Tên khoa học",
+          "value": "Crassula ovata"
+        },
+        {
+          "label": "Nhóm",
+          "value": "Mọng nước"
+        },
+        {
+          "label": "Danh mục",
+          "value": "Sen đá & Mọng nước"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Dễ nhân giống"
+        }
+      ],
+      "relatedIds": [
+        "cay-sen-da-nau",
+        "cay-xuong-rong-tai-tho",
+        "cay-kim-tien-zz-plant"
+      ]
+    }
+  }
+]
