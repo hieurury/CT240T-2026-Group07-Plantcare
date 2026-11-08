@@ -136,6 +136,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/plant/**", "/plants/**").authenticated()
                         .requestMatchers("/plant-type/**", "/plant-types/**").permitAll()
                         .requestMatchers("/disease/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/guides/**").permitAll()
                         .requestMatchers("/ai/diagnose").permitAll()
                         .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/ai/**").authenticated()

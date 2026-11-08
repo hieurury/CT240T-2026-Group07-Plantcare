@@ -54,6 +54,13 @@ export const HealthAssessmentPage: React.FC = () => {
     };
   }, [reloadKey]);
 
+  // Thêm cây mới ở bất kỳ tab nào (modal ở pages/garden/index.tsx) thì tải lại danh sách cây
+  useEffect(() => {
+    const handlePlantAdded = () => setReloadKey((key) => key + 1);
+    window.addEventListener('garden:plant-added', handlePlantAdded);
+    return () => window.removeEventListener('garden:plant-added', handlePlantAdded);
+  }, []);
+
   if (state.phase === 'loading') {
     return (
       <div

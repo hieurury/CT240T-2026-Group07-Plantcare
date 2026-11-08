@@ -1,6 +1,5 @@
 import type {
   DiseaseSeverity,
-  GuideCategory,
   GuideCategoryFilter,
   GuideSortOption,
   SelectOption,
@@ -31,10 +30,6 @@ export const GUIDE_CATEGORY_OPTIONS: SelectOption<GuideCategoryFilter>[] = [
   { value: "aquatic", label: "Cây thủy sinh" },
   { value: "fruit", label: "Cây ăn quả" },
 ];
-
-export const getCategoryLabel = (category: GuideCategory) =>
-  GUIDE_CATEGORY_OPTIONS.find((option) => option.value === category)?.label ??
-  category;
 
 // Màu nhãn mức độ dùng chung cho thẻ danh sách và trang chi tiết.
 export const SEVERITY_META: Record<

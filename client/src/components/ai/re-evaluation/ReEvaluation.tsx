@@ -6,17 +6,19 @@ import {
   Sprout,
   HeartPulse,
   Award,
-  ChevronLeft,
   X,
-  Radio,
   Sun,
   ShieldCheck,
   Layers,
 } from 'lucide-react';
 import { mockReEvaluationData } from '../../../data/mockReEvaluation';
+import { gardenApiService, type PlantDTO } from '../../../services/gardenService';
 
 export interface ReEvaluationProps {
   initialData?: typeof mockReEvaluationData;
+  plants?: PlantDTO[];
+  selectedPlantId?: number | string;
+  onSelectPlantId?: (id: number | string) => void;
   onStatusUpdate?: () => void;
   onNavigateToDiagnose?: () => void;
   className?: string;
@@ -24,6 +26,9 @@ export interface ReEvaluationProps {
 
 export const ReEvaluation: React.FC<ReEvaluationProps> = ({
   initialData = mockReEvaluationData,
+  plants = [],
+  selectedPlantId,
+  onSelectPlantId,
   onStatusUpdate,
   onNavigateToDiagnose,
   className = '',
@@ -31,7 +36,16 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
   const [data] = useState(initialData);
   const [statusUpdated, setStatusUpdated] = useState(false);
 
-  const handleUpdateStatus = () => {
+  const activePlant = plants.find((p) => String(p.id) === String(selectedPlantId)) || null;
+
+  const handleUpdateStatus = async () => {
+    if (selectedPlantId && Number(selectedPlantId) > 0) {
+      try {
+        await gardenApiService.updateUserPlantHealth(Number(selectedPlantId), 'HEALTHY');
+      } catch (err) {
+        console.warn('Lỗi khi cập nhật trạng thái cây:', err);
+      }
+    }
     setStatusUpdated(true);
     if (onStatusUpdate) {
       onStatusUpdate();
@@ -62,36 +76,15 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
         </div>
       )}
 
-      {/* 1. Header with Title & Engine status badge */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Thẩm định tiến độ phục hồi bằng AI
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Đối chiếu hình thái lá cây trước và sau điều trị kết hợp dữ liệu chăm sóc thực tế để
-            đánh giá mức độ hồi phục.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Engine status badge */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#f0f9ff] border border-[#bae6fd] px-3.5 py-1 text-xs font-semibold text-[#0284c7] shadow-2xs shrink-0">
-            <Radio size={13} className="text-[#0284c7] animate-pulse" />
-            <span>AI Health Engine sẵn sàng</span>
-          </div>
-
-          {onNavigateToDiagnose && (
-            <button
-              type="button"
-              onClick={onNavigateToDiagnose}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 transition cursor-pointer"
-            >
-              <ChevronLeft size={13} className="text-slate-500" />
-              <span>Quay lại chẩn đoán</span>
-            </button>
-          )}
-        </div>
+      {/* 1. Header with Title */}
+      <div>
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          Thẩm định tiến độ phục hồi bằng AI
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Đối chiếu hình thái lá cây trước và sau điều trị kết hợp dữ liệu chăm sóc thực tế để
+          đánh giá mức độ hồi phục.
+        </p>
       </div>
 
       {/* 2. Main Two-Column Layout (Cohesive with AiDiagnosisView) */}
@@ -177,23 +170,63 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
               </div>
             </div>
 
-            {/* Plant Information Summary */}
-            <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 p-3.5 flex items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="size-9 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-800 shrink-0">
-                  <Sprout size={18} />
+            {/* Plant Selection & Information Summary */}
+            <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 p-3.5 space-y-3 text-xs">
+              {plants && plants.length > 0 && onSelectPlantId && (
+                <div className="space-y-1">
+                  <label htmlFor="select-plant-reeval" className="text-[11px] font-bold text-slate-700">
+                    Chọn cây trong vườn để thẩm định lại:
+                  </label>
+                  <select
+                    id="select-plant-reeval"
+                    value={selectedPlantId || ''}
+                    onChange={(e) => onSelectPlantId(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00b074]/30"
+                  >
+                    {plants.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.plantName} {p.location ? `(${p.location})` : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div className="min-w-0">
-                  <div className="font-bold text-slate-900 truncate">{data.plantName}</div>
-                  <div className="text-[11px] text-slate-500 truncate">{data.plantTypeName}</div>
-                </div>
-              </div>
+              )}
 
-              <div className="text-right shrink-0">
-                <span className="inline-block rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-                  {statusUpdated ? 'Khỏe mạnh (HEALTHY)' : 'Nhiễm bệnh (DISEASED)'}
-                </span>
-                <div className="text-[10px] text-slate-400 mt-0.5">Điều trị 11 ngày qua</div>
+              <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-200/60">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="size-9 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-800 shrink-0">
+                    <Sprout size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 truncate">
+                      {activePlant ? activePlant.plantName : data.plantName}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {activePlant
+                        ? (activePlant.location ? `Vị trí: ${activePlant.location}` : 'Cây trong vườn')
+                        : data.plantTypeName}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    statusUpdated || activePlant?.healthStatus === 'HEALTHY'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : activePlant?.healthStatus === 'MONITORING'
+                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                      : 'bg-rose-50 border border-rose-200 text-rose-700'
+                  }`}>
+                    {statusUpdated
+                      ? 'Khỏe mạnh (HEALTHY)'
+                      : activePlant?.healthStatus === 'HEALTHY'
+                      ? 'Khỏe mạnh (HEALTHY)'
+                      : activePlant?.healthStatus === 'MONITORING'
+                      ? 'Cần chú ý (MONITORING)'
+                      : 'Nhiễm bệnh (DISEASED)'}
+                  </span>
+                  <div className="text-[10px] text-slate-400 mt-0.5">Tiến độ phục hồi</div>
+                </div>
               </div>
             </div>
           </div>

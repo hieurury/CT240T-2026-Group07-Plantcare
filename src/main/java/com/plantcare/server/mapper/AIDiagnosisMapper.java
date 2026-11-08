@@ -46,6 +46,7 @@ public class AIDiagnosisMapper {
         }
 
         AIDiagnosisHistoryResponse.AIDiagnosisHistoryResponseBuilder builder = AIDiagnosisHistoryResponse.builder()
+                .diagnosisStatus(entity.getDiagnosisStatus())
                 .id(entity.getId())
                 .originalImageUrl(entity.getOriginalImageUrl())
                 .thumbnailUrl(entity.getThumbnailUrl())

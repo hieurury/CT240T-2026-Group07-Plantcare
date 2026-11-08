@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronRight, Droplets, MoreHorizontal, Sparkles, AlertCircle } from 'lucide-react';
 import type { GardenPlantItem } from '../../../types/garden';
+import { normalizeImageUrl } from '../../../services/gardenService';
 
 interface GardenPlantCardProps {
   plant: GardenPlantItem;
@@ -41,7 +42,7 @@ export const GardenPlantCard: React.FC<GardenPlantCardProps> = ({ plant, onSelec
       {/* Plant Image Container */}
       <div className="relative aspect-16/10 w-full overflow-hidden bg-surface-muted">
         <img
-          src={plant.imageUrl}
+          src={normalizeImageUrl(plant.imageUrl)}
           alt={plant.name}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-103"
           loading="lazy"

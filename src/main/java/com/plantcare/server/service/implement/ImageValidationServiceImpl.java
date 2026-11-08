@@ -3,6 +3,7 @@ package com.plantcare.server.service.implement;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
 import com.plantcare.server.service.interfaces.ImageValidationService;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,6 +13,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -23,8 +25,18 @@ public class ImageValidationServiceImpl implements ImageValidationService {
     private static final double MIN_LAPLACIAN_VARIANCE = 35.0; // Nguong do net (Variance of Laplacian)
 
     private static final List<String> ALLOWED_EXTENSIONS = Arrays.asList(
-            "jpg", "jpeg", "png", "webp"
+            "jpg", "jpeg", "png", "webp", "jfif"
     );
+
+    private static final Set<String> ALLOWED_MIME_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/webp"
+    );
+
+    @PostConstruct
+    public void init() {
+        ImageIO.scanForPlugins();
+        log.info("ImageIO da san sang. Supported reader formats: {}", Arrays.toString(ImageIO.getReaderFormatNames()));
+    }
 
     @Override
     public BufferedImage validateAndRead(MultipartFile file) {
@@ -37,7 +49,10 @@ public class ImageValidationServiceImpl implements ImageValidationService {
         }
 
         String originalFilename = file.getOriginalFilename();
-        if (originalFilename == null || !hasAllowedExtension(originalFilename)) {
+        boolean validExtension = originalFilename != null && hasAllowedExtension(originalFilename);
+        boolean validMime = file.getContentType() != null && ALLOWED_MIME_TYPES.contains(file.getContentType().toLowerCase());
+
+        if (!validExtension && !validMime) {
             throw new BusinessException(ErrorCode.IMAGE_INVALID_FORMAT);
         }
 
@@ -45,11 +60,13 @@ public class ImageValidationServiceImpl implements ImageValidationService {
         try {
             image = ImageIO.read(file.getInputStream());
         } catch (IOException e) {
-            log.error("Khong the doc file anh: {}", e.getMessage());
+            log.error("Khong the doc file anh {}: {}", originalFilename, e.getMessage());
             throw new BusinessException(ErrorCode.IMAGE_INVALID_FORMAT);
         }
 
         if (image == null) {
+            log.error("Khong the giai ma hinh anh {}: ImageIO tra ve null. ContentType={}",
+                    originalFilename, file.getContentType());
             throw new BusinessException(ErrorCode.IMAGE_INVALID_FORMAT);
         }
 

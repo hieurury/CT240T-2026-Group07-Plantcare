@@ -2,11 +2,14 @@ package com.plantcare.server.service.implement;
 
 import com.plantcare.server.dto.response.AIDiagnosisHistoryResponse;
 import com.plantcare.server.dto.response.DiagnosisResponse;
+import com.plantcare.server.dto.response.PredictionItem;
 import com.plantcare.server.entity.AIDiagnosisHistory;
 import com.plantcare.server.entity.Disease;
 import com.plantcare.server.entity.Plant;
 import com.plantcare.server.entity.User;
+import com.plantcare.server.entity.UserPlantId;
 import com.plantcare.server.enums.DiagnosisStatus;
+import com.plantcare.server.enums.PlantHealthStatus;
 import com.plantcare.server.enums.SeverityLevel;
 import com.plantcare.server.exception.BusinessException;
 import com.plantcare.server.exception.ErrorCode;
@@ -14,6 +17,7 @@ import com.plantcare.server.mapper.AIDiagnosisMapper;
 import com.plantcare.server.repository.AIDiagnosisHistoryRepository;
 import com.plantcare.server.repository.DiseaseRepository;
 import com.plantcare.server.repository.PlantRepository;
+import com.plantcare.server.repository.UserPlantRepository;
 import com.plantcare.server.repository.UserRepository;
 import com.plantcare.server.service.interfaces.AIDiagnosisService;
 import com.plantcare.server.service.interfaces.ImageValidationService;
@@ -29,6 +33,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.image.BufferedImage;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -43,6 +50,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     private final AIDiagnosisHistoryRepository aiDiagnosisHistoryRepository;
     private final DiseaseRepository diseaseRepository;
     private final PlantRepository plantRepository;
+    private final UserPlantRepository userPlantRepository;
     private final UserRepository userRepository;
     private final AIDiagnosisMapper aiDiagnosisMapper;
 
@@ -58,20 +66,19 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         // 2. Luu tru anh len Supabase Storage (hoac local)
         String imageUrl = storageService.uploadImage(imageFile);
 
-        // 3. Suy luan mo hinh ONNX MobileNetV2
+        // 3. Lay thong tin Plant (neu nguoi dung chi dinh mot cay cu the tu vuon)
+        final Plant plant = (plantId != null)
+                ? plantRepository.findById(plantId).orElse(null)
+                : null;
+
+        // 4. Suy luan mo hinh ONNX MobileNetV2
         OnnxInferenceService.InferenceResult inference = onnxInferenceService.infer(bufferedImage);
 
-        // 4. Tra cuu hoac khoi tao thong tin benh tu CSDL
-        Disease disease = resolveDisease(inference.topClass);
+        // 5. Tra cuu hoac khoi tao thong tin benh tu CSDL (Thich ung thong minh theo cay trong vuon)
+        Disease disease = resolveDisease(inference.topClass, plant);
 
-        // 5. Lay thong tin User hien tai (neu co dang nhap)
+        // 6. Lay thong tin User hien tai (neu co dang nhap)
         User currentUser = getCurrentUserOptional().orElse(null);
-
-        // 6. Lay thong tin Plant (neu nguoi dung chi dinh mot cay cu the)
-        Plant plant = null;
-        if (plantId != null) {
-            plant = plantRepository.findById(plantId).orElse(null);
-        }
 
         // 7. Luu vao lich su chan doan
         AIDiagnosisHistory history = AIDiagnosisHistory.builder()
@@ -87,6 +94,24 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
 
         AIDiagnosisHistory savedHistory = aiDiagnosisHistoryRepository.save(history);
 
+        // Cap nhat healthStatus cho UserPlant neu nguoi dung lien ket voi cay trong vuon
+        if (currentUser != null && plant != null) {
+            try {
+                UserPlantId userPlantId = new UserPlantId(currentUser.getId(), plant.getId());
+                userPlantRepository.findById(userPlantId).ifPresent(userPlant -> {
+                    boolean isHealthy = disease.getDiseaseCode().toLowerCase().contains("healthy")
+                            || disease.getCommonName().toLowerCase().contains("khỏe mạnh")
+                            || disease.getSeverityLevel() == SeverityLevel.LOW;
+                    userPlant.setHealthStatus(isHealthy ? PlantHealthStatus.HEALTHY : PlantHealthStatus.DISEASED);
+                    userPlantRepository.save(userPlant);
+                    log.info("Da cap nhat healthStatus cua UserPlant (userId={}, plantId={}) thanh {}",
+                            currentUser.getId(), plant.getId(), userPlant.getHealthStatus());
+                });
+            } catch (Exception e) {
+                log.warn("Khong the cap nhat healthStatus cho UserPlant: {}", e.getMessage());
+            }
+        }
+
         // 8. Goi y loi khuyen chuyen gia (Hybrid Gemini AI neu duoc cau hinh)
         String geminiAdvice = geminiConsultantService.consultAdvice(
                 plant != null ? plant.getPlantName() : null,
@@ -95,9 +120,12 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
                 disease.getTreatmentProtocol()
         );
 
-        // 9. Dong goi ket qua tra ve
+        // 9. Thich ung danh sach du doan hang dau (top predictions) theo ngu canh cay
+        List<PredictionItem> adaptedPredictions = adaptPredictions(inference.topPredictions, plant);
+
+        // 10. Dong goi ket qua tra ve
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(savedHistory);
-        response.setTopPredictions(inference.topPredictions);
+        response.setTopPredictions(adaptedPredictions);
         response.setGeminiAdvice(geminiAdvice);
 
         log.info("Chan doan hoan tat thanh cong: History ID={}, Disease={}, Confidence={}%",
@@ -119,6 +147,11 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     public DiagnosisResponse getHistoryDetail(Integer id) {
         AIDiagnosisHistory history = aiDiagnosisHistoryRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND));
+
+        User currentUser = getCurrentUser();
+        if (history.getUser() == null || !history.getUser().getId().equals(currentUser.getId())) {
+            throw new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND);
+        }
 
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(history);
         String geminiAdvice = geminiConsultantService.consultAdvice(
@@ -149,31 +182,191 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         return response;
     }
 
-    private Disease resolveDisease(OnnxInferenceService.ClassInfo classInfo) {
-        return diseaseRepository.findByDiseaseCode(classInfo.code)
+    private Disease resolveDisease(OnnxInferenceService.ClassInfo classInfo, Plant plant) {
+        boolean isCropMatch = plant != null && OnnxInferenceService.isHostCropMatch(plant.getPlantName(), classInfo.hostCropEnglish);
+
+        // Truong hop 1: Cay trung khop truc tiep voi 14 loai cay nong nghiep trong bo du lieu goc (vi du: Ca chua, Ot, Dau tay...)
+        if (isCropMatch) {
+            String defaultProtocol = classInfo.isHealthy()
+                    ? "Cây phát triển tốt. Duy trì chế độ tưới nước đều đặn và bón phân định kỳ theo nhu cầu từng giai đoạn."
+                    : generateAdaptedProtocol(classInfo.conditionCode, classInfo.hostCropVietnamese);
+            String symptoms = "Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.vietnameseName;
+            SeverityLevel severity = classInfo.isHealthy() ? SeverityLevel.LOW : determineSeverity(classInfo.conditionCode);
+            String pathogen = classInfo.pathogenScientificName != null ? classInfo.pathogenScientificName : (classInfo.isHealthy() ? "NONE" : "UNKNOWN");
+
+            return getOrCreateDisease(classInfo.code, classInfo.vietnameseName, classInfo.englishName,
+                    defaultProtocol, symptoms, pathogen, severity);
+        }
+
+        // Truong hop 2: Cay duoc chon tu vuon (vi du: "Cây trầu bà đế vương kim cương", "Cây trầu bà", "Cây kim tiền", "Monstera"...)
+        // Nhung KHONG nam trong 14 loai cay nong nghiep cua PlantVillage -> Mo hinh ONNX dong vai tro bo nao nhan dien benh hoc thi giac!
+        if (plant != null) {
+            String plantName = plant.getPlantName().trim();
+            String slug = sanitizeSlug(plantName);
+
+            if (classInfo.isHealthy()) {
+                String code = "HEALTHY_PLANT_" + slug;
+                String commonName = plantName + " khỏe mạnh";
+                String scientificName = "Mô lá phát triển tốt (Không phát hiện mầm bệnh)";
+                String symptoms = "Mô lá phát triển tốt, màu sắc phiến lá tươi sáng, bề mặt đồng đều, không ghi nhận vết đốm hoại tử, cháy viền hay dấu hiệu nấm khuẩn.";
+                String protocol = "Bước 1 (Ánh sáng & Nhiệt độ): Đặt " + plantName + " ở nơi thoáng gió, có ánh sáng tán xạ nhẹ (tránh ánh nắng gắt trực tiếp làm cháy phiến lá).\n" +
+                                  "Bước 2 (Chế độ tưới nước): Tưới khi lớp đất mặt se khô (khoảng 2-3 lần/tuần), chú ý chậu thoát nước tốt tránh đọng nước gây thối rễ.\n" +
+                                  "Bước 3 (Dinh dưỡng & Chăm sóc): Định kỳ lau sạch bụi trên bề mặt lá bằng khăn ẩm mềm để tăng quang hợp; bón phân vi lượng hoặc phân hữu cơ định kỳ mỗi tháng.";
+                return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, "NONE", SeverityLevel.LOW);
+            } else {
+                String code = "ADAPTED_" + classInfo.conditionCode + "_" + slug;
+                String commonName = classInfo.conditionVietnamese + " trên " + plantName;
+                String scientificName = classInfo.pathogenScientificName != null ? classInfo.pathogenScientificName : "Tác nhân gây bệnh thực vật";
+                String symptoms = "Phát hiện triệu chứng " + classInfo.conditionVietnamese + " trên phiến lá của " + plantName + " qua nhận diện thị giác máy tính.";
+                String protocol = generateAdaptedProtocol(classInfo.conditionCode, plantName);
+                SeverityLevel severity = determineSeverity(classInfo.conditionCode);
+                return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, "PATHOGEN", severity);
+            }
+        }
+
+        // Truong hop 3: Chan doan tu do (khong chon cay lien ket trong vuon)
+        if (classInfo.isHealthy()) {
+            return getOrCreateDisease(
+                    "HEALTHY_PLANT",
+                    "Cây trồng khỏe mạnh",
+                    "Healthy Plant Tissue",
+                    "Cây phát triển tốt. Duy trì chế độ tưới nước và ánh sáng thích hợp theo nhu cầu từng loại cây.",
+                    "Mô lá phát triển tốt, phiến lá đồng đều, không ghi nhận vết đốm bệnh.",
+                    "NONE",
+                    SeverityLevel.LOW
+            );
+        } else {
+            String code = "PATHOLOGY_" + classInfo.conditionCode;
+            String commonName = classInfo.conditionVietnamese;
+            String scientificName = classInfo.pathogenScientificName != null ? classInfo.pathogenScientificName : classInfo.englishName;
+            String symptoms = "Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.conditionVietnamese;
+            String protocol = generateAdaptedProtocol(classInfo.conditionCode, "cây trồng");
+            SeverityLevel severity = determineSeverity(classInfo.conditionCode);
+            return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, "PATHOGEN", severity);
+        }
+    }
+
+    private Disease getOrCreateDisease(String code, String commonName, String scientificName,
+                                       String protocol, String symptoms, String pathogen, SeverityLevel severity) {
+        return diseaseRepository.findByDiseaseCode(code)
                 .orElseGet(() -> {
-                    log.info("Chua co du lieu cho ma benh '{}' trong DB, tao ban ghi khoi tao mac dinh...", classInfo.code);
-                    boolean isHealthy = classInfo.code.toLowerCase().contains("healthy");
-                    SeverityLevel severity = isHealthy ? SeverityLevel.LOW : SeverityLevel.MEDIUM;
-
-                    String protocol = isHealthy
-                            ? "Cây phát triển tốt. Duy trì chế độ tưới nước đều đặn và bón phân định kỳ theo nhu cầu từng giai đoạn."
-                            : "Bước 1 (Cơ học): Cách ly cây bệnh, cắt bỏ các lá bị tổn thương.\n" +
-                              "Bước 2 (Sinh học): Giảm độ ẩm môi trường, tưới sát gốc cây vào buổi sáng, phun chế phẩm sinh học đối kháng.\n" +
-                              "Bước 3 (Hóa học): Dùng thuốc bảo vệ thực vật chuyên dụng theo khuyến cáo kỹ thuật nông nghiệp địa phương nếu bệnh lây lan rộng.";
-
-                    Disease defaultDisease = Disease.builder()
-                            .diseaseCode(classInfo.code)
-                            .commonName(classInfo.vietnameseName)
-                            .scientificName(classInfo.englishName)
-                            .symptoms("Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.vietnameseName)
+                    log.info("Chua co du lieu cho ma benh '{}' trong DB, tao ban ghi moi: {}", code, commonName);
+                    Disease newDisease = Disease.builder()
+                            .diseaseCode(code)
+                            .commonName(commonName)
+                            .scientificName(scientificName)
+                            .symptoms(symptoms)
                             .treatmentProtocol(protocol)
-                            .pathogenType(isHealthy ? "NONE" : "UNKNOWN")
+                            .pathogenType(pathogen)
                             .severityLevel(severity)
                             .build();
-
-                    return diseaseRepository.save(defaultDisease);
+                    return diseaseRepository.save(newDisease);
                 });
+    }
+
+    private List<PredictionItem> adaptPredictions(List<PredictionItem> originalPredictions, Plant plant) {
+        if (originalPredictions == null || originalPredictions.isEmpty()) {
+            return originalPredictions;
+        }
+
+        boolean isPlantVillageCrop = false;
+        if (plant != null) {
+            for (PredictionItem item : originalPredictions) {
+                OnnxInferenceService.ClassInfo ci = onnxInferenceService.findClassByCode(item.getDiseaseCode());
+                if (ci != null && OnnxInferenceService.isHostCropMatch(plant.getPlantName(), ci.hostCropEnglish)) {
+                    isPlantVillageCrop = true;
+                    break;
+                }
+            }
+        }
+
+        // Neu cay la mot trong cac loai cay nong nghiep trong tap huan luyen goc (vi du: Ca chua), giu nguyen
+        if (isPlantVillageCrop) {
+            return originalPredictions;
+        }
+
+        // Nguoc lai, chuyen hoa thanh ten benh hoc pho bien hoac ten cay duoc chon de tranh gay nham lan
+        List<PredictionItem> adapted = new ArrayList<>();
+        for (PredictionItem item : originalPredictions) {
+            OnnxInferenceService.ClassInfo ci = onnxInferenceService.findClassByCode(item.getDiseaseCode());
+            String adaptedName;
+            if (ci != null) {
+                if (ci.isHealthy()) {
+                    adaptedName = plant != null ? plant.getPlantName() + " khỏe mạnh" : "Cây trồng khỏe mạnh";
+                } else {
+                    adaptedName = ci.conditionVietnamese;
+                }
+            } else {
+                adaptedName = item.getCommonName();
+            }
+
+            adapted.add(PredictionItem.builder()
+                    .diseaseCode(item.getDiseaseCode())
+                    .commonName(adaptedName)
+                    .confidenceScore(item.getConfidenceScore())
+                    .build());
+        }
+        return adapted;
+    }
+
+    private String generateAdaptedProtocol(String conditionCode, String plantName) {
+        if (conditionCode == null) return "Cách ly cây bệnh, cắt bỏ các lá bị tổn thương và điều chỉnh chế độ tưới nước.";
+        String lower = conditionCode.toLowerCase();
+
+        if (lower.contains("spider") || lower.contains("mite")) {
+            return "Bước 1 (Cơ học): Dùng vòi xịt nước áp lực vừa phải để rửa sạch mặt dưới phiến lá " + plantName + ", lau sạch mạng nhện đỏ.\n" +
+                   "Bước 2 (Môi trường): Tăng độ ẩm không khí xung quanh vì nhện đỏ bùng phát mạnh khi thời tiết hanh khô.\n" +
+                   "Bước 3 (Xử lý): Phun dung dịch dầu neem hữu cơ (Neem oil) hoặc xà phòng kali sinh học 2 lần/tuần cho đến khi sạch nhện.";
+        } else if (lower.contains("bacterial")) {
+            return "Bước 1 (Cắt tỉa): Ngừng ngay việc phun sương đọng nước lên mặt lá; dùng kéo đã sát trùng cồn cắt bỏ triệt để các lá thối nhũn.\n" +
+                   "Bước 2 (Vệ sinh): Để chậu " + plantName + " nơi khô thoáng gió, không tưới sũng gốc.\n" +
+                   "Bước 3 (Điều trị): Quét vôi hoặc keo liền sẹo vào vết cắt; phun thuốc sát khuẩn gốc đồng hoặc Kasugamycin nếu lây lan nhanh.";
+        } else if (lower.contains("spot") || lower.contains("mold") || lower.contains("septoria") || lower.contains("cercospora")) {
+            return "Bước 1 (Cơ học): Cách ly cây bệnh; dùng kéo khử trùng cắt bỏ các lá bị đốm nấm nặng đem tiêu hủy.\n" +
+                   "Bước 2 (Chăm sóc): Để cây nơi thoáng khí, đón ánh sáng tán xạ nhẹ, tuyệt đối không tưới ướt đọng trên lá vào chiều tối.\n" +
+                   "Bước 3 (Xử lý nấm): Phun luân phiên chế phẩm sinh học đối kháng (Trichoderma) hoặc thuốc trừ nấm phổ rộng (Mancozeb, Daconil).";
+        } else if (lower.contains("blight") || lower.contains("scorch") || lower.contains("rot")) {
+            return "Bước 1 (Cách ly): Cách ly " + plantName + " ngay lập tức; cắt sâu phần mô lá bị cháy thối đến phần mô trắng khỏe mạnh.\n" +
+                   "Bước 2 (Giá thể): Kiểm tra độ thoát nước của chậu, thay giá thể tơi xốp nếu đất bị bí chặt úng nước.\n" +
+                   "Bước 3 (Phục hồi): Giữ gốc se khô 2 ngày, sau đó phun thuốc trị nấm đối kháng sinh học kết hợp vitamin B1 kích rễ.";
+        } else if (lower.contains("mildew")) {
+            return "Bước 1: Dùng khăn mềm ẩm lau sạch lớp phấn trắng trên bề mặt lá " + plantName + ".\n" +
+                   "Bước 2: Di chuyển chậu cây ra nơi có độ thông gió tốt và ánh sáng tán xạ sáng hơn.\n" +
+                   "Bước 3: Phun dung dịch baking soda loãng (5g/lít nước) hoặc dầu neem để ức chế bào tử nấm phát triển.";
+        } else if (lower.contains("rust")) {
+            return "Bước 1: Tỉa bỏ ngay các lá có ổ bào tử rỉ sắt ở mặt dưới phiến lá.\n" +
+                   "Bước 2: Giữ khoảng cách giữa các chậu cây thông thoáng, không tưới đọng nước trên lá.\n" +
+                   "Bước 3: Phun chế phẩm sinh học đối kháng hoặc dung dịch Booc-đô 1% phòng trị nấm rỉ sắt.";
+        } else if (lower.contains("virus") || lower.contains("curl") || lower.contains("mosaic")) {
+            return "Bước 1: Cách ly chậu cây để tránh lây nhiễm sang các cây cảnh khác qua côn trùng chích hút.\n" +
+                   "Bước 2: Tiêu diệt triệt để bọ trĩ, rầy mềm, rệp sáp bằng dầu neem hoặc cồn loãng.\n" +
+                   "Bước 3: Cắt tỉa cành lá dị dạng; bón phân kali và vi lượng để tăng sức đề kháng tự nhiên cho cây.";
+        } else {
+            return "Bước 1 (Cơ học): Cách ly " + plantName + ", cắt bỏ các lá bị tổn thương.\n" +
+                   "Bước 2 (Sinh học): Giảm độ ẩm môi trường, tưới sát gốc cây vào buổi sáng, phun chế phẩm sinh học đối kháng.\n" +
+                   "Bước 3 (Hóa học): Dùng thuốc bảo vệ thực vật chuyên dụng theo khuyến cáo kỹ thuật nông nghiệp nếu bệnh lây lan rộng.";
+        }
+    }
+
+    private SeverityLevel determineSeverity(String conditionCode) {
+        if (conditionCode == null) return SeverityLevel.MEDIUM;
+        String lower = conditionCode.toLowerCase();
+        if (lower.contains("healthy")) return SeverityLevel.LOW;
+        if (lower.contains("blight") || lower.contains("rot") || lower.contains("virus")) {
+            return SeverityLevel.HIGH;
+        }
+        return SeverityLevel.MEDIUM;
+    }
+
+    private String sanitizeSlug(String text) {
+        if (text == null || text.isBlank()) return "UNKNOWN";
+        String replaced = text.replace('đ', 'd').replace('Đ', 'D');
+        String normalized = Normalizer.normalize(replaced, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replaceAll("[^a-zA-Z0-9_]", "_")
+                .toUpperCase();
+        String result = normalized.replaceAll("_+", "_").trim();
+        return result.length() > 30 ? result.substring(0, 30) : result;
     }
 
     private Optional<User> getCurrentUserOptional() {
