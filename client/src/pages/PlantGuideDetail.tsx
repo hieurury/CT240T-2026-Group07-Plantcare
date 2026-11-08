@@ -3,6 +3,10 @@ import { useParams } from "react-router-dom";
 import CareGuideDetailView from "../components/users/plant-guide-detail/CareGuideDetailView";
 import DetailNotFound from "../components/users/plant-guide-detail/DetailNotFound";
 import DiseaseDetailView from "../components/users/plant-guide-detail/DiseaseDetailView";
+import {
+  GuideLoadError,
+  GuideLoading,
+} from "../components/users/plant-guide/GuideLoadState";
 import usePlantGuideDetail from "../hooks/usePlantGuideDetail";
 
 export default function PlantGuideDetail() {
@@ -32,6 +36,10 @@ export default function PlantGuideDetail() {
             detail={result.detail}
             related={result.related}
           />
+        )}
+        {result.status === "loading" && <GuideLoading label="Đang tải nội dung…" />}
+        {result.status === "error" && (
+          <GuideLoadError message={result.message} onRetry={result.retry} />
         )}
         {result.status === "not-found" && <DetailNotFound />}
       </div>

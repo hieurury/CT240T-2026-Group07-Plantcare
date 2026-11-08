@@ -1,9 +1,7 @@
-import { useMemo } from "react";
-import {
-  getCareGuideDetail,
-  getDiseaseDetail,
-  PLANT_GUIDE,
-} from "../data/plantGuide";
+import axios from "axios";
+import { useCallback, useEffect, useState } from "react";
+import { getErrorMessage } from "../services/apiClient";
+import { guideService } from "../services/guideService";
 import type {
   CareGuideCard,
   DiseaseGuideCard,
@@ -15,6 +13,8 @@ import type {
 } from "../types/plantGuideDetail";
 
 export type PlantGuideDetailResult =
+  | { status: "loading" }
+  | { status: "error"; message: string; retry: () => void }
   | { status: "not-found" }
   | {
       status: "disease";
@@ -29,39 +29,82 @@ export type PlantGuideDetailResult =
       related: GuideCardData[];
     };
 
-const findCard = (id: string) => PLANT_GUIDE.find((card) => card.id === id);
+// Kết quả đã tải xong (khác "loading"); lỗi chưa có retry vì retry gắn khi hook trả về.
+type SettledOutcome =
+  | Exclude<PlantGuideDetailResult, { status: "loading" | "error" }>
+  | { status: "error"; message: string };
 
-const resolveRelated = (ids: string[]) =>
+const resolveRelated = (ids: string[], cards: GuideCardData[]) =>
   ids
-    .map(findCard)
+    .map((relatedId) => cards.find((card) => card.id === relatedId))
     .filter((card): card is GuideCardData => card !== undefined);
 
-/**
- * Lấy dữ liệu trang chi tiết theo id (slug) trên URL, từ data pack tĩnh (src/data/plantGuide).
- */
-export default function usePlantGuideDetail(
-  id: string | undefined,
-): PlantGuideDetailResult {
-  return useMemo<PlantGuideDetailResult>(() => {
-    const item = id ? findCard(id) : undefined;
-    if (!item) return { status: "not-found" };
+const loadDetail = async (id: string): Promise<SettledOutcome> => {
+  try {
+    // Mục liên quan chỉ là phần phụ: tải danh sách lỗi thì vẫn hiện bài, chỉ ẩn mục liên quan.
+    const [response, cards] = await Promise.all([
+      guideService.getGuide(id),
+      guideService.getGuides().catch((): GuideCardData[] => []),
+    ]);
 
-    if (item.kind === "disease") {
-      const detail = getDiseaseDetail(item);
+    if (response.kind === "disease") {
+      const { detail, ...item } = response;
       return {
         status: "disease",
         item,
         detail,
-        related: resolveRelated(detail.relatedIds),
+        related: resolveRelated(detail.relatedIds, cards),
       };
     }
 
-    const detail = getCareGuideDetail(item);
+    const { detail, ...item } = response;
     return {
       status: "care",
       item,
       detail,
-      related: resolveRelated(detail.relatedIds),
+      related: resolveRelated(detail.relatedIds, cards),
     };
-  }, [id]);
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      return { status: "not-found" };
+    }
+    return { status: "error", message: getErrorMessage(error) };
+  }
+};
+
+/**
+ * Lấy dữ liệu trang chi tiết theo id (slug) trên URL từ GET /guides/{id}.
+ * 404 nghĩa là không có bài; lỗi khác (mất mạng, BE tắt...) trả về "error" kèm retry.
+ */
+export default function usePlantGuideDetail(
+  id: string | undefined,
+): PlantGuideDetailResult {
+  const [reloadKey, setReloadKey] = useState(0);
+  const [settled, setSettled] = useState<{
+    key: string;
+    outcome: SettledOutcome;
+  } | null>(null);
+
+  // Đổi id hoặc bấm Thử lại thì khóa đổi, kết quả cũ không còn khớp nên tự về "loading".
+  const requestKey = `${id ?? ""}#${reloadKey}`;
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    loadDetail(id).then((outcome) => {
+      if (!cancelled) setSettled({ key: requestKey, outcome });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, requestKey]);
+
+  const retry = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  if (!id) return { status: "not-found" };
+  if (!settled || settled.key !== requestKey) return { status: "loading" };
+  if (settled.outcome.status === "error") {
+    return { status: "error", message: settled.outcome.message, retry };
+  }
+  return settled.outcome;
 }
