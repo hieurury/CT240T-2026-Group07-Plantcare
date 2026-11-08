@@ -6,9 +6,7 @@ import {
   Sprout,
   HeartPulse,
   Award,
-  ChevronLeft,
   X,
-  Radio,
   Sun,
   ShieldCheck,
   Layers,
@@ -78,36 +76,15 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
         </div>
       )}
 
-      {/* 1. Header with Title & Engine status badge */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Thẩm định tiến độ phục hồi bằng AI
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Đối chiếu hình thái lá cây trước và sau điều trị kết hợp dữ liệu chăm sóc thực tế để
-            đánh giá mức độ hồi phục.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Engine status badge */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#f0f9ff] border border-[#bae6fd] px-3.5 py-1 text-xs font-semibold text-[#0284c7] shadow-2xs shrink-0">
-            <Radio size={13} className="text-[#0284c7] animate-pulse" />
-            <span>AI Health Engine sẵn sàng</span>
-          </div>
-
-          {onNavigateToDiagnose && (
-            <button
-              type="button"
-              onClick={onNavigateToDiagnose}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 transition cursor-pointer"
-            >
-              <ChevronLeft size={13} className="text-slate-500" />
-              <span>Quay lại chẩn đoán</span>
-            </button>
-          )}
-        </div>
+      {/* 1. Header with Title */}
+      <div>
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          Thẩm định tiến độ phục hồi bằng AI
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Đối chiếu hình thái lá cây trước và sau điều trị kết hợp dữ liệu chăm sóc thực tế để
+          đánh giá mức độ hồi phục.
+        </p>
       </div>
 
       {/* 2. Main Two-Column Layout (Cohesive with AiDiagnosisView) */}
