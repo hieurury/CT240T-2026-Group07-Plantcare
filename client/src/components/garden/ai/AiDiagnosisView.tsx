@@ -217,6 +217,7 @@ export const AiDiagnosisView: React.FC = () => {
   const [selectedSimilar, setSelectedSimilar] = useState<SimilarDisease | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoDiagnosedRef = useRef<boolean>(false);
 
   // 3 similar diseases
   const similarDiseases: SimilarDisease[] = [
@@ -320,6 +321,98 @@ export const AiDiagnosisView: React.FC = () => {
     };
   }, [searchParams]);
 
+  // 1.1 Tự động kích hoạt Chẩn đoán nhanh khi nhận được cờ quick=true từ "Hồ sơ cây trồng"
+  useEffect(() => {
+    if (autoDiagnosedRef.current) return;
+    if (loadingPlants) return;
+    if (searchParams.get('quick') !== 'true') return;
+
+    const plantIdParam = searchParams.get('plantId');
+    const targetPlant = plantIdParam
+      ? plants.find((p) => String(p.id) === plantIdParam)
+      : plants[0];
+
+    if (!targetPlant) return;
+
+    autoDiagnosedRef.current = true;
+
+    // Xóa cờ quick khỏi URL để không kích hoạt lặp lại khi re-render
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete('quick');
+    setSearchParams(newParams, { replace: true });
+
+    if (!targetPlant.imageUrl || !targetPlant.imageUrl.trim()) {
+      setErrorMessage(
+        `Cây "${targetPlant.plantName}" chưa có hình ảnh mẫu trong vườn. Vui lòng tải lên ảnh chụp lá cây để bắt đầu chẩn đoán.`
+      );
+      fileInputRef.current?.click();
+      return;
+    }
+
+    const targetImageUrl = targetPlant.imageUrl.trim();
+
+    const triggerQuickDiagnosis = async () => {
+      setAnalyzing(true);
+      setScanStep(1);
+      const timer1 = setTimeout(() => setScanStep(2), 450);
+      const timer2 = setTimeout(() => setScanStep(3), 900);
+
+      try {
+        const url = targetImageUrl;
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error('Không thể nạp tệp ảnh của cây từ hồ sơ.');
+        }
+        const blob = await response.blob();
+        const ext = blob.type.includes('png')
+          ? 'png'
+          : blob.type.includes('webp')
+          ? 'webp'
+          : 'jpg';
+        const file = new File([blob], `${targetPlant.plantName || 'leaf'}.${ext}`, {
+          type: blob.type || 'image/jpeg',
+        });
+
+        setSelectedFile(file);
+        setImagePreviewUrl(url);
+        setFileName(`${targetPlant.plantName || 'anh_cay'}.${ext}`);
+        setFileSizeText('Ảnh từ hồ sơ cây');
+        setImageSource('plant');
+
+        const res = await gardenApiService.diagnosePlant(file, targetPlant.id);
+        if (res) {
+          setDiagnosisResult(res);
+          if (res.geminiAdvice) {
+            setGeminiAdvice(res.geminiAdvice);
+          } else {
+            setGeminiAdvice(null);
+          }
+          setShowRoiOverlay(true);
+          setToastContent({
+            title: 'Chẩn đoán nhanh hoàn tất!',
+            desc: `Đã phân tích tình trạng sức khỏe cho cây ${targetPlant.plantName}.`,
+          });
+          setShowToast(true);
+          setTimeout(() => setShowToast(false), 4500);
+        }
+      } catch (err: any) {
+        console.error('Lỗi khi chẩn đoán nhanh:', err);
+        const msg =
+          err?.response?.data?.message ||
+          err?.message ||
+          'Không thể hoàn thành chẩn đoán nhanh. Vui lòng thử lại với ảnh mới.';
+        setErrorMessage(msg);
+      } finally {
+        clearTimeout(timer1);
+        clearTimeout(timer2);
+        setAnalyzing(false);
+        setScanStep(0);
+      }
+    };
+
+    triggerQuickDiagnosis();
+  }, [loadingPlants, plants, searchParams, setSearchParams]);
+
   // Cây đang được chọn từ vườn của người dùng
   const selectedPlant = useMemo(() => {
     if (!selectedPlantId || selectedPlantId === '0' || selectedPlantId === 0) {
@@ -363,7 +456,11 @@ export const AiDiagnosisView: React.FC = () => {
           return res.blob();
         })
         .then((blob) => {
-          const ext = blob.type.includes('png') ? 'png' : 'jpg';
+          const ext = blob.type.includes('png')
+            ? 'png'
+            : blob.type.includes('webp')
+            ? 'webp'
+            : 'jpg';
           const file = new File([blob], `${currentPlant.plantName || 'leaf'}.${ext}`, {
             type: blob.type || 'image/jpeg',
           });

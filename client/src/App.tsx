@@ -1,5 +1,5 @@
 import "./App.css";
-import { Route, Routes, Navigate } from "react-router-dom";
+import { Route, Routes, Navigate, useLocation } from "react-router-dom";
 import PageUser from "./layouts/PageUser";
 import UserMainContent from "./components/users/UserMainContent";
 import MyGarden from "./pages/garden";
@@ -9,6 +9,12 @@ import PlantGuideDetail from "./pages/PlantGuideDetail";
 import PlantHealth from "./pages/PlantHealth";
 import ProfilePage from "./pages/Profile";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+
+function DiagnoseRedirect() {
+  const location = useLocation();
+  const search = location.search ? location.search.replace(/^\?/, '&') : '';
+  return <Navigate to={`/my-garden?tab=ai-diagnosis${search}`} replace />;
+}
 
 // AI Subsystem Layouts & Pages (Trần Tường Vy - Backend & Huấn luyện AI)
 import AdminLayout from "./ui/layouts/AdminLayout";
@@ -42,7 +48,7 @@ function App() {
           <Route path="plant-guide/:id" element={<PlantGuideDetail />} />
           <Route path="plant-health" element={<PlantHealth />} />
           {/* AI diagnosis & re-evaluation live inside MyGarden tab */}
-          <Route path="diagnose" element={<Navigate to="/my-garden?tab=ai-diagnosis" replace />} />
+          <Route path="diagnose" element={<DiagnoseRedirect />} />
           <Route path="re-evaluation" element={<Navigate to="/my-garden?tab=ai-diagnosis&view=re-evaluation" replace />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
