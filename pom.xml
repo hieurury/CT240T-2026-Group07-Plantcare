@@ -117,7 +117,7 @@
             <version>1.17.1</version>
         </dependency>
 
-        <!-- ImageIO Plugins (TwelveMonkeys) for enhanced image format handling -->
+        <!-- ImageIO Plugins (TwelveMonkeys & WebP) for enhanced image format handling -->
         <dependency>
             <groupId>com.twelvemonkeys.imageio</groupId>
             <artifactId>imageio-jpeg</artifactId>
@@ -127,6 +127,11 @@
             <groupId>com.twelvemonkeys.imageio</groupId>
             <artifactId>imageio-core</artifactId>
             <version>3.10.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.gotson</groupId>
+            <artifactId>webp-imageio</artifactId>
+            <version>0.2.2</version>
         </dependency>
 
     </dependencies>

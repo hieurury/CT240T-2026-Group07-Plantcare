@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { GardenPlantItem } from '../../../types/garden';
+import { normalizeImageUrl } from '../../../services/gardenService';
 
 interface SelectedPlantWidgetProps {
   plant?: GardenPlantItem | null;
@@ -60,14 +61,14 @@ export const SelectedPlantWidget: React.FC<SelectedPlantWidgetProps> = ({
           <h2 className="text-xs sm:text-sm font-bold text-ink">Hồ sơ cây trồng</h2>
         </div>
         <span className="rounded bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-          Monstera #01
+          {plant.scientificName || plant.name}
         </span>
       </div>
 
       {/* Plant Main Info */}
       <div className="mt-3.5 flex items-center gap-3">
         <img
-          src={plant.imageUrl}
+          src={normalizeImageUrl(plant.imageUrl)}
           alt={plant.name}
           className="size-14 rounded-lg object-cover shrink-0 cursor-pointer hover:opacity-90 transition"
           onClick={() => onOpenDetail?.(plant)}
@@ -134,11 +135,17 @@ export const SelectedPlantWidget: React.FC<SelectedPlantWidgetProps> = ({
 
         <button
           type="button"
-          onClick={() => navigate('/diagnose')}
-          className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-surface-muted bg-surface text-xs font-semibold text-ink-muted transition hover:bg-surface-muted hover:text-ink active:scale-98"
+          onClick={() => {
+            if (plant?.id) {
+              navigate(`/my-garden?tab=ai-diagnosis&plantId=${plant.id}&quick=true`);
+            } else {
+              navigate('/my-garden?tab=ai-diagnosis');
+            }
+          }}
+          className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50/50 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 hover:border-primary-300 active:scale-98 cursor-pointer"
         >
-          <Camera size={14} className="text-ink-faint" />
-          <span>Chẩn đoán bệnh</span>
+          <Camera size={14} className="text-primary-600" />
+          <span>Chẩn đoán nhanh</span>
         </button>
       </div>
     </div>

@@ -207,6 +207,7 @@ export const MyGardenOverviewPage: React.FC = () => {
         stats={calculatedStats}
         tasks={tasks}
         plants={uiPlants}
+        selectedPlant={selectedPlant}
         onToggleTask={handleToggleTask}
         onSelectPlant={setSelectedPlant}
       />

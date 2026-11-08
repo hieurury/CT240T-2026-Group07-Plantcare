@@ -2,6 +2,25 @@ import { apiClient } from './apiClient';
 import { authStore } from '../store/authStore';
 import { decodeJwtPayload } from '../utils/token';
 
+/**
+ * Chuẩn hóa URL ảnh (hỗ trợ ảnh tải lên lưu ở backend /uploads/ai/...)
+ */
+export const normalizeImageUrl = (url?: string | null): string => {
+  if (!url || !url.trim()) return '';
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:')
+  ) {
+    return trimmed;
+  }
+  const clean = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api').replace(/\/api\/?$/, '');
+  return `${baseUrl}${clean}`;
+};
+
 export interface PlantDTO {
   id: number;
   plantName: string;
@@ -78,9 +97,9 @@ export interface DiagnosisResponseDTO {
   leafDetected?: boolean;
   diagnosisStatus?: 'COMPLETED' | 'PROCESSING' | 'FAILED';
   topPredictions?: Array<{
-    diseaseCode: string;
-    commonName: string;
-    confidenceScore: number;
+    diseaseCode?: string;
+    commonName?: string;
+    confidenceScore?: number;
     className?: string;
     englishName?: string;
     vietnameseName?: string;
@@ -145,9 +164,16 @@ export const gardenApiService = {
    */
   getUserPlants: async (userId?: number): Promise<PlantDTO[]> => {
     try {
-      if (userId !== undefined) {
-        const response = await apiClient.get<PlantDTO[]>(`/user-plants/user/${userId}/plants`);
-        return Array.isArray(response.data) ? response.data : [];
+      const uid = userId !== undefined ? userId : getCurrentUserId();
+      if (uid) {
+        try {
+          const response = await apiClient.get<PlantDTO[]>(`/user-plants/user/${uid}/plants`);
+          if (Array.isArray(response.data) && response.data.length > 0) {
+            return response.data;
+          }
+        } catch {
+          // fallback to /user-plants/my-plants
+        }
       }
       // Mặc định gọi /user-plants/my-plants, server tự trích xuất người dùng từ token
       const response = await apiClient.get<PlantDTO[]>('/user-plants/my-plants');
@@ -288,12 +314,32 @@ export const gardenApiService = {
   },
 
   /**
+   * Cập nhật trạng thái sức khỏe cây trong vườn người dùng
+   */
+  updateUserPlantHealth: async (
+    plantId: number,
+    healthStatus: 'HEALTHY' | 'NEED_CARE' | 'DISEASED',
+    userId?: number
+  ): Promise<UserPlantDTO> => {
+    const uid = userId || getCurrentUserId();
+    if (!uid) {
+      throw new Error('Người dùng chưa đăng nhập');
+    }
+    const response = await apiClient.put<UserPlantDTO>(`/user-plants/${uid}/${plantId}`, {
+      userId: uid,
+      plantId,
+      healthStatus,
+    });
+    return response.data;
+  },
+
+  /**
    * Chẩn đoán bệnh cây qua AI Vision
    */
   diagnosePlant: async (imageFile: File, plantId?: number): Promise<DiagnosisResponseDTO> => {
     const formData = new FormData();
     formData.append('imageFile', imageFile);
-    if (plantId) {
+    if (plantId && Number(plantId) > 0) {
       formData.append('plantId', String(plantId));
     }
     const response = await apiClient.post<DiagnosisResponseDTO>('/ai/diagnose', formData);

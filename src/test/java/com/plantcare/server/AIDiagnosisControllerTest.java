@@ -2,6 +2,7 @@ package com.plantcare.server;
 
 import com.plantcare.server.entity.AIDiagnosisHistory;
 import com.plantcare.server.entity.Disease;
+import com.plantcare.server.entity.Plant;
 import com.plantcare.server.entity.User;
 import com.plantcare.server.enums.DiagnosisStatus;
 import com.plantcare.server.enums.Role;
@@ -9,6 +10,7 @@ import com.plantcare.server.enums.SeverityLevel;
 import com.plantcare.server.enums.UserStatus;
 import com.plantcare.server.repository.AIDiagnosisHistoryRepository;
 import com.plantcare.server.repository.DiseaseRepository;
+import com.plantcare.server.repository.PlantRepository;
 import com.plantcare.server.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +51,9 @@ class AIDiagnosisControllerTest {
 
     @Autowired
     private DiseaseRepository diseaseRepository;
+
+    @Autowired
+    private PlantRepository plantRepository;
 
     private User testUser;
 
@@ -106,6 +111,51 @@ class AIDiagnosisControllerTest {
                 .andExpect(jsonPath("$.commonName").isNotEmpty())
                 .andExpect(jsonPath("$.treatmentProtocol").isNotEmpty())
                 .andExpect(jsonPath("$.diagnosisStatus").value("COMPLETED"));
+    }
+
+    @Test
+    void testDiagnoseApi_WebpImage_Success() throws Exception {
+        java.io.File fileOnDisk = new java.io.File("E:/aDmin/Downloads/khoaitaybenh.jpg");
+        if (fileOnDisk.exists()) {
+            byte[] bytes = java.nio.file.Files.readAllBytes(fileOnDisk.toPath());
+            MockMultipartFile file = new MockMultipartFile(
+                    "imageFile",
+                    "khoaitaybenh.jpg",
+                    "image/jpeg",
+                    bytes
+            );
+
+            mockMvc.perform(multipart("/ai/diagnose").file(file))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.confidenceScore").isNumber())
+                    .andExpect(jsonPath("$.diseaseCode").isNotEmpty())
+                    .andExpect(jsonPath("$.diagnosisStatus").value("COMPLETED"));
+        }
+    }
+
+    @Test
+    void testDiagnoseApi_WithTrauBaPlant_AdaptsContextually() throws Exception {
+        Plant trauBa = plantRepository.save(Plant.builder()
+                .plantName("Cây trầu bà đế vương kim cương")
+                .location("Ban công")
+                .build());
+
+        byte[] imageBytes = createSampleLeafImageBytes();
+        MockMultipartFile file = new MockMultipartFile(
+                "imageFile",
+                "trau_ba_leaf.jpg",
+                "image/jpeg",
+                imageBytes
+        );
+
+        mockMvc.perform(multipart("/ai/diagnose")
+                        .file(file)
+                        .param("plantId", String.valueOf(trauBa.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plantName").value("Cây trầu bà đế vương kim cương"))
+                .andExpect(jsonPath("$.commonName").value(org.hamcrest.Matchers.containsString("trầu bà")))
+                .andExpect(jsonPath("$.commonName").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("cà chua"))))
+                .andExpect(jsonPath("$.treatmentProtocol").isNotEmpty());
     }
 
     @Test

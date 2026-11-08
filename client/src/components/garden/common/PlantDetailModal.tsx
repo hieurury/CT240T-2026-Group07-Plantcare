@@ -1,4 +1,7 @@
+import { useNavigate } from 'react-router-dom';
+import { Camera } from 'lucide-react';
 import type { Plant } from '../../../services/myGraden';
+import { normalizeImageUrl } from '../../../services/gardenService';
 import { CalendarDays, CircleCheck, Droplet, MapPin, Sprout, X } from '../../ui/Icons';
 
 interface PlantDetailModalProps {
@@ -7,6 +10,8 @@ interface PlantDetailModalProps {
 }
 
 export default function PlantDetailModal({ plant, onClose }: PlantDetailModalProps) {
+  const navigate = useNavigate();
+
   if (!plant) return null;
 
   return (
@@ -32,7 +37,7 @@ export default function PlantDetailModal({ plant, onClose }: PlantDetailModalPro
         <div className="relative aspect-video w-full bg-surface-muted overflow-hidden">
           {plant.imageUrl ? (
             <img
-              src={plant.imageUrl}
+              src={normalizeImageUrl(plant.imageUrl)}
               alt={plant.plantName}
               className="h-full w-full object-cover"
             />
@@ -86,21 +91,35 @@ export default function PlantDetailModal({ plant, onClose }: PlantDetailModalPro
             </div>
           )}
 
-          <div className="mt-6 flex justify-end gap-2">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-surface-muted pt-4">
             <button
               type="button"
-              onClick={onClose}
-              className="rounded bg-surface-muted px-4 py-2 text-xs font-semibold text-ink transition hover:bg-surface-sunken"
+              onClick={() => {
+                navigate(`/my-garden?tab=ai-diagnosis&plantId=${plant.id}&quick=true`);
+                onClose();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-300 active:scale-98 cursor-pointer"
             >
-              Đóng
+              <Camera size={14} className="text-emerald-600" />
+              <span>Chẩn đoán nhanh AI</span>
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded bg-primary-500 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-600"
-            >
-              Cập nhật nhật ký
-            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg bg-surface-muted px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-surface-sunken cursor-pointer"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg bg-primary-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-700 cursor-pointer"
+              >
+                Cập nhật nhật ký
+              </button>
+            </div>
           </div>
         </div>
       </div>

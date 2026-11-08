@@ -29,55 +29,122 @@ public class OnnxInferenceService {
         public final String code;
         public final String englishName;
         public final String vietnameseName;
+        public final String hostCropEnglish;
+        public final String hostCropVietnamese;
+        public final String conditionCode;
+        public final String conditionVietnamese;
+        public final String pathogenScientificName;
+        public final boolean healthy;
 
-        public ClassInfo(String code, String englishName, String vietnameseName) {
+        public ClassInfo(String code, String englishName, String vietnameseName,
+                         String hostCropEnglish, String hostCropVietnamese,
+                         String conditionCode, String conditionVietnamese,
+                         String pathogenScientificName, boolean healthy) {
             this.code = code;
             this.englishName = englishName;
             this.vietnameseName = vietnameseName;
+            this.hostCropEnglish = hostCropEnglish;
+            this.hostCropVietnamese = hostCropVietnamese;
+            this.conditionCode = conditionCode;
+            this.conditionVietnamese = conditionVietnamese;
+            this.pathogenScientificName = pathogenScientificName;
+            this.healthy = healthy;
         }
+
+        public ClassInfo(String code, String englishName, String vietnameseName) {
+            this(code, englishName, vietnameseName, "Unknown", "Không xác định",
+                    code != null && code.contains("___") ? code.substring(code.indexOf("___") + 3) : code,
+                    vietnameseName, "Unknown",
+                    code != null && code.toLowerCase().contains("healthy"));
+        }
+
+        public boolean isHealthy() {
+            return healthy;
+        }
+    }
+
+    private static ClassInfo c(String code, String en, String vn, String hostEn, String hostVn,
+                              String condCode, String condVn, String pathogen, boolean healthy) {
+        return new ClassInfo(code, en, vn, hostEn, hostVn, condCode, condVn, pathogen, healthy);
     }
 
     // 38 lop cua mo hinh MobileNetV2 PlantVillage
     private static final ClassInfo[] CLASSES = new ClassInfo[] {
-        new ClassInfo("Apple___Apple_scab", "Apple Scab", "Bệnh vảy nấm trên táo"),
-        new ClassInfo("Apple___Black_rot", "Apple with Black Rot", "Bệnh thối đen quả táo"),
-        new ClassInfo("Apple___Cedar_apple_rust", "Cedar Apple Rust", "Bệnh rỉ sắt cây táo"),
-        new ClassInfo("Apple___healthy", "Healthy Apple", "Cây táo khỏe mạnh"),
-        new ClassInfo("Blueberry___healthy", "Healthy Blueberry Plant", "Cây việt quất khỏe mạnh"),
-        new ClassInfo("Cherry___Powdery_mildew", "Cherry with Powdery Mildew", "Bệnh phấn trắng trên cây anh đào"),
-        new ClassInfo("Cherry___healthy", "Healthy Cherry Plant", "Cây anh đào khỏe mạnh"),
-        new ClassInfo("Corn___Cercospora_leaf_spot", "Corn (Maize) with Cercospora and Gray Leaf Spot", "Bệnh đốm xám đốm lá ngô"),
-        new ClassInfo("Corn___Common_rust", "Corn (Maize) with Common Rust", "Bệnh rỉ sắt thông thường trên ngô"),
-        new ClassInfo("Corn___Northern_Leaf_Blight", "Corn (Maize) with Northern Leaf Blight", "Bệnh cháy lá đốm lớn ngô"),
-        new ClassInfo("Corn___healthy", "Healthy Corn (Maize) Plant", "Cây ngô (bắp) khỏe mạnh"),
-        new ClassInfo("Grape___Black_rot", "Grape with Black Rot", "Bệnh thối đen trên nho"),
-        new ClassInfo("Grape___Esca_(Black_Measles)", "Grape with Esca (Black Measles)", "Bệnh nấm Esca sởi đen trên nho"),
-        new ClassInfo("Grape___Leaf_blight", "Grape with Isariopsis Leaf Spot", "Bệnh đốm cháy lá trên nho"),
-        new ClassInfo("Grape___healthy", "Healthy Grape Plant", "Cây nho khỏe mạnh"),
-        new ClassInfo("Orange___Haunglongbing", "Orange with Citrus Greening", "Bệnh vàng lá gân xanh (Huanglongbing) trên cam quýt"),
-        new ClassInfo("Peach___Bacterial_spot", "Peach with Bacterial Spot", "Bệnh đốm vi khuẩn trên đào"),
-        new ClassInfo("Peach___healthy", "Healthy Peach Plant", "Cây đào khỏe mạnh"),
-        new ClassInfo("Pepper___Bacterial_spot", "Bell Pepper with Bacterial Spot", "Bệnh đốm vi khuẩn trên ớt"),
-        new ClassInfo("Pepper___healthy", "Healthy Bell Pepper Plant", "Cây ớt khỏe mạnh"),
-        new ClassInfo("Potato___Early_blight", "Potato with Early Blight", "Bệnh đốm vòng cháy lá sớm khoai tây"),
-        new ClassInfo("Potato___Late_blight", "Potato with Late Blight", "Bệnh mốc sương khoai tây"),
-        new ClassInfo("Potato___healthy", "Healthy Potato Plant", "Cây khoai tây khỏe mạnh"),
-        new ClassInfo("Raspberry___healthy", "Healthy Raspberry Plant", "Cây mâm xôi khỏe mạnh"),
-        new ClassInfo("Soybean___healthy", "Healthy Soybean Plant", "Cây đậu nành khỏe mạnh"),
-        new ClassInfo("Squash___Powdery_mildew", "Squash with Powdery Mildew", "Bệnh phấn trắng trên cây bí"),
-        new ClassInfo("Strawberry___Leaf_scorch", "Strawberry with Leaf Scorch", "Bệnh cháy lá dâu tây"),
-        new ClassInfo("Strawberry___healthy", "Healthy Strawberry Plant", "Cây dâu tây khỏe mạnh"),
-        new ClassInfo("Tomato___Bacterial_spot", "Tomato with Bacterial Spot", "Bệnh đốm vi khuẩn trên cà chua"),
-        new ClassInfo("Tomato___Early_blight", "Tomato with Early Blight", "Bệnh đốm vòng cháy lá sớm cà chua"),
-        new ClassInfo("Tomato___Late_blight", "Tomato with Late Blight", "Bệnh mốc sương sương mai cà chua"),
-        new ClassInfo("Tomato___Leaf_Mold", "Tomato with Leaf Mold", "Bệnh mốc lá cà chua"),
-        new ClassInfo("Tomato___Septoria_leaf_spot", "Tomato with Septoria Leaf Spot", "Bệnh đốm lá Septoria cà chua"),
-        new ClassInfo("Tomato___Spider_mites", "Tomato with Spider Mites or Two-spotted Spider Mite", "Nhện đỏ hại cà chua"),
-        new ClassInfo("Tomato___Target_Spot", "Tomato with Target Spot", "Bệnh đốm mắt cua trên cà chua"),
-        new ClassInfo("Tomato___Tomato_Yellow_Leaf_Curl_Virus", "Tomato Yellow Leaf Curl Virus", "Bệnh virus xoăn vàng lá cà chua"),
-        new ClassInfo("Tomato___Tomato_mosaic_virus", "Tomato Mosaic Virus", "Bệnh virus khảm lá cà chua"),
-        new ClassInfo("Tomato___healthy", "Healthy Tomato Plant", "Cây cà chua khỏe mạnh")
+        c("Apple___Apple_scab", "Apple Scab", "Bệnh vảy nấm trên táo", "Apple", "Cây táo", "Apple_scab", "Bệnh vảy nấm (Apple Scab)", "Venturia inaequalis", false),
+        c("Apple___Black_rot", "Apple with Black Rot", "Bệnh thối đen quả táo", "Apple", "Cây táo", "Black_rot", "Bệnh thối đen (Black Rot)", "Botryosphaeria obtusa", false),
+        c("Apple___Cedar_apple_rust", "Cedar Apple Rust", "Bệnh rỉ sắt cây táo", "Apple", "Cây táo", "Cedar_apple_rust", "Bệnh rỉ sắt (Rust)", "Gymnosporangium juniperi-virginianae", false),
+        c("Apple___healthy", "Healthy Apple", "Cây táo khỏe mạnh", "Apple", "Cây táo", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Blueberry___healthy", "Healthy Blueberry Plant", "Cây việt quất khỏe mạnh", "Blueberry", "Cây việt quất", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Cherry___Powdery_mildew", "Cherry with Powdery Mildew", "Bệnh phấn trắng trên cây anh đào", "Cherry", "Cây anh đào", "Powdery_mildew", "Bệnh phấn trắng (Powdery Mildew)", "Podosphaera clandestina", false),
+        c("Cherry___healthy", "Healthy Cherry Plant", "Cây anh đào khỏe mạnh", "Cherry", "Cây anh đào", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Corn___Cercospora_leaf_spot", "Corn (Maize) with Cercospora and Gray Leaf Spot", "Bệnh đốm xám đốm lá ngô", "Corn", "Cây ngô (bắp)", "Cercospora_leaf_spot", "Bệnh đốm lá Cercospora", "Cercospora zeae-maydis", false),
+        c("Corn___Common_rust", "Corn (Maize) with Common Rust", "Bệnh rỉ sắt thông thường trên ngô", "Corn", "Cây ngô (bắp)", "Common_rust", "Bệnh rỉ sắt (Rust)", "Puccinia sorghi", false),
+        c("Corn___Northern_Leaf_Blight", "Corn (Maize) with Northern Leaf Blight", "Bệnh cháy lá đốm lớn ngô", "Corn", "Cây ngô (bắp)", "Northern_Leaf_Blight", "Bệnh cháy lá đốm lớn (Northern Blight)", "Exserohilum turcicum", false),
+        c("Corn___healthy", "Healthy Corn (Maize) Plant", "Cây ngô (bắp) khỏe mạnh", "Corn", "Cây ngô (bắp)", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Grape___Black_rot", "Grape with Black Rot", "Bệnh thối đen trên nho", "Grape", "Cây nho", "Black_rot", "Bệnh thối đen (Black Rot)", "Guignardia bidwellii", false),
+        c("Grape___Esca_(Black_Measles)", "Grape with Esca (Black Measles)", "Bệnh nấm Esca sởi đen trên nho", "Grape", "Cây nho", "Esca", "Bệnh nấm sởi đen (Esca)", "Phaeomoniella chlamydospora", false),
+        c("Grape___Leaf_blight", "Grape with Isariopsis Leaf Spot", "Bệnh đốm cháy lá trên nho", "Grape", "Cây nho", "Leaf_blight", "Bệnh đốm cháy lá (Leaf Blight)", "Pseudocercospora cladosporioides", false),
+        c("Grape___healthy", "Healthy Grape Plant", "Cây nho khỏe mạnh", "Grape", "Cây nho", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Orange___Haunglongbing", "Orange with Citrus Greening", "Bệnh vàng lá gân xanh (Huanglongbing) trên cam quýt", "Orange", "Cây cam quýt", "Huanglongbing", "Bệnh vàng lá gân xanh (Citrus Greening)", "Candidatus Liberibacter", false),
+        c("Peach___Bacterial_spot", "Peach with Bacterial Spot", "Bệnh đốm vi khuẩn trên đào", "Peach", "Cây đào", "Bacterial_spot", "Bệnh đốm vi khuẩn (Bacterial Spot)", "Xanthomonas arboricola", false),
+        c("Peach___healthy", "Healthy Peach Plant", "Cây đào khỏe mạnh", "Peach", "Cây đào", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Pepper___Bacterial_spot", "Bell Pepper with Bacterial Spot", "Bệnh đốm vi khuẩn trên ớt", "Pepper", "Cây ớt", "Bacterial_spot", "Bệnh đốm vi khuẩn (Bacterial Spot)", "Xanthomonas campestris", false),
+        c("Pepper___healthy", "Healthy Bell Pepper Plant", "Cây ớt khỏe mạnh", "Pepper", "Cây ớt", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Potato___Early_blight", "Potato with Early Blight", "Bệnh đốm vòng cháy lá sớm khoai tây", "Potato", "Cây khoai tây", "Early_blight", "Bệnh đốm vòng cháy lá sớm (Early Blight)", "Alternaria solani", false),
+        c("Potato___Late_blight", "Potato with Late Blight", "Bệnh mốc sương khoai tây", "Potato", "Cây khoai tây", "Late_blight", "Bệnh mốc sương (Late Blight)", "Phytophthora infestans", false),
+        c("Potato___healthy", "Healthy Potato Plant", "Cây khoai tây khỏe mạnh", "Potato", "Cây khoai tây", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Raspberry___healthy", "Healthy Raspberry Plant", "Cây mâm xôi khỏe mạnh", "Raspberry", "Cây mâm xôi", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Soybean___healthy", "Healthy Soybean Plant", "Cây đậu nành khỏe mạnh", "Soybean", "Cây đậu nành", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Squash___Powdery_mildew", "Squash with Powdery Mildew", "Bệnh phấn trắng trên cây bí", "Squash", "Cây bí", "Powdery_mildew", "Bệnh phấn trắng (Powdery Mildew)", "Erysiphe cichoracearum", false),
+        c("Strawberry___Leaf_scorch", "Strawberry with Leaf Scorch", "Bệnh cháy lá dâu tây", "Strawberry", "Cây dâu tây", "Leaf_scorch", "Bệnh cháy lá / Đốm viền lá (Leaf Scorch)", "Diplocarpon earlianum", false),
+        c("Strawberry___healthy", "Healthy Strawberry Plant", "Cây dâu tây khỏe mạnh", "Strawberry", "Cây dâu tây", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true),
+        c("Tomato___Bacterial_spot", "Tomato with Bacterial Spot", "Bệnh đốm vi khuẩn trên cà chua", "Tomato", "Cây cà chua", "Bacterial_spot", "Bệnh đốm vi khuẩn (Bacterial Spot)", "Xanthomonas campestris", false),
+        c("Tomato___Early_blight", "Tomato with Early Blight", "Bệnh đốm vòng cháy lá sớm cà chua", "Tomato", "Cây cà chua", "Early_blight", "Bệnh đốm vòng cháy lá sớm (Early Blight)", "Alternaria solani", false),
+        c("Tomato___Late_blight", "Tomato with Late Blight", "Bệnh mốc sương sương mai cà chua", "Tomato", "Cây cà chua", "Late_blight", "Bệnh mốc sương (Late Blight)", "Phytophthora infestans", false),
+        c("Tomato___Leaf_Mold", "Tomato with Leaf Mold", "Bệnh mốc lá cà chua", "Tomato", "Cây cà chua", "Leaf_Mold", "Bệnh mốc lá (Leaf Mold)", "Passalora fulva", false),
+        c("Tomato___Septoria_leaf_spot", "Tomato with Septoria Leaf Spot", "Bệnh đốm lá Septoria cà chua", "Tomato", "Cây cà chua", "Septoria_leaf_spot", "Bệnh đốm lá Septoria", "Septoria lycopersici", false),
+        c("Tomato___Spider_mites", "Tomato with Spider Mites or Two-spotted Spider Mite", "Nhện đỏ hại cà chua", "Tomato", "Cây cà chua", "Spider_mites", "Nhện đỏ hại lá (Spider Mites)", "Tetranychus urticae", false),
+        c("Tomato___Target_Spot", "Tomato with Target Spot", "Bệnh đốm mắt cua trên cà chua", "Tomato", "Cây cà chua", "Target_Spot", "Bệnh đốm mắt cua (Target Spot)", "Corynespora cassiicola", false),
+        c("Tomato___Tomato_Yellow_Leaf_Curl_Virus", "Tomato Yellow Leaf Curl Virus", "Bệnh virus xoăn vàng lá cà chua", "Tomato", "Cây cà chua", "Yellow_Leaf_Curl", "Bệnh xoăn vàng lá do virus (Yellow Leaf Curl)", "Tomato Yellow Leaf Curl Virus", false),
+        c("Tomato___Tomato_mosaic_virus", "Tomato Mosaic Virus", "Bệnh virus khảm lá cà chua", "Tomato", "Cây cà chua", "Mosaic_virus", "Bệnh virus khảm lá (Mosaic Virus)", "Tomato Mosaic Virus", false),
+        c("Tomato___healthy", "Healthy Tomato Plant", "Cây cà chua khỏe mạnh", "Tomato", "Cây cà chua", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true)
     };
+
+    public static boolean isHostCropMatch(String plantName, String hostCropEnglish) {
+        if (plantName == null || hostCropEnglish == null) return false;
+        String lower = plantName.toLowerCase().trim();
+        return switch (hostCropEnglish.toLowerCase()) {
+            case "tomato" -> lower.contains("cà chua") || lower.contains("tomato");
+            case "pepper" -> lower.contains("ớt") || lower.contains("pepper");
+            case "potato" -> lower.contains("khoai tây") || lower.contains("potato");
+            case "strawberry" -> lower.contains("dâu tây") || lower.contains("strawberry");
+            case "apple" -> lower.contains("táo") || lower.contains("apple");
+            case "corn" -> lower.contains("ngô") || lower.contains("bắp") || lower.contains("corn") || lower.contains("maize");
+            case "grape" -> lower.contains("nho") || lower.contains("grape");
+            case "orange" -> lower.contains("cam") || lower.contains("quýt") || lower.contains("chanh") || lower.contains("bưởi") || lower.contains("citrus") || lower.contains("orange");
+            case "peach" -> lower.contains("đào") || lower.contains("peach");
+            case "cherry" -> lower.contains("anh đào") || lower.contains("cherry");
+            case "squash" -> lower.contains("bí") || lower.contains("squash") || lower.contains("pumpkin");
+            case "soybean" -> lower.contains("đậu nành") || lower.contains("đậu tương") || lower.contains("soybean");
+            case "blueberry" -> lower.contains("việt quất") || lower.contains("blueberry");
+            case "raspberry" -> lower.contains("mâm xôi") || lower.contains("raspberry");
+            default -> false;
+        };
+    }
+
+    public ClassInfo findClassByCode(String code) {
+        if (code == null) return null;
+        for (ClassInfo ci : CLASSES) {
+            if (ci.code.equalsIgnoreCase(code)) {
+                return ci;
+            }
+        }
+        return null;
+    }
+
+    public ClassInfo[] getAllClasses() {
+        return CLASSES;
+    }
 
     @PostConstruct
     public void init() {
