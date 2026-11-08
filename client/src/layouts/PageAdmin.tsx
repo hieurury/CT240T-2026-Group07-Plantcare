@@ -1,18 +1,11 @@
 import { Outlet } from "react-router-dom";
-import AdminFooter from "../components/admin/AdminFooter";
-import AdminHeader from "../components/admin/AdminHeader";
+import AdminHeader from "../pages/Admin/header/AdminHeader";
 
 export default function PageAdmin() {
   return (
-    <div className="page-admin grid grid-rows-[auto_1fr_auto] min-h-screen">
-      {/* ADMIN LAYOUT */}
-
-      {/* ADMIN HEADER */}
-      <AdminHeader />
-      {/* ADMIN CONTENT */}
+    <div className="page-admin grid grid-rows-[auto_1fr] min-h-screen">
+      <AdminHeader getBreadcrumbTitle={() => "Quản trị"} />
       <Outlet />
-      {/* ADMIN FOOTER */}
-      <AdminFooter />
     </div>
   );
 }

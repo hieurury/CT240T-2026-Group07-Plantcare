@@ -31,13 +31,13 @@ public class Disease {
     @Column(name = "scientific_name")
     private String scientificName;
 
-    @Column(name = "description")
+    @Column(name = "description", columnDefinition = "TEXT")
     private String symptoms;
 
     @Column(name = "pathogen_type")
     private String pathogenType;
 
-    @Column(name = "treatment_protocol")
+    @Column(name = "treatment_protocol", columnDefinition = "TEXT")
     private String treatmentProtocol;
 
     @Column(name = "sample_image_url")
