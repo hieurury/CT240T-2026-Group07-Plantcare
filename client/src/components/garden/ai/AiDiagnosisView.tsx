@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Info,
   Lightbulb,
-  Radio,
   RefreshCw,
   Scan,
   ShieldCheck,
@@ -688,36 +687,15 @@ export const AiDiagnosisView: React.FC = () => {
             </div>
           )}
 
-          {/* 1. Header with Title & Engine status badge */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                Thẩm định bệnh bằng AI
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Chọn cây trong vườn hoặc tải ảnh lá cây lên để AI Vision nhận diện mầm bệnh và cung
-                cấp phác đồ điều trị chuẩn khoa học.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {/* Engine status badge */}
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#f0f9ff] border border-[#bae6fd] px-3.5 py-1 text-xs font-semibold text-[#0284c7] shadow-2xs shrink-0">
-                <Radio size={13} className="text-[#0284c7] animate-pulse" />
-                <span>AI Vision Engine v2.4 sẵn sàng</span>
-              </div>
-
-              {/* Quick toggle to Re-Evaluation */}
-              <button
-                type="button"
-                onClick={() => handleViewChange('re-evaluation')}
-                title="Chuyển sang Thẩm định lại sau điều trị"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 transition cursor-pointer"
-              >
-                <Activity size={13} className="text-emerald-600" />
-                <span>Thẩm định lại sau điều trị</span>
-              </button>
-            </div>
+          {/* 1. Header with Title */}
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Thẩm định bệnh bằng AI
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Chọn cây trong vườn hoặc tải ảnh lá cây lên để AI Vision nhận diện mầm bệnh và cung
+              cấp phác đồ điều trị chuẩn khoa học.
+            </p>
           </div>
 
           {/* 2. Main Two-Column Section */}
