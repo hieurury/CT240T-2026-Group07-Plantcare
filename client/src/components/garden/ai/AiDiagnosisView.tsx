@@ -428,6 +428,10 @@ export const AiDiagnosisView: React.FC = () => {
     setDiagnosisResult(null);
     setShowRoiOverlay(false);
 
+    // Khi người dùng upload ảnh mới từ máy tính, tự động chuyển về "Không liên kết (Chẩn đoán tự do)"
+    // để tránh nhận diện nhầm cây hoặc ghép tên cây trong vườn vào ảnh bệnh khác
+    setSelectedPlantId('0');
+
     const objectUrl = URL.createObjectURL(file);
     setImagePreviewUrl(objectUrl);
   };
@@ -992,12 +996,12 @@ export const AiDiagnosisView: React.FC = () => {
                     >
                       {plants.length > 0 ? (
                         <>
+                          <option value="0">-- Không liên kết (Chẩn đoán tự do) --</option>
                           {plants.map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.plantName} {p.location ? `(${p.location})` : ''}
                             </option>
                           ))}
-                          <option value="0">-- Không liên kết (Chẩn đoán tự do) --</option>
                         </>
                       ) : (
                         <option value="0">
@@ -1082,8 +1086,14 @@ export const AiDiagnosisView: React.FC = () => {
                         </div>
                       )}
                     </div>
+                  ) : plants.length > 0 ? (
+                    <div className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-2.5 text-[11px] text-slate-600 flex items-start gap-2">
+                      <Info size={14} className="text-[#00b074] shrink-0 mt-0.5" />
+                      <p className="leading-snug">
+                        Chế độ <strong>Chẩn đoán tự do</strong>: AI sẽ nhận diện trực tiếp chủng loại cây và tình trạng bệnh trong ảnh chụp, không gán theo tên cây trong vườn.
+                      </p>
+                    </div>
                   ) : (
-                    plants.length === 0 &&
                     !loadingPlants && (
                       <div className="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500 space-y-1">
                         <p>Bạn chưa thêm cây nào vào &ldquo;Vườn cây của tôi&rdquo;.</p>
@@ -1099,8 +1109,9 @@ export const AiDiagnosisView: React.FC = () => {
                   )}
 
                   <p className="text-[11px] text-slate-500 leading-snug">
-                    Kết quả thẩm định sẽ được liên kết trực tiếp vào cây đã chọn để tự động đồng
-                    bộ tình trạng sức khỏe.
+                    {selectedPlant
+                      ? 'Kết quả thẩm định sẽ được liên kết trực tiếp vào cây đã chọn để tự động đồng bộ tình trạng sức khỏe.'
+                      : 'Bạn có thể chọn một cây trong vườn ở trên nếu muốn đồng bộ kết quả chẩn đoán này vào hồ sơ cây.'}
                   </p>
                 </div>
 
