@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class AIDiagnosisHistoryResponse {
+    private com.plantcare.server.enums.DiagnosisStatus diagnosisStatus;
     private Integer id;
     private String originalImageUrl;
     private String thumbnailUrl;
