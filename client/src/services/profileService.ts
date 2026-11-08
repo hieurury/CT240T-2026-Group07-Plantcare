@@ -1,6 +1,6 @@
-import { apiClient, API_BASE_URL } from './apiClient';
+import { apiClient } from './apiClient';
 import type { User } from '../types/auth';
-import { gardenApiService, type PlantDTO } from './gardenService';
+import { gardenApiService, normalizeImageUrl, type PlantDTO } from './gardenService';
 
 export interface ProfileStats {
   plants: number;
@@ -10,9 +10,7 @@ export interface ProfileStats {
 }
 
 export const imageUrl = (url?: string) => {
-  if (!url) return '';
-  if (url.startsWith('/uploads/')) return `${API_BASE_URL.replace(/\/$/, '')}${url}`;
-  return url;
+  return normalizeImageUrl(url);
 };
 
 export const profileService = {

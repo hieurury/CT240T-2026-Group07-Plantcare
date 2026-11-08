@@ -69,21 +69,72 @@ export default function Profile() {
 
         {/* Cột phải: Active tab content */}
         <main className="flex-1 min-w-0 w-full">
-          {statsError && <div role="alert" className="mb-4 text-amber-800">Không tải được thống kê: {statsError} <button type="button" onClick={() => { setStatsError(''); setRetry(value => value + 1); }}>Thử lại</button></div>}
-          {loading ? (
-            <div role="status" className="flex flex-col items-center justify-center min-h-[350px] space-y-3">
-              <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-primary-600" />
-              <p className="text-xs text-ink-muted">{activeTab === 'profile' ? 'Đang tải dữ liệu hồ sơ...' : 'Đang tải lịch sử chẩn đoán AI...'}</p>
-            </div>
-          ) : error ? <div role="alert"><p>{error}</p><button onClick={() => { setLoading(true); setError(''); setRetry(value => value + 1); }}>Thử lại</button></div> : activeTab === 'profile' ? (
-            <ProfileInfoTab
-              user={user}
-              onUpdateUser={saveProfile}
-              stats={stats}
-              onNavigateToAiHistory={() => handleTabChange('ai-history')}
-            />
-          ) : (
+          {activeTab === 'ai-history' ? (
             <AIDiagnosisHistoryTab />
+          ) : loading && !user ? (
+            <div role="status" className="flex flex-col items-center justify-center min-h-[350px] space-y-3">
+              <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-[#00b074]" />
+              <p className="text-xs text-slate-500">Đang tải dữ liệu hồ sơ cá nhân...</p>
+            </div>
+          ) : error && !user ? (
+            <div role="alert" className="p-6 rounded-2xl bg-white border border-rose-200 shadow-xs space-y-3">
+              <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
+                <span>Không thể kết nối với máy chủ</span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Máy chủ backend (http://localhost:8081) hiện chưa phản hồi. Vui lòng đảm bảo ứng dụng backend đang chạy.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  setError('');
+                  setRetry((value) => value + 1);
+                }}
+                className="px-4 py-2 rounded-xl bg-[#00b074] hover:bg-[#009b66] text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+              >
+                Thử kết nối lại
+              </button>
+            </div>
+          ) : (
+            <>
+              {error && (
+                <div role="alert" className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center justify-between">
+                  <span>Không thể đồng bộ dữ liệu mới nhất từ máy chủ (đang hiển thị hồ sơ đã lưu trong máy).</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      setRetry((v) => v + 1);
+                    }}
+                    className="font-semibold underline ml-2 cursor-pointer"
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              )}
+              {statsError && (
+                <div role="alert" className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center justify-between">
+                  <span>Không tải được thống kê: {statsError}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatsError('');
+                      setRetry((v) => v + 1);
+                    }}
+                    className="font-semibold underline ml-2 cursor-pointer"
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              )}
+              <ProfileInfoTab
+                user={user}
+                onUpdateUser={saveProfile}
+                stats={stats}
+                onNavigateToAiHistory={() => handleTabChange('ai-history')}
+              />
+            </>
           )}
         </main>
       </div>

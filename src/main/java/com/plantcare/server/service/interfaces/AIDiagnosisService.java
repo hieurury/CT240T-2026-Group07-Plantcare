@@ -10,9 +10,15 @@ public interface AIDiagnosisService {
 
     DiagnosisResponse diagnose(MultipartFile imageFile, Integer plantId);
 
+    DiagnosisResponse diagnose(MultipartFile imageFile, Integer plantId, Boolean saveToProfile);
+
     Page<AIDiagnosisHistoryResponse> getUserHistory(Pageable pageable);
 
     DiagnosisResponse getHistoryDetail(Integer id);
 
     DiagnosisResponse consultGemini(Integer historyId);
+
+    DiagnosisResponse linkPlantToHistory(Integer historyId, Integer plantId);
+
+    DiagnosisResponse saveHistoryToProfile(Integer historyId, Integer plantId);
 }

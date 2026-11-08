@@ -3,7 +3,7 @@ import { authStore } from '../store/authStore';
 import { decodeJwtPayload } from '../utils/token';
 
 /**
- * Chuẩn hóa URL ảnh (hỗ trợ ảnh tải lên lưu ở backend /uploads/ai/...)
+ * Chuẩn hóa URL ảnh (hỗ trợ ảnh tải lên lưu ở backend Spring Boot /api/uploads/ai/... hoặc Supabase Storage)
  */
 export const normalizeImageUrl = (url?: string | null): string => {
   if (!url || !url.trim()) return '';
@@ -16,9 +16,19 @@ export const normalizeImageUrl = (url?: string | null): string => {
   ) {
     return trimmed;
   }
+
+  // Base API URL của backend (ví dụ: http://localhost:8081/api)
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api').replace(/\/+$/, '');
   const clean = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api').replace(/\/api\/?$/, '');
-  return `${baseUrl}${clean}`;
+
+  // Nếu đường dẫn đã bắt đầu bằng /api/
+  if (clean.startsWith('/api/')) {
+    const host = apiBase.replace(/\/api$/, '');
+    return `${host}${clean}`;
+  }
+
+  // Server Spring Boot có context path là /api nên static uploads được phục vụ tại /api/uploads/...
+  return `${apiBase}${clean}`;
 };
 
 export interface PlantDTO {
@@ -120,6 +130,8 @@ export interface AIDiagnosisHistoryItemDTO {
   commonName: string;
   scientificName: string;
   severityLevel: string;
+  diseaseCode?: string;
+  plantId?: number;
   plantName?: string;
   createdAt: string;
 }
@@ -336,11 +348,18 @@ export const gardenApiService = {
   /**
    * Chẩn đoán bệnh cây qua AI Vision
    */
-  diagnosePlant: async (imageFile: File, plantId?: number): Promise<DiagnosisResponseDTO> => {
+  diagnosePlant: async (
+    imageFile: File,
+    plantId?: number,
+    saveToProfile = false
+  ): Promise<DiagnosisResponseDTO> => {
     const formData = new FormData();
     formData.append('imageFile', imageFile);
     if (plantId && Number(plantId) > 0) {
       formData.append('plantId', String(plantId));
+    }
+    if (saveToProfile) {
+      formData.append('saveToProfile', 'true');
     }
     const response = await apiClient.post<DiagnosisResponseDTO>('/ai/diagnose', formData);
     return response.data;
@@ -369,6 +388,27 @@ export const gardenApiService = {
    */
   getDiagnosisDetail: async (historyId: number): Promise<DiagnosisResponseDTO> => {
     const response = await apiClient.get<DiagnosisResponseDTO>(`/ai/history/${historyId}`);
+    return response.data;
+  },
+
+  /**
+   * Lưu chính thức ca chẩn đoán vào hồ sơ cá nhân và gắn vào cây trồng
+   */
+  saveHistoryToProfile: async (historyId: number, plantId?: number): Promise<DiagnosisResponseDTO> => {
+    const params = plantId && Number(plantId) > 0 ? { plantId } : undefined;
+    const response = await apiClient.put<DiagnosisResponseDTO>(`/ai/history/${historyId}/save`, null, {
+      params,
+    });
+    return response.data;
+  },
+
+  /**
+   * Liên kết ca chẩn đoán với cây trong vườn và cập nhật trạng thái sức khỏe
+   */
+  linkPlantToHistory: async (historyId: number, plantId: number): Promise<DiagnosisResponseDTO> => {
+    const response = await apiClient.put<DiagnosisResponseDTO>(`/ai/history/${historyId}/link-plant`, null, {
+      params: { plantId },
+    });
     return response.data;
   },
 
