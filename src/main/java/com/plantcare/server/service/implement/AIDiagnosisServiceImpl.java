@@ -57,7 +57,13 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     @Override
     @Transactional
     public DiagnosisResponse diagnose(MultipartFile imageFile, Integer plantId) {
-        log.info("Bat dau qua trinh chan doan benh cay trong AI...");
+        return diagnose(imageFile, plantId, false);
+    }
+
+    @Override
+    @Transactional
+    public DiagnosisResponse diagnose(MultipartFile imageFile, Integer plantId, Boolean saveToProfile) {
+        log.info("Bat dau qua trinh chan doan benh cay trong AI (saveToProfile={})...", saveToProfile);
 
         // 1. Kiem tra tinh hop le cua anh (kich thuoc, do sang, do net laplacian)
         BufferedImage bufferedImage = imageValidationService.validateAndRead(imageFile);
@@ -77,8 +83,8 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         // 5. Tra cuu hoac khoi tao thong tin benh tu CSDL (Thich ung thong minh theo cay trong vuon)
         Disease disease = resolveDisease(inference.topClass, plant);
 
-        // 6. Lay thong tin User hien tai (neu co dang nhap)
-        User currentUser = getCurrentUserOptional().orElse(null);
+        // 6. Lay thong tin User hien tai (chi luu vao lich su ca nhan neu duoc chi dinh saveToProfile = true)
+        User currentUser = Boolean.TRUE.equals(saveToProfile) ? getCurrentUserOptional().orElse(null) : null;
 
         // 7. Luu vao lich su chan doan
         AIDiagnosisHistory history = AIDiagnosisHistory.builder()
@@ -94,7 +100,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
 
         AIDiagnosisHistory savedHistory = aiDiagnosisHistoryRepository.save(history);
 
-        // Cap nhat healthStatus cho UserPlant neu nguoi dung lien ket voi cay trong vuon
+        // Cap nhat healthStatus cho UserPlant neu nguoi dung da luu vao ho so
         if (currentUser != null && plant != null) {
             try {
                 UserPlantId userPlantId = new UserPlantId(currentUser.getId(), plant.getId());
@@ -180,6 +186,47 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(history);
         response.setGeminiAdvice(geminiAdvice);
         return response;
+    }
+
+    @Override
+    @Transactional
+    public DiagnosisResponse saveHistoryToProfile(Integer historyId, Integer plantId) {
+        AIDiagnosisHistory history = aiDiagnosisHistoryRepository.findById(historyId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND));
+
+        User currentUser = getCurrentUser();
+        history.setUser(currentUser);
+
+        if (plantId != null && plantId > 0) {
+            Plant plant = plantRepository.findById(plantId).orElse(null);
+            if (plant != null) {
+                history.setPlant(plant);
+                try {
+                    UserPlantId userPlantId = new UserPlantId(currentUser.getId(), plant.getId());
+                    userPlantRepository.findById(userPlantId).ifPresent(userPlant -> {
+                        boolean isHealthy = history.getDisease() != null &&
+                                (history.getDisease().getDiseaseCode().toLowerCase().contains("healthy")
+                                        || history.getDisease().getCommonName().toLowerCase().contains("khỏe mạnh")
+                                        || history.getDisease().getSeverityLevel() == SeverityLevel.LOW);
+                        userPlant.setHealthStatus(isHealthy ? PlantHealthStatus.HEALTHY : PlantHealthStatus.DISEASED);
+                        userPlantRepository.save(userPlant);
+                        log.info("Da cap nhat healthStatus cua UserPlant (userId={}, plantId={}) thanh {} khi luu ca chan doan #{}",
+                                currentUser.getId(), plant.getId(), userPlant.getHealthStatus(), history.getId());
+                    });
+                } catch (Exception e) {
+                    log.warn("Khong the cap nhat healthStatus cho UserPlant: {}", e.getMessage());
+                }
+            }
+        }
+
+        AIDiagnosisHistory savedHistory = aiDiagnosisHistoryRepository.save(history);
+        return aiDiagnosisMapper.toResponse(savedHistory);
+    }
+
+    @Override
+    @Transactional
+    public DiagnosisResponse linkPlantToHistory(Integer historyId, Integer plantId) {
+        return saveHistoryToProfile(historyId, plantId);
     }
 
     private Disease resolveDisease(OnnxInferenceService.ClassInfo classInfo, Plant plant) {

@@ -27,8 +27,9 @@ public class AIDiagnosisController {
     @Operation(summary = "Chẩn đoán bệnh cây trồng qua ảnh", description = "Tải ảnh lá cây lên để mô hình AI nhận diện bệnh, kiểm tra chất lượng ảnh, tra cứu phác đồ điều trị và lưu lịch sử.")
     public ResponseEntity<DiagnosisResponse> diagnose(
             @RequestParam("imageFile") MultipartFile imageFile,
-            @RequestParam(value = "plantId", required = false) Integer plantId) {
-        DiagnosisResponse response = aiDiagnosisService.diagnose(imageFile, plantId);
+            @RequestParam(value = "plantId", required = false) Integer plantId,
+            @RequestParam(value = "saveToProfile", required = false, defaultValue = "false") Boolean saveToProfile) {
+        DiagnosisResponse response = aiDiagnosisService.diagnose(imageFile, plantId, saveToProfile);
         return ResponseEntity.ok(response);
     }
 
@@ -51,5 +52,21 @@ public class AIDiagnosisController {
     @Operation(summary = "Tư vấn chuyên sâu từ bác sĩ AI Gemini", description = "Gọi bác sĩ AI Gemini (Hybrid AI) để nhận thêm lời khuyên chăm sóc riêng cho ca bệnh này.")
     public ResponseEntity<DiagnosisResponse> consultGemini(@PathVariable Integer id) {
         return ResponseEntity.ok(aiDiagnosisService.consultGemini(id));
+    }
+
+    @PutMapping("/history/{id}/link-plant")
+    @Operation(summary = "Liên kết ca chẩn đoán với cây trong vườn", description = "Gán cây trồng trong vườn vào ca chẩn đoán và đồng bộ trạng thái sức khỏe của cây.")
+    public ResponseEntity<DiagnosisResponse> linkPlantToHistory(
+            @PathVariable Integer id,
+            @RequestParam("plantId") Integer plantId) {
+        return ResponseEntity.ok(aiDiagnosisService.linkPlantToHistory(id, plantId));
+    }
+
+    @PutMapping("/history/{id}/save")
+    @Operation(summary = "Lưu kết quả chẩn đoán vào hồ sơ cá nhân", description = "Lưu chính thức ca chẩn đoán vào lịch sử của người dùng và gán vào cây trồng trong vườn.")
+    public ResponseEntity<DiagnosisResponse> saveHistoryToProfile(
+            @PathVariable Integer id,
+            @RequestParam(value = "plantId", required = false) Integer plantId) {
+        return ResponseEntity.ok(aiDiagnosisService.saveHistoryToProfile(id, plantId));
     }
 }
