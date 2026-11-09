@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Calendar, AlertTriangle, ShieldCheck, Activity, Sprout, Check, RefreshCw } from 'lucide-react';
+import { X, Calendar, AlertTriangle, ShieldCheck, Activity, Sprout, Check, RefreshCw, FileDown } from 'lucide-react';
 import { normalizeImageUrl, type PlantDTO } from '../../services/gardenService';
+import {
+  buildSingleDiagnosisTextReport,
+  buildSingleDiagnosisReportFilename,
+} from '../../utils/diagnosisExport';
+import { saveBlob } from '../../utils/download';
 
 export interface DiagnosisItem {
   id: number;
@@ -35,8 +40,22 @@ export const DiagnosisDetailModal: React.FC<DiagnosisDetailModalProps> = ({
   const [linkingPlant, setLinkingPlant] = useState(false);
   const [selectedPlantToLink, setSelectedPlantToLink] = useState<number | ''>('');
   const [linkSuccess, setLinkSuccess] = useState(false);
+  const [downloadSuccess, setDownloadSuccess] = useState(false);
 
   if (!item) return null;
+
+  const handleExportSingleReport = () => {
+    try {
+      const textContent = buildSingleDiagnosisTextReport(item);
+      const filename = buildSingleDiagnosisReportFilename(item);
+      const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+      saveBlob(blob, filename);
+      setDownloadSuccess(true);
+      setTimeout(() => setDownloadSuccess(false), 2500);
+    } catch (err) {
+      console.warn('Lỗi khi xuất phiếu chẩn đoán:', err);
+    }
+  };
 
   const handleConfirmLink = async () => {
     if (!selectedPlantToLink || !onLinkPlant) return;
@@ -205,14 +224,30 @@ export const DiagnosisDetailModal: React.FC<DiagnosisDetailModalProps> = ({
         </div>
 
         {/* Modal Footer with Direct Re-Evaluation Navigation */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200 bg-slate-50/70">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Đóng
-          </button>
+        <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200 bg-slate-50/70 gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Đóng
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportSingleReport}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+              title="Tải phiếu kết quả và phác đồ điều trị (.txt)"
+            >
+              {downloadSuccess ? (
+                <Check className="size-3.5 text-emerald-600" />
+              ) : (
+                <FileDown className="size-3.5 text-emerald-600" />
+              )}
+              <span>{downloadSuccess ? 'Đã tải phiếu!' : 'Xuất phiếu kết quả'}</span>
+            </button>
+          </div>
 
           <button
             type="button"

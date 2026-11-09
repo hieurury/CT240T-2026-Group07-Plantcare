@@ -14,6 +14,9 @@ import {
   Loader2,
   Activity,
   Sprout,
+  FileSpreadsheet,
+  FileDown,
+  CheckCircle2,
 } from 'lucide-react';
 import { DiagnosisDetailModal, type DiagnosisItem } from './DiagnosisDetailModal';
 import { apiClient, getErrorMessage } from '../../services/apiClient';
@@ -24,6 +27,14 @@ import {
   type PlantDTO,
 } from '../../services/gardenService';
 import { mockDiagnoses } from '../../data/mockDiagnoses';
+import {
+  exportUserDiagnosesToExcel,
+  buildUserDiagnosisCsv,
+  buildUserDiagnosisCsvFilename,
+  buildSingleDiagnosisTextReport,
+  buildSingleDiagnosisReportFilename,
+} from '../../utils/diagnosisExport';
+import { saveBlob } from '../../utils/download';
 
 interface HistoryResponse {
   diagnosisStatus?: 'PENDING' | 'COMPLETED' | 'FAILED';
@@ -87,6 +98,8 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   // Load plants for linking
   useEffect(() => {
@@ -210,6 +223,51 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
       window.dispatchEvent(new CustomEvent('garden:plant-updated'));
     } catch (err) {
       console.warn('Không thể liên kết ca chẩn đoán với cây:', err);
+    }
+  };
+
+  // Xuất danh sách kết quả chẩn đoán ra file Excel (.xlsx)
+  const handleExportCsv = () => {
+    if (filteredData.length === 0) return;
+    setIsExportingCsv(true);
+    try {
+      const filename = exportUserDiagnosesToExcel(filteredData);
+
+      setExportNotice(
+        `Đã xuất thành công ${filteredData.length} ca chẩn đoán ra file Excel (${filename}).`
+      );
+      setTimeout(() => setExportNotice(null), 4000);
+    } catch (err) {
+      console.error('Lỗi khi xuất file Excel:', err);
+      // Fallback sang CSV nếu thư viện Excel gặp sự cố
+      try {
+        const csvContent = buildUserDiagnosisCsv(filteredData);
+        const filename = buildUserDiagnosisCsvFilename();
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+        saveBlob(blob, filename);
+        setExportNotice(`Đã xuất ${filteredData.length} ca chẩn đoán ra file CSV (${filename}).`);
+        setTimeout(() => setExportNotice(null), 4000);
+      } catch {
+        setError('Không thể xuất file kết quả chẩn đoán. Vui lòng thử lại.');
+      }
+    } finally {
+      setIsExportingCsv(false);
+    }
+  };
+
+  // Xuất nhanh 1 phiếu chẩn đoán dạng file văn bản (.txt)
+  const handleExportSingleItem = (item: DiagnosisItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const textContent = buildSingleDiagnosisTextReport(item);
+      const filename = buildSingleDiagnosisReportFilename(item);
+      const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+      saveBlob(blob, filename);
+
+      setExportNotice(`Đã xuất phiếu chẩn đoán ca #${item.id} (${item.plantName}).`);
+      setTimeout(() => setExportNotice(null), 3000);
+    } catch (err) {
+      console.error('Lỗi khi xuất phiếu ca chẩn đoán:', err);
     }
   };
 
@@ -342,6 +400,27 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
         </div>
       )}
 
+      {/* Thông báo xuất file thành công */}
+      {exportNotice && (
+        <div
+          role="status"
+          className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-3 shadow-2xs animate-in fade-in slide-in-from-top-1 duration-200"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2 className="size-4 text-[#00b074] shrink-0" />
+            <span className="font-semibold truncate">{exportNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExportNotice(null)}
+            className="text-emerald-700 hover:text-emerald-900 font-bold px-1.5 py-0.5 rounded-md hover:bg-emerald-100 transition-colors cursor-pointer text-sm"
+            title="Đóng thông báo"
+          >
+            &times;
+          </button>
+        </div>
+      )}
+
       {/* Header Banner */}
       <div className="bg-white rounded-2xl shadow-xs border border-emerald-100/70 p-5 sm:p-6 space-y-5">
         <div className="flex items-start sm:items-center justify-between gap-3.5 flex-wrap">
@@ -359,14 +438,27 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate('/my-garden?tab=ai-diagnosis')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00b074] hover:bg-[#009b66] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
-          >
-            <Activity size={14} />
-            <span>Chẩn đoán bệnh mới &rarr;</span>
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={filteredData.length === 0 || isExportingCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Xuất danh sách kết quả chẩn đoán ra file Excel (.csv)"
+            >
+              <FileSpreadsheet className="size-4 text-[#00b074]" />
+              <span>{isExportingCsv ? 'Đang xuất…' : `Xuất Excel (${filteredData.length})`}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/my-garden?tab=ai-diagnosis')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00b074] hover:bg-[#009b66] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+            >
+              <Activity size={14} />
+              <span>Chẩn đoán bệnh mới &rarr;</span>
+            </button>
+          </div>
         </div>
 
         {/* Metric Cards */}
@@ -582,7 +674,7 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
 
                       {/* Thao tác */}
                       <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             disabled={detailLoading}
@@ -592,6 +684,16 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
                           >
                             <span>Chi tiết</span>
                             <ExternalLink className="size-3 text-slate-400 group-hover:text-emerald-600" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => handleExportSingleItem(item, e)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-500 hover:text-emerald-700 text-xs font-medium text-slate-700 transition-colors cursor-pointer bg-white"
+                            title="Tải phiếu chẩn đoán ca bệnh này (.txt)"
+                          >
+                            <FileDown className="size-3 text-slate-400 group-hover:text-emerald-600" />
+                            <span>Xuất</span>
                           </button>
 
                           <button
