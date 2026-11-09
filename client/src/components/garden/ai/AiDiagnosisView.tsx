@@ -233,6 +233,8 @@ export const AiDiagnosisView: React.FC = () => {
   const [consultingGemini, setConsultingGemini] = useState<boolean>(false);
   const [geminiAdvice, setGeminiAdvice] = useState<string | null>(null);
   const [isSavingRecord, setIsSavingRecord] = useState<boolean>(false);
+  const [linkPlantModalOpen, setLinkPlantModalOpen] = useState<boolean>(false);
+  const [chosenPlantIdToLink, setChosenPlantIdToLink] = useState<number | ''>('');
 
   // 6. Differential diagnosis & Prediction detail modal
   const [selectedSimilar, setSelectedSimilar] = useState<SimilarDisease | null>(null);
@@ -614,9 +616,10 @@ export const AiDiagnosisView: React.FC = () => {
     setFeedbackSubmitted(false);
     setFeedback(null);
 
-    // Khi người dùng upload ảnh mới từ máy tính, tự động chuyển về "Không liên kết (Chẩn đoán tự do)"
-    // để tránh nhận diện nhầm cây hoặc ghép tên cây trong vườn vào ảnh bệnh khác
-    setSelectedPlantId('0');
+    // Chỉ chuyển về Chẩn đoán tự do nếu trước đó chưa chọn cây nào trong vườn
+    if (!selectedPlantId || selectedPlantId === '0') {
+      setSelectedPlantId('0');
+    }
 
     const objectUrl = URL.createObjectURL(file);
     setImagePreviewUrl(objectUrl);
@@ -744,16 +747,6 @@ export const AiDiagnosisView: React.FC = () => {
         setShowRoiOverlay(true);
         setFeedbackSubmitted(false);
         setFeedback(null);
-
-        // Refresh recent diagnosis history
-        try {
-          const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 6);
-          if (updatedHistory && Array.isArray(updatedHistory.content)) {
-            setHistoryList(updatedHistory.content);
-          }
-        } catch {
-          // ignore
-        }
       }
     } catch (err: any) {
       console.error('Lỗi khi chẩn đoán:', err);
@@ -936,16 +929,52 @@ export const AiDiagnosisView: React.FC = () => {
       try {
         setIsSavingRecord(true);
         await gardenApiService.updateUserPlantHealth(plantIdNum, targetStatus);
+        if (diagnosisResult?.historyId) {
+          try {
+            await gardenApiService.saveHistoryToProfile(diagnosisResult.historyId, plantIdNum);
+          } catch (linkErr) {
+            console.warn('Lỗi khi lưu ca chẩn đoán vào hồ sơ:', linkErr);
+          }
+        }
+        // Lưu cache ca chẩn đoán đã lưu của cây này cho Thẩm định lại sau điều trị
+        localStorage.setItem(
+          `plantcare_saved_diagnosis_${plantIdNum}`,
+          JSON.stringify({
+            historyId: diagnosisResult?.historyId,
+            plantId: plantIdNum,
+            plantName: selectedPlant.plantName,
+            imageUrl: imagePreviewUrl || selectedPlant.imageUrl || diagnosisResult?.originalImageUrl,
+            diseaseCode: diagnosisResult?.diseaseCode,
+            commonName: diagnosisResult?.commonName,
+            scientificName: diagnosisResult?.scientificName,
+            symptoms: diagnosisResult?.symptoms,
+            treatmentProtocol: diagnosisResult?.treatmentProtocol,
+            severityLevel: diagnosisResult?.severityLevel,
+            confidenceScore: diagnosisResult?.confidenceScore,
+            createdAt: new Date().toISOString(),
+          })
+        );
         // Cập nhật trạng thái trong mảng plants cục bộ
         setPlants((prev) =>
           prev.map((p) => (p.id === plantIdNum ? { ...p, healthStatus: targetStatus } : p))
         );
+        window.dispatchEvent(new CustomEvent('garden:plant-updated'));
+        window.dispatchEvent(new CustomEvent('garden:plant-added'));
         setToastContent({
           title: 'Đã lưu vào hồ sơ cây trồng thành công!',
           desc: `Cây "${selectedPlant.plantName}" đã được cập nhật trạng thái thành ${
             isHealthyDiagnosis ? 'KHỎE MẠNH (HEALTHY)' : 'NHIỄM BỆNH (DISEASED)'
           } trong Vườn cây của tôi.`,
         });
+        // Tải lại lịch sử chẩn đoán gần đây
+        try {
+          const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 6);
+          if (updatedHistory && Array.isArray(updatedHistory.content)) {
+            setHistoryList(updatedHistory.content);
+          }
+        } catch {
+          // ignore
+        }
       } catch (err) {
         console.warn('Không thể lưu trạng thái lên server:', err);
         setToastContent({
@@ -956,16 +985,138 @@ export const AiDiagnosisView: React.FC = () => {
         setIsSavingRecord(false);
       }
     } else {
-      setToastContent({
-        title: 'Đã lưu kết quả chẩn đoán tự do!',
-        desc: 'Thông tin kiểm định bệnh đã được lưu vào lịch sử chẩn đoán cá nhân của bạn.',
-      });
+      // Khi là Chẩn đoán tự do (lưu vào lịch sử cá nhân)
+      try {
+        setIsSavingRecord(true);
+        if (diagnosisResult?.historyId) {
+          await gardenApiService.saveHistoryToProfile(diagnosisResult.historyId, undefined);
+        }
+
+        // Lưu cache chẩn đoán tự do cho Thẩm định lại sau điều trị
+        localStorage.setItem(
+          'plantcare_latest_free_diagnosis',
+          JSON.stringify({
+            historyId: diagnosisResult?.historyId,
+            plantName: 'Chẩn đoán tự do',
+            imageUrl: imagePreviewUrl || diagnosisResult?.originalImageUrl,
+            diseaseCode: diagnosisResult?.diseaseCode,
+            commonName: diagnosisResult?.commonName,
+            scientificName: diagnosisResult?.scientificName,
+            symptoms: diagnosisResult?.symptoms,
+            treatmentProtocol: diagnosisResult?.treatmentProtocol,
+            severityLevel: diagnosisResult?.severityLevel,
+            confidenceScore: diagnosisResult?.confidenceScore,
+            createdAt: new Date().toISOString(),
+          })
+        );
+
+        setToastContent({
+          title: 'Đã lưu vào lịch sử cá nhân thành công!',
+          desc: 'Kết quả chẩn đoán tự do đã được lưu vào Lịch sử chẩn đoán AI (/profile?tab=ai-history) của bạn.',
+        });
+
+        // Tải lại lịch sử gần đây
+        try {
+          const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 6);
+          if (updatedHistory && Array.isArray(updatedHistory.content)) {
+            setHistoryList(updatedHistory.content);
+          }
+        } catch {
+          // ignore
+        }
+      } catch (err) {
+        console.warn('Lỗi khi lưu chẩn đoán tự do vào lịch sử:', err);
+        setToastContent({
+          title: 'Lỗi khi lưu lịch sử',
+          desc: getErrorMessage(err),
+        });
+      } finally {
+        setIsSavingRecord(false);
+      }
     }
 
     setShowToast(true);
     setTimeout(() => {
       setShowToast(false);
     }, 4500);
+  };
+
+  const handleConfirmLinkPlant = async () => {
+    if (!chosenPlantIdToLink) return;
+    const targetPlant = plants.find((p) => Number(p.id) === Number(chosenPlantIdToLink));
+    if (!targetPlant) return;
+
+    const targetStatus: 'HEALTHY' | 'NEED_CARE' | 'DISEASED' = isHealthyDiagnosis
+      ? 'HEALTHY'
+      : 'DISEASED';
+
+    try {
+      setIsSavingRecord(true);
+      await gardenApiService.updateUserPlantHealth(Number(chosenPlantIdToLink), targetStatus);
+      if (diagnosisResult?.historyId) {
+        try {
+          await gardenApiService.saveHistoryToProfile(diagnosisResult.historyId, Number(chosenPlantIdToLink));
+        } catch (linkErr) {
+          console.warn('Lỗi khi lưu ca chẩn đoán vào hồ sơ cây:', linkErr);
+        }
+      }
+      // Lưu cache ca chẩn đoán đã lưu của cây này cho Thẩm định lại sau điều trị
+      localStorage.setItem(
+        `plantcare_saved_diagnosis_${chosenPlantIdToLink}`,
+        JSON.stringify({
+          historyId: diagnosisResult?.historyId,
+          plantId: Number(chosenPlantIdToLink),
+          plantName: targetPlant.plantName,
+          imageUrl: imagePreviewUrl || targetPlant.imageUrl || diagnosisResult?.originalImageUrl,
+          diseaseCode: diagnosisResult?.diseaseCode,
+          commonName: diagnosisResult?.commonName,
+          scientificName: diagnosisResult?.scientificName,
+          symptoms: diagnosisResult?.symptoms,
+          treatmentProtocol: diagnosisResult?.treatmentProtocol,
+          severityLevel: diagnosisResult?.severityLevel,
+          confidenceScore: diagnosisResult?.confidenceScore,
+          createdAt: new Date().toISOString(),
+        })
+      );
+      setPlants((prev) =>
+        prev.map((p) => (p.id === Number(chosenPlantIdToLink) ? { ...p, healthStatus: targetStatus } : p))
+      );
+      setSelectedPlantId(Number(chosenPlantIdToLink));
+      setDiagnosisResult((prev) =>
+        prev ? { ...prev, plantId: Number(chosenPlantIdToLink), plantName: targetPlant.plantName } : null
+      );
+      window.dispatchEvent(new CustomEvent('garden:plant-updated'));
+      window.dispatchEvent(new CustomEvent('garden:plant-added'));
+      setLinkPlantModalOpen(false);
+      setToastContent({
+        title: 'Đã lưu vào hồ sơ cây trồng thành công!',
+        desc: `Ca chẩn đoán đã được liên kết với cây "${targetPlant.plantName}" và cập nhật trạng thái thành ${
+          isHealthyDiagnosis ? 'KHỎE MẠNH (HEALTHY)' : 'NHIỄM BỆNH (DISEASED)'
+        }.`,
+      });
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 4500);
+
+      // Tải lại lịch sử chẩn đoán
+      try {
+        const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 6);
+        if (updatedHistory && Array.isArray(updatedHistory.content)) {
+          setHistoryList(updatedHistory.content);
+        }
+      } catch {
+        // ignore
+      }
+    } catch (err) {
+      console.warn('Lỗi khi liên kết cây với ca chẩn đoán:', err);
+      setToastContent({
+        title: 'Lỗi lưu hồ sơ',
+        desc: getErrorMessage(err),
+      });
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 4000);
+    } finally {
+      setIsSavingRecord(false);
+    }
   };
 
   // Phân tích phác đồ điều trị thành các cấp độ
@@ -1008,8 +1159,15 @@ export const AiDiagnosisView: React.FC = () => {
         <ReEvaluation
           plants={plants}
           selectedPlantId={selectedPlantId}
+          currentDiagnosis={diagnosisResult}
+          historyList={historyList}
           onSelectPlantId={(id) => setSelectedPlantId(id)}
           onNavigateToDiagnose={() => handleViewChange('diagnosis')}
+          onStatusUpdate={() => {
+            gardenApiService.getUserPlants().then((res) => {
+              if (Array.isArray(res)) setPlants(res);
+            });
+          }}
         />
       ) : (
         <>
@@ -1819,9 +1977,9 @@ export const AiDiagnosisView: React.FC = () => {
                   </p>
                 </div>
 
-                {/* Save to Record button */}
-                <div className="flex items-center justify-between pt-1">
-                  <div className="text-xs text-slate-500">
+                {/* Action buttons: Save to Record & Jump to Re-Evaluation */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+                  <div className="text-xs text-slate-500 w-full sm:w-auto">
                     {selectedPlant ? (
                       <span>
                         Sẽ lưu vào hồ sơ cây: <strong>{selectedPlant.plantName}</strong>
@@ -1831,19 +1989,45 @@ export const AiDiagnosisView: React.FC = () => {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={isSavingRecord}
-                    onClick={handleSaveToRecord}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#0e3a2f] hover:bg-[#134e3f] active:scale-98 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition cursor-pointer disabled:opacity-60"
-                  >
-                    {isSavingRecord ? (
-                      <RefreshCw size={14} className="animate-spin" />
-                    ) : (
-                      <BookmarkCheck size={15} />
+                  <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+                    {!selectedPlant && plants.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChosenPlantIdToLink(plants[0].id);
+                          setLinkPlantModalOpen(true);
+                        }}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 active:scale-98 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 shadow-2xs transition cursor-pointer"
+                        title="Gán ca chẩn đoán này vào một cây cụ thể trong Vườn của bạn"
+                      >
+                        <Sprout size={14} className="text-[#00b074]" />
+                        <span>Gán vào cây trong vườn</span>
+                      </button>
                     )}
-                    <span>Lưu vào hồ sơ</span>
-                  </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleViewChange('re-evaluation')}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-98 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
+                    >
+                      <Activity size={14} className="text-[#00b074]" />
+                      <span>Thẩm định lại sau điều trị &rarr;</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isSavingRecord}
+                      onClick={handleSaveToRecord}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#0e3a2f] hover:bg-[#134e3f] active:scale-98 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition cursor-pointer disabled:opacity-60"
+                    >
+                      {isSavingRecord ? (
+                        <RefreshCw size={14} className="animate-spin" />
+                      ) : (
+                        <BookmarkCheck size={15} />
+                      )}
+                      <span>Lưu vào hồ sơ</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Feedback Bar */}
@@ -2258,6 +2442,83 @@ export const AiDiagnosisView: React.FC = () => {
                       <Send size={13} />
                     )}
                     <span>Gửi báo sai</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 7. Modal Chọn cây trong vườn để lưu vào hồ sơ (khi Chẩn đoán tự do) */}
+          {linkPlantModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
+              <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+                <button
+                  type="button"
+                  onClick={() => setLinkPlantModalOpen(false)}
+                  className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X size={16} />
+                </button>
+
+                <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-xl bg-emerald-100 text-[#00b074] flex items-center justify-center shrink-0">
+                    <Sprout size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      Lưu vào hồ sơ cây trồng
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Chọn cây trong Vườn của bạn để gán ca chẩn đoán này
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-slate-800 block">
+                      Chọn cây trong vườn:
+                    </label>
+                    <select
+                      value={chosenPlantIdToLink}
+                      onChange={(e) => setChosenPlantIdToLink(Number(e.target.value))}
+                      className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00b074]/30 cursor-pointer"
+                    >
+                      {plants.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.plantName} {p.location ? `(${p.location})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3 text-slate-600 leading-relaxed text-[11px]">
+                    Hệ thống sẽ lưu hình ảnh, mầm bệnh và phác đồ điều trị vào hồ sơ cây đã chọn, đồng thời cập nhật tình trạng sức khỏe sang{' '}
+                    <strong>{isHealthyDiagnosis ? 'Khỏe mạnh (HEALTHY)' : 'Nhiễm bệnh (DISEASED)'}</strong>.
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 flex justify-end gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setLinkPlantModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSavingRecord || !chosenPlantIdToLink}
+                    onClick={handleConfirmLinkPlant}
+                    className="inline-flex items-center gap-1.5 px-4.5 py-2 rounded-xl bg-[#00b074] hover:bg-[#009b66] active:scale-98 text-white font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingRecord ? (
+                      <RefreshCw size={13} className="animate-spin" />
+                    ) : (
+                      <BookmarkCheck size={14} />
+                    )}
+                    <span>Xác nhận lưu vào cây</span>
                   </button>
                 </div>
               </div>
