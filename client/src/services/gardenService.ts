@@ -40,7 +40,7 @@ export interface PlantDTO {
   notes?: string;
   isDeleted?: boolean;
   plantTypeId?: number;
-  healthStatus?: 'HEALTHY' | 'NEED_CARE' | 'DISEASED' | null;
+  healthStatus?: 'HEALTHY' | 'MONITORING' | 'DISEASED' | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -62,7 +62,7 @@ export interface CreatePlantInput {
   plantingDate?: string;
   notes?: string;
   plantTypeId?: number;
-  healthStatus?: 'HEALTHY' | 'NEED_CARE' | 'DISEASED';
+  healthStatus?: 'HEALTHY' | 'MONITORING' | 'DISEASED';
   image?: File | null;
 }
 
@@ -89,7 +89,7 @@ export interface UserPlantDTO {
   userId: number;
   plantId: number;
   plantName: string;
-  healthStatus?: 'HEALTHY' | 'NEED_CARE' | 'DISEASED' | null;
+  healthStatus?: 'HEALTHY' | 'MONITORING' | 'DISEASED' | null;
 }
 
 export interface DiagnosisResponseDTO {
@@ -303,7 +303,7 @@ export const gardenApiService = {
    */
   addUserPlant: async (
     plantId: number,
-    healthStatus: 'HEALTHY' | 'NEED_CARE' | 'DISEASED' = 'HEALTHY',
+    healthStatus: 'HEALTHY' | 'MONITORING' | 'DISEASED' = 'HEALTHY',
     userId?: number
   ): Promise<UserPlantDTO> => {
     const uid = userId || getCurrentUserId();
@@ -330,7 +330,7 @@ export const gardenApiService = {
    */
   updateUserPlantHealth: async (
     plantId: number,
-    healthStatus: 'HEALTHY' | 'NEED_CARE' | 'DISEASED',
+    healthStatus: 'HEALTHY' | 'MONITORING' | 'DISEASED',
     userId?: number
   ): Promise<UserPlantDTO> => {
     const uid = userId || getCurrentUserId();
@@ -430,7 +430,7 @@ export const gardenApiService = {
    */
   updatePlantHealthStatus: async (
     plantId: number,
-    healthStatus: 'HEALTHY' | 'NEED_CARE' | 'DISEASED'
+    healthStatus: 'HEALTHY' | 'MONITORING' | 'DISEASED'
   ): Promise<void> => {
     const uid = getCurrentUserId();
     if (uid) {

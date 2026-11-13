@@ -65,7 +65,8 @@ function DiaryNoteDialog({
   onClose,
   onSubmit,
 }: Omit<AddDiaryNoteModalProps, "open">) {
-  const firstFieldRef = useRef<HTMLInputElement>(null);
+  // Ngày mặc định là hôm nay nên focus thẳng ô ghi chú để người dùng gõ được ngay.
+  const noteFieldRef = useRef<HTMLTextAreaElement>(null);
   const [today] = useState(() => toDateInputValue(new Date()));
   const [values, setValues] = useState<DiaryNoteFormValues>(() => ({
     performedAt: today,
@@ -125,7 +126,7 @@ function DiaryNoteDialog({
       subtitle="Ghi lại tình trạng hiện tại của cây vào nhật ký chăm sóc"
       icon={pencilIcon}
       widthClassName="sm:max-w-[640px]"
-      initialFocusRef={firstFieldRef}
+      initialFocusRef={noteFieldRef}
       closeDisabled={submitting}
       onClose={onClose}
       onSubmit={handleSubmit}
@@ -150,7 +151,6 @@ function DiaryNoteDialog({
         >
           <div className="relative">
             <input
-              ref={firstFieldRef}
               id={FIELD_IDS.performedAt}
               type="date"
               max={today}
@@ -203,6 +203,7 @@ function DiaryNoteDialog({
         }}
       >
         <textarea
+          ref={noteFieldRef}
           id={FIELD_IDS.healthNote}
           value={values.healthNote}
           onChange={(event) => setField("healthNote", event.target.value)}

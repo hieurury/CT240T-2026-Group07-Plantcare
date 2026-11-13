@@ -922,7 +922,7 @@ export const AiDiagnosisView: React.FC = () => {
     const plantIdNum = Number(selectedPlantId);
 
     if (plantIdNum > 0 && selectedPlant) {
-      const targetStatus: 'HEALTHY' | 'NEED_CARE' | 'DISEASED' = isHealthyDiagnosis
+      const targetStatus: 'HEALTHY' | 'MONITORING' | 'DISEASED' = isHealthyDiagnosis
         ? 'HEALTHY'
         : 'DISEASED';
 
@@ -1526,14 +1526,14 @@ export const AiDiagnosisView: React.FC = () => {
                           className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
                             selectedPlant.healthStatus === 'DISEASED'
                               ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : selectedPlant.healthStatus === 'NEED_CARE'
+                              : selectedPlant.healthStatus === 'MONITORING'
                               ? 'bg-amber-50 text-amber-700 border-amber-200'
                               : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           }`}
                         >
                           {selectedPlant.healthStatus === 'DISEASED'
                             ? 'Cần xử lý bệnh'
-                            : selectedPlant.healthStatus === 'NEED_CARE'
+                            : selectedPlant.healthStatus === 'MONITORING'
                             ? 'Cần chú ý'
                             : 'Khỏe mạnh'}
                         </span>

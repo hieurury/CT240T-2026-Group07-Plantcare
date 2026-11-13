@@ -51,6 +51,14 @@ export const plantHealthService = {
     return Array.isArray(response.data) ? response.data : [];
   },
 
+  /** GET /care-logs/schedule?careScheduleId=: nhật ký (ghi chú) của một lịch chăm sóc */
+  getCareLogs: async (careScheduleId: number): Promise<CareLogResponse[]> => {
+    const response = await apiClient.get<CareLogResponse[]>("/care-logs/schedule", {
+      params: { careScheduleId },
+    });
+    return Array.isArray(response.data) ? response.data : [];
+  },
+
   /** Chẩn đoán mới nhất của cây, lấy từ GET /ai/history (mới nhất trước); null nếu chưa có. */
   getLatestDiagnosis: async (plantId: number): Promise<DiagnosisHistoryItemApi | null> => {
     const response = await apiClient.get<PageResponse<DiagnosisHistoryItemApi>>("/ai/history", {

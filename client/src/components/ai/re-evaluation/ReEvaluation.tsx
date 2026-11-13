@@ -60,7 +60,7 @@ interface EvaluatedRecord {
   };
   aiConclusion: string;
   recommendedAction: string;
-  recommendedPlantStatus: 'HEALTHY' | 'NEED_CARE' | 'DISEASED';
+  recommendedPlantStatus: 'HEALTHY' | 'MONITORING' | 'DISEASED';
 }
 
 function formatViDate(dateStr?: string): string {
@@ -532,8 +532,8 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
           complianceScore: 84,
         },
         aiConclusion: `Vết bệnh ${diseaseLabel} trên ${plantLabel} có dấu hiệu thuyên giảm rõ rệt so với ban đầu. Tuy nhiên, mô lá vẫn còn dấu vết vi sinh vật hoạt động ở mật độ thấp, cần tiếp tục phác đồ điều trị.`,
-        recommendedAction: `Chuyển trạng thái cây sang "Cần chú ý" (NEED_CARE). Tiếp tục phun chế phẩm sinh học thêm 5 - 7 ngày, giữ tán lá luôn khô thoáng và hạn chế tưới đẫm vào chiều muộn.`,
-        recommendedPlantStatus: 'NEED_CARE',
+        recommendedAction: `Chuyển trạng thái cây sang "Cần chú ý" (MONITORING). Tiếp tục phun chế phẩm sinh học thêm 5 - 7 ngày, giữ tán lá luôn khô thoáng và hạn chế tưới đẫm vào chiều muộn.`,
+        recommendedPlantStatus: 'MONITORING',
       };
     }
 
@@ -673,7 +673,7 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
   };
 
   // 7. Cập nhật trạng thái sức khỏe cây sau điều trị vào hồ sơ vườn
-  const handleUpdateStatus = async (status: 'HEALTHY' | 'NEED_CARE' | 'DISEASED' = 'HEALTHY') => {
+  const handleUpdateStatus = async (status: 'HEALTHY' | 'MONITORING' | 'DISEASED' = 'HEALTHY') => {
     const targetPlantId = activePlant?.id || (initialDiagnosisDetail?.plantId ? Number(initialDiagnosisDetail.plantId) : 0);
 
     if (targetPlantId > 0) {
@@ -713,8 +713,8 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
               <span className="font-bold uppercase text-white">
                 {evaluatedRecord?.recommendedPlantStatus === 'HEALTHY'
                   ? 'Khỏe mạnh (HEALTHY)'
-                  : evaluatedRecord?.recommendedPlantStatus === 'NEED_CARE'
-                  ? 'Cần chăm sóc (NEED_CARE)'
+                  : evaluatedRecord?.recommendedPlantStatus === 'MONITORING'
+                  ? 'Cần chăm sóc (MONITORING)'
                   : 'Nhiễm bệnh (DISEASED)'}
               </span>{' '}
               trong Vườn cây của tôi.
@@ -785,7 +785,7 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                     {p.plantName} {p.location ? `(${p.location})` : ''} - Trạng thái:{' '}
                     {p.healthStatus === 'DISEASED'
                       ? 'Nhiễm bệnh'
-                      : p.healthStatus === 'NEED_CARE'
+                      : p.healthStatus === 'MONITORING'
                       ? 'Cần chú ý'
                       : 'Khỏe mạnh'}
                   </option>
@@ -880,7 +880,7 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
                   statusUpdated || currentPlantHealthStatus === 'HEALTHY'
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : currentPlantHealthStatus === 'NEED_CARE'
+                    : currentPlantHealthStatus === 'MONITORING'
                     ? 'bg-amber-50 text-amber-700 border-amber-200'
                     : 'bg-rose-50 text-rose-700 border-rose-200'
                 }`}
@@ -889,8 +889,8 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                   ? 'Khỏe mạnh (HEALTHY)'
                   : currentPlantHealthStatus === 'HEALTHY'
                   ? 'Khỏe mạnh (HEALTHY)'
-                  : currentPlantHealthStatus === 'NEED_CARE'
-                  ? 'Cần chú ý (NEED_CARE)'
+                  : currentPlantHealthStatus === 'MONITORING'
+                  ? 'Cần chú ý (MONITORING)'
                   : 'Nhiễm bệnh (DISEASED)'}
               </span>
             </div>
@@ -1395,8 +1395,8 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                     <span>
                       {evaluatedRecord.recommendedPlantStatus === 'HEALTHY'
                         ? 'Xác nhận cây đã Khỏe mạnh (HEALTHY)'
-                        : evaluatedRecord.recommendedPlantStatus === 'NEED_CARE'
-                        ? 'Cập nhật Cần chăm sóc (NEED_CARE)'
+                        : evaluatedRecord.recommendedPlantStatus === 'MONITORING'
+                        ? 'Cập nhật Cần chăm sóc (MONITORING)'
                         : 'Giữ trạng thái Nhiễm bệnh (DISEASED)'}
                     </span>
                   </button>
