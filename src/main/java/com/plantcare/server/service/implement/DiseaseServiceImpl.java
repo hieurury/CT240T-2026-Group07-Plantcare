@@ -23,7 +23,9 @@ public class DiseaseServiceImpl implements DiseaseService {
 
     @Override
     public List<DiseaseResponse> getAll() {
-         return repository.findAll()
+         // Danh sách công khai chỉ gồm bệnh được bật hiển thị; tra theo mã (getByDiseaseCode) không lọc
+         // vì chẩn đoán AI vẫn cần đọc các dòng ẩn.
+         return repository.findAllByShowInGuideTrue()
              .stream()
              .map(mapper::toResponse)
              .toList();
@@ -45,7 +47,7 @@ public class DiseaseServiceImpl implements DiseaseService {
 
     @Override
     public List<DiseaseResponse> getAllBySeverityLevel(SeverityLevel severityLevel) {
-        return repository.findAllBySeverityLevel(severityLevel)
+        return repository.findAllBySeverityLevelAndShowInGuideTrue(severityLevel)
             .stream()
             .map(mapper::toResponse)
             .toList();

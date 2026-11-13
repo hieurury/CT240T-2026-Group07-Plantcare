@@ -9,6 +9,7 @@ import com.plantcare.server.entity.Plant;
 import com.plantcare.server.entity.User;
 import com.plantcare.server.entity.UserPlantId;
 import com.plantcare.server.enums.DiagnosisStatus;
+import com.plantcare.server.enums.PathogenType;
 import com.plantcare.server.enums.PlantHealthStatus;
 import com.plantcare.server.enums.SeverityLevel;
 import com.plantcare.server.exception.BusinessException;
@@ -192,9 +193,9 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
                     : generateAdaptedProtocol(classInfo.conditionCode, classInfo.hostCropVietnamese);
             String symptoms = "Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.vietnameseName;
             SeverityLevel severity = classInfo.isHealthy() ? SeverityLevel.LOW : determineSeverity(classInfo.conditionCode);
-            String pathogen = classInfo.pathogenScientificName != null ? classInfo.pathogenScientificName : (classInfo.isHealthy() ? "NONE" : "UNKNOWN");
+            String pathogen = pathogenTypeOf(classInfo);
 
-            return getOrCreateDisease(classInfo.code, classInfo.vietnameseName, classInfo.englishName,
+            return getOrCreateDisease(classInfo.code, classInfo.vietnameseName, scientificNameOf(classInfo),
                     defaultProtocol, symptoms, pathogen, severity);
         }
 
@@ -207,20 +208,20 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
             if (classInfo.isHealthy()) {
                 String code = "HEALTHY_PLANT_" + slug;
                 String commonName = plantName + " khỏe mạnh";
-                String scientificName = "Mô lá phát triển tốt (Không phát hiện mầm bệnh)";
+                String scientificName = null; // cây khỏe mạnh không có mầm bệnh: để trống, không ghi câu mô tả vào cột tên khoa học
                 String symptoms = "Mô lá phát triển tốt, màu sắc phiến lá tươi sáng, bề mặt đồng đều, không ghi nhận vết đốm hoại tử, cháy viền hay dấu hiệu nấm khuẩn.";
                 String protocol = "Bước 1 (Ánh sáng & Nhiệt độ): Đặt " + plantName + " ở nơi thoáng gió, có ánh sáng tán xạ nhẹ (tránh ánh nắng gắt trực tiếp làm cháy phiến lá).\n" +
                                   "Bước 2 (Chế độ tưới nước): Tưới khi lớp đất mặt se khô (khoảng 2-3 lần/tuần), chú ý chậu thoát nước tốt tránh đọng nước gây thối rễ.\n" +
                                   "Bước 3 (Dinh dưỡng & Chăm sóc): Định kỳ lau sạch bụi trên bề mặt lá bằng khăn ẩm mềm để tăng quang hợp; bón phân vi lượng hoặc phân hữu cơ định kỳ mỗi tháng.";
-                return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, "NONE", SeverityLevel.LOW);
+                return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, PathogenType.NONE.name(), SeverityLevel.LOW);
             } else {
                 String code = "ADAPTED_" + classInfo.conditionCode + "_" + slug;
                 String commonName = classInfo.conditionVietnamese + " trên " + plantName;
-                String scientificName = classInfo.pathogenScientificName != null ? classInfo.pathogenScientificName : "Tác nhân gây bệnh thực vật";
+                String scientificName = scientificNameOf(classInfo);
                 String symptoms = "Phát hiện triệu chứng " + classInfo.conditionVietnamese + " trên phiến lá của " + plantName + " qua nhận diện thị giác máy tính.";
                 String protocol = generateAdaptedProtocol(classInfo.conditionCode, plantName);
                 SeverityLevel severity = determineSeverity(classInfo.conditionCode);
-                return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, "PATHOGEN", severity);
+                return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, pathogenTypeOf(classInfo), severity);
             }
         }
 
@@ -229,21 +230,35 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
             return getOrCreateDisease(
                     "HEALTHY_PLANT",
                     "Cây trồng khỏe mạnh",
-                    "Healthy Plant Tissue",
+                    null,
                     "Cây phát triển tốt. Duy trì chế độ tưới nước và ánh sáng thích hợp theo nhu cầu từng loại cây.",
                     "Mô lá phát triển tốt, phiến lá đồng đều, không ghi nhận vết đốm bệnh.",
-                    "NONE",
+                    PathogenType.NONE.name(),
                     SeverityLevel.LOW
             );
         } else {
             String code = "PATHOLOGY_" + classInfo.conditionCode;
             String commonName = classInfo.conditionVietnamese;
-            String scientificName = classInfo.pathogenScientificName != null ? classInfo.pathogenScientificName : classInfo.englishName;
+            String scientificName = scientificNameOf(classInfo);
             String symptoms = "Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.conditionVietnamese;
             String protocol = generateAdaptedProtocol(classInfo.conditionCode, "cây trồng");
             SeverityLevel severity = determineSeverity(classInfo.conditionCode);
-            return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, "PATHOGEN", severity);
+            return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, pathogenTypeOf(classInfo), severity);
         }
+    }
+
+    /** Tên khoa học (Latin) của mầm bệnh; để trống khi cây khỏe mạnh hoặc chưa rõ, không điền tên tiếng Anh hay tiếng Việt. */
+    private static String scientificNameOf(OnnxInferenceService.ClassInfo classInfo) {
+        if (classInfo.isHealthy()) {
+            return null;
+        }
+        String name = classInfo.pathogenScientificName;
+        return name == null || name.isBlank() || "unknown".equalsIgnoreCase(name.trim()) ? null : name.trim();
+    }
+
+    /** Mã loại tác nhân (FUNGI, BACTERIA, VIRUS, PEST, NONE, UNKNOWN) lưu ở cột pathogen_type. */
+    private static String pathogenTypeOf(OnnxInferenceService.ClassInfo classInfo) {
+        return PathogenType.classify(classInfo.pathogenScientificName, classInfo.conditionCode, classInfo.isHealthy()).name();
     }
 
     private Disease getOrCreateDisease(String code, String commonName, String scientificName,
@@ -259,6 +274,8 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
                             .treatmentProtocol(protocol)
                             .pathogenType(pathogen)
                             .severityLevel(severity)
+                            // Dòng do AI tự tạo mang nội dung mẫu: ẩn khỏi trang Cẩm nang cho tới khi được biên soạn.
+                            .showInGuide(false)
                             .build();
                     return diseaseRepository.save(newDisease);
                 });

@@ -8,7 +8,7 @@ interface DetailHeroProps {
   description: string;
   pills: ReactNode;
   facts: ReactNode;
-  actions: ReactNode;
+  actions?: ReactNode;
 }
 
 export default function DetailHero({
@@ -42,7 +42,7 @@ export default function DetailHero({
         </p>
         <p className="text-base leading-[26px] text-[#1f4d3a]">{description}</p>
         {facts}
-        <div className="flex flex-wrap gap-3">{actions}</div>
+        {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
       </div>
     </section>
   );

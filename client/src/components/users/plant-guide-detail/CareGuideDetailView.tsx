@@ -2,9 +2,6 @@ import leafIcon from "../../../assets/plant-guide/detail/leaf.svg";
 import alertHeadIcon from "../../../assets/plant-guide/detail/alert-head.svg";
 import listIcon from "../../../assets/plant-guide/detail/list.svg";
 import calendarIcon from "../../../assets/plant-guide/detail/calendar.svg";
-import calendarLargeIcon from "../../../assets/plant-guide/detail/calendar-large.svg";
-import calendarWhiteIcon from "../../../assets/plant-guide/detail/calendar-white.svg";
-import plusIcon from "../../../assets/plant-guide/detail/plus.svg";
 import sunIcon from "../../../assets/plant-guide/detail/sun.svg";
 import dropletIcon from "../../../assets/plant-guide/detail/droplet.svg";
 import sproutIcon from "../../../assets/plant-guide/detail/sprout.svg";
@@ -13,14 +10,13 @@ import sunSmallIcon from "../../../assets/plant-guide/detail/sun-small.svg";
 import dropletSmallIcon from "../../../assets/plant-guide/detail/droplet-small.svg";
 import thermoSmallIcon from "../../../assets/plant-guide/detail/thermo-small.svg";
 import sproutSmallIcon from "../../../assets/plant-guide/detail/sprout-small.svg";
-import { CARE_SCHEDULE_PATH, MY_GARDEN_PATH } from "../../../constants/plantGuide";
 import type { CareGuideCard, GuideCardData } from "../../../types/plantGuide";
 import type {
   CareFactIcon,
   CareGuideDetail,
   CareTopicIcon,
 } from "../../../types/plantGuideDetail";
-import DetailActionLink from "./DetailActionLink";
+import AddToGardenButton from "./AddToGardenButton";
 import DetailBreadcrumb from "./DetailBreadcrumb";
 import DetailColumns from "./DetailColumns";
 import DetailHero from "./DetailHero";
@@ -31,7 +27,6 @@ import QuickFact from "./QuickFact";
 import RelatedGuides from "./RelatedGuides";
 import SafetyNotice from "./SafetyNotice";
 import SectionCard from "./SectionCard";
-import SidebarCta from "./SidebarCta";
 import StepList from "./StepList";
 
 interface CareGuideDetailViewProps {
@@ -95,13 +90,7 @@ export default function CareGuideDetailView({
             ))}
           </div>
         }
-        actions={
-          <DetailActionLink
-            to={MY_GARDEN_PATH}
-            label="Thêm vào vườn của tôi"
-            iconUrl={plusIcon}
-          />
-        }
+        actions={<AddToGardenButton item={item} />}
       />
 
       <DetailColumns
@@ -151,20 +140,6 @@ export default function CareGuideDetailView({
             <SectionCard iconUrl={listIcon} title="Thông tin nhanh">
               <InfoRowList rows={detail.infoRows} spacing="loose" />
             </SectionCard>
-
-            <SidebarCta
-              iconUrl={calendarLargeIcon}
-              title="Tạo lịch chăm sóc tự động"
-              description="Nhận nhắc tưới nước và bón phân đúng lịch cho cây này trong Vườn cây của tôi."
-              action={
-                <DetailActionLink
-                  to={CARE_SCHEDULE_PATH}
-                  label="Tạo lịch chăm sóc"
-                  iconUrl={calendarWhiteIcon}
-                  variant="green"
-                />
-              }
-            />
           </>
         }
       />

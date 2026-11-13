@@ -14,4 +14,9 @@ public interface DiseaseRepository extends JpaRepository<Disease, Integer> {
     Optional<Disease> findByDiseaseCode(String diseaseCode);
 
     List<Disease> findAllBySeverityLevel(SeverityLevel severityLevel);
+
+    /** Các bệnh được hiển thị ở trang Cẩm nang (show_in_guide = true). */
+    List<Disease> findAllByShowInGuideTrue();
+
+    List<Disease> findAllBySeverityLevelAndShowInGuideTrue(SeverityLevel severityLevel);
 }

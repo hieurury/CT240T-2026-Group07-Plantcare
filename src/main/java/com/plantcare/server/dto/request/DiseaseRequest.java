@@ -26,4 +26,7 @@ public class DiseaseRequest {
     private String sampleImageUrl;
 
     private String severityLevel;
+
+    /** Tùy chọn: hiển thị ở trang Cẩm nang hay không. Bỏ trống khi tạo mới = hiển thị; khi cập nhật = giữ nguyên. */
+    private Boolean showInGuide;
 }

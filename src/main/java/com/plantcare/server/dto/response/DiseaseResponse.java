@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -27,4 +29,7 @@ public class DiseaseResponse {
     private String sampleImageUrl;
 
     private String severityLevel;
+
+    /** Nội dung chi tiết cho trang Cẩm nang; có thể null. */
+    private Map<String, Object> detail;
 }

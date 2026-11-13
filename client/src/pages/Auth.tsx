@@ -69,11 +69,19 @@ export default function Auth({ defaultTab }: AuthProps = {}) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const queryFrom = searchParams.get('from');
-  const stateFrom = (location.state as { from?: { pathname?: string } | string })?.from;
-  const from =
-    queryFrom ||
-    (typeof stateFrom === 'string' ? stateFrom : stateFrom?.pathname) ||
-    '/my-garden';
+  const stateFrom = (
+    location.state as {
+      from?: { pathname?: string; search?: string; hash?: string } | string;
+    }
+  )?.from;
+  // Giữ cả query/hash của trang đích (ví dụ /my-garden?tab=ai-diagnosis từ nút "Chẩn đoán bệnh ngay").
+  const stateFromPath =
+    typeof stateFrom === 'string'
+      ? stateFrom
+      : stateFrom?.pathname
+        ? `${stateFrom.pathname}${stateFrom.search ?? ''}${stateFrom.hash ?? ''}`
+        : undefined;
+  const from = queryFrom || stateFromPath || '/my-garden';
 
   const isExpired = Boolean(
     (location.state as { expired?: boolean })?.expired ||

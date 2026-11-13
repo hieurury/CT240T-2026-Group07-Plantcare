@@ -11,6 +11,8 @@ import type {
   CareGuideDetail,
   DiseaseDetail,
 } from "../types/plantGuideDetail";
+import type { DiseaseApiResponse } from "../types/diseaseApi";
+import { toDiseaseCard, toDiseaseGuide } from "../utils/diseaseMapper";
 
 export type PlantGuideDetailResult =
   | { status: "loading" }
@@ -39,35 +41,59 @@ const resolveRelated = (ids: string[], cards: GuideCardData[]) =>
     .map((relatedId) => cards.find((card) => card.id === relatedId))
     .filter((card): card is GuideCardData => card !== undefined);
 
-const loadDetail = async (id: string): Promise<SettledOutcome> => {
-  try {
-    // Mục liên quan chỉ là phần phụ: tải danh sách lỗi thì vẫn hiện bài, chỉ ẩn mục liên quan.
-    const [response, cards] = await Promise.all([
-      guideService.getGuide(id),
-      guideService.getGuides().catch((): GuideCardData[] => []),
-    ]);
+const isNotFound = (error: unknown) =>
+  axios.isAxiosError(error) && error.response?.status === 404;
 
-    if (response.kind === "disease") {
-      const { detail, ...item } = response;
-      return {
-        status: "disease",
-        item,
-        detail,
-        related: resolveRelated(detail.relatedIds, cards),
-      };
-    }
+// Bài cẩm nang chăm sóc: GET /guides/{id} (slug trên URL).
+const loadGuideArticle = async (id: string): Promise<SettledOutcome> => {
+  // Mục liên quan chỉ là phần phụ: tải danh sách lỗi thì vẫn hiện bài, chỉ ẩn mục liên quan.
+  const [response, cards] = await Promise.all([
+    guideService.getGuide(id),
+    guideService.getGuides().catch((): GuideCardData[] => []),
+  ]);
 
+  if (response.kind === "disease") {
     const { detail, ...item } = response;
     return {
-      status: "care",
+      status: "disease",
       item,
       detail,
       related: resolveRelated(detail.relatedIds, cards),
     };
-  } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 404) {
-      return { status: "not-found" };
+  }
+
+  const { detail, ...item } = response;
+  return {
+    status: "care",
+    item,
+    detail,
+    related: resolveRelated(detail.relatedIds, cards),
+  };
+};
+
+// Bệnh: GET /disease/{diseaseCode}. Bệnh liên quan (nếu đã biên soạn) là diseaseCode, tra trong danh sách bệnh;
+// tải danh sách lỗi thì vẫn hiện bài, chỉ ẩn mục liên quan.
+const loadDisease = async (diseaseCode: string): Promise<SettledOutcome> => {
+  const [api, diseases] = await Promise.all([
+    guideService.getDisease(diseaseCode),
+    guideService.getDiseases().catch((): DiseaseApiResponse[] => []),
+  ]);
+  const { detail, ...item } = toDiseaseGuide(api);
+  const cards: GuideCardData[] = diseases.map(toDiseaseCard);
+  return { status: "disease", item, detail, related: resolveRelated(detail.relatedIds, cards) };
+};
+
+const loadDetail = async (id: string): Promise<SettledOutcome> => {
+  try {
+    try {
+      return await loadGuideArticle(id);
+    } catch (error) {
+      // Mã bệnh không nằm trong /guides: 404 ở đó thì thử tiếp /disease.
+      if (!isNotFound(error)) throw error;
+      return await loadDisease(id);
     }
+  } catch (error) {
+    if (isNotFound(error)) return { status: "not-found" };
     return { status: "error", message: getErrorMessage(error) };
   }
 };

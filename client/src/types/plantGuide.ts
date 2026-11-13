@@ -5,7 +5,8 @@ export type GuideCategory =
   | "aquatic"
   | "fruit";
 
-export type GuideCategoryFilter = "all" | GuideCategory;
+// "disease" lọc theo loại thẻ (bệnh), không phải nhóm cây: thẻ bệnh không có GuideCategory.
+export type GuideCategoryFilter = "all" | "disease" | GuideCategory;
 
 export type GuideSortOption = "newest" | "name-asc" | "severity";
 
@@ -38,7 +39,6 @@ interface GuideCardBase {
   scientificName: string;
   /** Ghi chú ngắn hiển thị bên phải dòng tên khoa học */
   metaNote: string;
-  category: GuideCategory;
   imageUrl: string;
   imageAlt: string;
   tag: GuideTag;
@@ -52,10 +52,13 @@ interface GuideCardBase {
 export interface DiseaseGuideCard extends GuideCardBase {
   kind: "disease";
   severity: DiseaseSeverity;
+  /** Dữ liệu bệnh từ /disease không có nhóm cây nên là null: chỉ hiện ở mục "Tất cả" */
+  category: GuideCategory | null;
 }
 
 export interface CareGuideCard extends GuideCardBase {
   kind: "care";
+  category: GuideCategory;
 }
 
 export type GuideCardData = DiseaseGuideCard | CareGuideCard;
