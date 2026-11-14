@@ -1,0 +1,128 @@
+[
+  {
+    "commonName": "Cây Cà Chua",
+    "scienificName": "Solanum lycopersicum",
+    "description": "Cây cà chua là loại cây thực phẩm phổ biến, ưa sáng, cần tưới nước đều đặn và đất tơi xốp giàu dinh dưỡng.",
+    "lightRequirement": "Nắng trực tiếp 6-8 giờ/ngày",
+    "wateringIntervalDay": 2,
+    "soilType": "Đất thịt nhẹ, tơi xốp, thoát nước tốt, pH 6.0 - 6.8",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ca-chua.jpg"
+  },
+  {
+    "commonName": "Cây Ớt / Ớt chuông",
+    "scienificName": "Capsicum annuum",
+    "description": "Cây ớt và ớt chuông ưa nhiệt độ ấm áp, ánh sáng đầy đủ và đất thoát nước tốt để tránh thối rễ.",
+    "lightRequirement": "Nắng toàn phần 6-8 giờ/ngày",
+    "wateringIntervalDay": 3,
+    "soilType": "Đất pha cát hoặc đất thịt nhẹ, pH 6.0 - 7.0",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ot.jpg"
+  },
+  {
+    "commonName": "Cây Khoai tây",
+    "scienificName": "Solanum tuberosum",
+    "description": "Cây khoai tây phát triển củ dưới lòng đất, cần đất tơi xốp, vun gốc định kỳ và tránh ngập úng.",
+    "lightRequirement": "Ánh sáng đầy đủ 6 giờ/ngày",
+    "wateringIntervalDay": 3,
+    "soilType": "Đất thịt pha cát, tơi xốp, giàu mùn hữu cơ, pH 5.0 - 6.0",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-khoai-tay.jpg"
+  },
+  {
+    "commonName": "Cây Dâu tây",
+    "scienificName": "Fragaria × ananassa",
+    "description": "Cây dâu tây ưa mát mẻ, thích hợp trồng chậu hoặc luống phủ rơm, cần độ ẩm ổn định.",
+    "lightRequirement": "Nắng tán xạ hoặc nắng trực tiếp 5-6 giờ/ngày",
+    "wateringIntervalDay": 2,
+    "soilType": "Đất mùn tơi xốp, giữ ẩm tốt nhưng thoát nước nhanh, pH 5.5 - 6.5",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dau-tay.jpg"
+  },
+  {
+    "commonName": "Cây Ngô (Bắp)",
+    "scienificName": "Zea mays",
+    "description": "Cây ngô là cây lương thực thân thảo lớn, rễ chân kiềng, cần nhiều ánh sáng và dinh dưỡng đạm - kali.",
+    "lightRequirement": "Nắng toàn phần trên 8 giờ/ngày",
+    "wateringIntervalDay": 3,
+    "soilType": "Đất phù sa hoặc đất thịt giàu dinh dưỡng, pH 5.8 - 7.0",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ngo.jpg"
+  },
+  {
+    "commonName": "Cây Nho",
+    "scienificName": "Vitis vinifera",
+    "description": "Cây nho là cây thân leo lâu năm, cần giàn đỡ chắc chắn, ưa khí hậu khô ráo nhiều nắng và thoát nước tốt.",
+    "lightRequirement": "Nắng trực tiếp 7-8 giờ/ngày",
+    "wateringIntervalDay": 4,
+    "soilType": "Đất pha cát hoặc đất sỏi tơi xốp sâu, thoát nước cực tốt, pH 6.0 - 7.0",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-nho.jpg"
+  },
+  {
+    "commonName": "Cây Táo",
+    "scienificName": "Malus domestica",
+    "description": "Cây táo là cây ăn quả ôn đới, tán rộng, cần cắt tỉa thông thoáng và quét vôi gốc phòng nấm bệnh.",
+    "lightRequirement": "Nắng trực tiếp 6-8 giờ/ngày",
+    "wateringIntervalDay": 4,
+    "soilType": "Đất thịt pha sét nhẹ giàu hữu cơ, thoát nước tốt, pH 6.0 - 7.0",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-tao.jpg"
+  },
+  {
+    "commonName": "Cây Đào",
+    "scienificName": "Prunus persica",
+    "description": "Cây đào ưa đất cao ráo, rất sợ úng rễ, cần cắt tỉa cành định kỳ để kích thích nảy chồi hoa mới.",
+    "lightRequirement": "Nắng toàn phần 6-8 giờ/ngày",
+    "wateringIntervalDay": 4,
+    "soilType": "Đất thịt pha cát sâu, ráo nước, pH 6.0 - 6.5",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dao.jpg"
+  },
+  {
+    "commonName": "Cây Anh đào (Cherry)",
+    "scienificName": "Prunus avium",
+    "description": "Cây anh đào (cherry) ưa khí hậu mát mẻ, đất tơi xốp giàu dinh dưỡng và độ thông thoáng cao.",
+    "lightRequirement": "Nắng trực tiếp 6-8 giờ/ngày",
+    "wateringIntervalDay": 3,
+    "soilType": "Đất thịt pha cát sâu, thoát nước tốt, giàu mùn, pH 6.2 - 6.8",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-anh-dao.jpg"
+  },
+  {
+    "commonName": "Cây Cam / Chanh / Quýt",
+    "scienificName": "Citrus sinensis",
+    "description": "Cây họ có múi (cam, quýt, chanh, bưởi) cần đất tơi xốp, giữ ẩm tốt, phòng trừ rầy chổng cánh và nấm gốc.",
+    "lightRequirement": "Nắng toàn phần 6-8 giờ/ngày",
+    "wateringIntervalDay": 3,
+    "soilType": "Đất thịt nhẹ, đất phù sa tầng canh tác dày, pH 5.5 - 6.5",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-cam-quyt.jpg"
+  },
+  {
+    "commonName": "Cây Bí / Bí đỏ",
+    "scienificName": "Cucurbita pepo",
+    "description": "Cây bí đỏ là cây leo hoặc bò đất sinh trưởng nhanh, phiến lá lớn cần nhiều nước nhưng chậu/luống phải thoát nước tốt.",
+    "lightRequirement": "Nắng trực tiếp 6-8 giờ/ngày",
+    "wateringIntervalDay": 2,
+    "soilType": "Đất thịt giàu mùn hữu cơ, tơi xốp, giữ ẩm tốt, pH 6.0 - 6.8",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-bi-do.jpg"
+  },
+  {
+    "commonName": "Cây Đậu nành (Đậu tương)",
+    "scienificName": "Glycine max",
+    "description": "Cây họ đậu có nốt sần rễ cố định đạm sinh học, giúp cải tạo đất, cần bón lân kích thích phát triển bộ rễ.",
+    "lightRequirement": "Nắng toàn phần 6-8 giờ/ngày",
+    "wateringIntervalDay": 3,
+    "soilType": "Đất thịt pha cát hoặc đất phù sa màu mỡ, pH 6.0 - 6.8",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dau-nanh.jpg"
+  },
+  {
+    "commonName": "Cây Việt quất",
+    "scienificName": "Vaccinium corymbosum",
+    "description": "Cây việt quất là cây bụi đặc thù ưa đất chua (pH 4.5 - 5.5), giá thể vỏ thông/rêu than bùn, rễ chùm ăn nông.",
+    "lightRequirement": "Nắng toàn phần hoặc bán râm nhẹ 6 giờ/ngày",
+    "wateringIntervalDay": 2,
+    "soilType": "Đất chua giàu chất hữu cơ, than bùn (Peat moss), pH 4.5 - 5.5",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-viet-quat.jpg"
+  },
+  {
+    "commonName": "Cây Mâm xôi",
+    "scienificName": "Rubus idaeus",
+    "description": "Cây mâm xôi là cây bụi có cành leo mềm mại, cần giàn đỡ, cành ra quả sau 1 năm và ưa đất mát ẩm ráo rễ.",
+    "lightRequirement": "Nắng trực tiếp 6-7 giờ/ngày",
+    "wateringIntervalDay": 3,
+    "soilType": "Đất mùn tơi xốp sâu, thoát nước tốt, pH 5.6 - 6.5",
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-mam-xoi.jpg"
+  }
+]
