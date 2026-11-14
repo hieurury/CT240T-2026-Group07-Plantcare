@@ -20,6 +20,7 @@ public class DiseaseMapper {
         entity.setTreatmentProtocol(request.getTreatmentProtocol());
         entity.setSampleImageUrl(request.getSampleImageUrl());
         entity.setSeverityLevel(SeverityLevel.valueOf(request.getSeverityLevel()));
+        entity.setShowInGuide(request.getShowInGuide() == null || request.getShowInGuide());
 
         return entity;
     }
@@ -34,7 +35,8 @@ public class DiseaseMapper {
                 entity.getPathogenType(),
                 entity.getTreatmentProtocol(),
                 entity.getSampleImageUrl(),
-                entity.getSeverityLevel().name()
+                entity.getSeverityLevel().name(),
+                entity.getDetail()
          );
     }
 
@@ -48,6 +50,9 @@ public class DiseaseMapper {
         entity.setTreatmentProtocol(request.getTreatmentProtocol());
         entity.setSampleImageUrl(request.getSampleImageUrl());
         entity.setSeverityLevel(SeverityLevel.valueOf(request.getSeverityLevel()));
+        if (request.getShowInGuide() != null) {
+            entity.setShowInGuide(request.getShowInGuide());
+        }
 
     }
 }

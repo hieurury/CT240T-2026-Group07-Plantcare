@@ -14,9 +14,6 @@ export const MY_GARDEN_PATH = "/my-garden";
 // Chẩn đoán AI là tab trong Vườn cây của tôi (App.tsx chuyển /diagnose về đây).
 export const DIAGNOSIS_PATH = `${MY_GARDEN_PATH}?tab=ai-diagnosis`;
 
-// TODO: chưa có route lịch chăm sóc, tạm dẫn về Vườn cây của tôi.
-export const CARE_SCHEDULE_PATH = MY_GARDEN_PATH;
-
 export const PLANT_GUIDE_DETAIL_PATH = "/plant-guide/:id";
 
 export const getPlantGuideDetailPath = (id: string) =>
@@ -24,6 +21,7 @@ export const getPlantGuideDetailPath = (id: string) =>
 
 export const GUIDE_CATEGORY_OPTIONS: SelectOption<GuideCategoryFilter>[] = [
   { value: "all", label: "Tất cả" },
+  { value: "disease", label: "Bệnh cây trồng" },
   { value: "indoor", label: "Cây trong nhà" },
   { value: "succulent", label: "Sen đá & Mọng nước" },
   { value: "bonsai", label: "Bonsai" },

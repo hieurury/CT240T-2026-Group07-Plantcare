@@ -45,7 +45,7 @@ export default function DiseaseDetailView({ item, detail, related }: DiseaseDeta
         imageUrl={item.imageUrl}
         imageAlt={item.imageAlt}
         title={item.title}
-        subtitle={`${item.scientificName}  ·  ${item.metaNote}`}
+        subtitle={[item.scientificName, item.metaNote].filter(Boolean).join("  ·  ")}
         description={detail.description}
         pills={
           <>
@@ -54,11 +54,13 @@ export default function DiseaseDetailView({ item, detail, related }: DiseaseDeta
           </>
         }
         facts={
-          <div className="flex flex-wrap gap-3">
-            {detail.quickFacts.map((fact) => (
-              <QuickFact key={fact.label} label={fact.label} value={fact.value} />
-            ))}
-          </div>
+          detail.quickFacts.length > 0 ? (
+            <div className="flex flex-wrap gap-3">
+              {detail.quickFacts.map((fact) => (
+                <QuickFact key={fact.label} label={fact.label} value={fact.value} />
+              ))}
+            </div>
+          ) : null
         }
         actions={
           <DetailActionLink
@@ -116,13 +118,17 @@ export default function DiseaseDetailView({ item, detail, related }: DiseaseDeta
         }
         sidebar={
           <>
-            <SectionCard iconUrl={listIcon} title="Thông tin nhanh">
-              <InfoRowList rows={detail.infoRows} />
-            </SectionCard>
+            {detail.infoRows.length > 0 && (
+              <SectionCard iconUrl={listIcon} title="Thông tin nhanh">
+                <InfoRowList rows={detail.infoRows} />
+              </SectionCard>
+            )}
 
-            <SectionCard iconUrl={sproutIcon} title="Cây dễ bị ảnh hưởng">
-              <ChipGroup chips={detail.affectedPlants} />
-            </SectionCard>
+            {detail.affectedPlants.length > 0 && (
+              <SectionCard iconUrl={sproutIcon} title="Cây dễ bị ảnh hưởng">
+                <ChipGroup chips={detail.affectedPlants} />
+              </SectionCard>
+            )}
 
             <SidebarCta
               iconUrl={sproutLargeIcon}

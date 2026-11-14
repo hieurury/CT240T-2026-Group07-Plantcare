@@ -49,7 +49,12 @@ export default function usePlantGuide(
     const query = normalizeVietnamese(keyword);
 
     return items
-      .filter((item) => category === "all" || item.category === category)
+      .filter((item) => {
+        if (category === "all") return true;
+        // Thẻ bệnh không có nhóm cây nên chỉ chip "Bệnh cây trồng" mới hiện chúng.
+        if (category === "disease") return item.kind === "disease";
+        return item.category === category;
+      })
       .filter(
         (item) =>
           query === "" ||
