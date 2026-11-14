@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../store';
 import { getErrorMessage } from '../services/apiClient';
+import { ForgotPasswordModal } from '../components/auth/ForgotPasswordModal';
 import {
   Mail,
   Lock,
@@ -27,7 +28,8 @@ interface AuthProps {
 export default function Auth({ defaultTab }: AuthProps = {}) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, register } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   // Xác định tab mặc định dựa trên prop hoặc URL
   const searchParams = new URLSearchParams(location.search);
@@ -79,6 +81,57 @@ export default function Auth({ defaultTab }: AuthProps = {}) {
     (location.state as { expired?: boolean })?.expired ||
     searchParams.get('expired') === 'true'
   );
+
+  // Xử lý Google Sign-In SDK
+  useEffect(() => {
+    /* global google */
+    const handleGoogleCallback = async (response: { credential?: string }) => {
+      if (response.credential) {
+        try {
+          setIsSubmitting(true);
+          setError(null);
+          await loginWithGoogle(response.credential);
+          navigate(from, { replace: true });
+        } catch (err) {
+          setError(getErrorMessage(err));
+        } finally {
+          setIsSubmitting(false);
+        }
+      }
+    };
+
+    const initGoogle = () => {
+      const googleObj = (window as unknown as { google?: { accounts?: { id?: { initialize: (config: object) => void; renderButton: (el: HTMLElement, config: object) => void } } } }).google;
+      const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '82594639352-dummyclientid.apps.googleusercontent.com';
+
+      if (googleObj?.accounts?.id) {
+        try {
+          googleObj.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleGoogleCallback,
+          });
+
+          const btnEl = document.getElementById('googleSignInBtn');
+          if (btnEl) {
+            btnEl.innerHTML = '';
+            googleObj.accounts.id.renderButton(btnEl, {
+              theme: 'outline',
+              size: 'large',
+              width: '100%',
+              text: activeTab === 'signin' ? 'signin_with' : 'signup_with',
+              locale: 'vi',
+              shape: 'rectangular',
+            });
+          }
+        } catch (e) {
+          console.error('Lỗi khởi tạo Google Auth:', e);
+        }
+      }
+    };
+
+    const timer = setTimeout(initGoogle, 300);
+    return () => clearTimeout(timer);
+  }, [activeTab, from, loginWithGoogle, navigate]);
 
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -298,11 +351,13 @@ export default function Auth({ defaultTab }: AuthProps = {}) {
                   <label className="block text-xs font-semibold text-[#064e3b]">
                     Mật khẩu
                   </label>
-                  <a href="#" onClick={(e) => {e.preventDefault(); 
-                    alert('Vui lòng liên hệ quản trị viên qua email hỗ trợ để thiết lập lại mật khẩu.');}}
-                    className="text-xs font-medium text-[#064e3b] hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotPassword(true)}
+                    className="text-xs font-medium text-[#064e3b] hover:underline cursor-pointer"
+                  >
                     Quên mật khẩu?
-                  </a>
+                  </button>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#064e3b]/60">
@@ -478,32 +533,9 @@ export default function Auth({ defaultTab }: AuthProps = {}) {
             </div>
           </div>
 
-          {/* Nút Social Login */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => alert('Chức năng đăng nhập Google đang được phát triển!')}
-              className="flex items-center justify-center gap-2 py-2 px-3 bg-white hover:bg-[#eaf4ec]/40 border border-emerald-200/80 rounded-xl text-xs font-semibold text-[#064e3b] shadow-2xs transition active:scale-[0.98] cursor-pointer"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z" />
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z" />
-                <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.17 0 9.97 0 12s.45 3.83 1.25 5.42l4.03-3.15z" />
-                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
-              </svg>
-              <span>Google</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => alert('Chức năng đăng nhập Apple đang được phát triển!')}
-              className="flex items-center justify-center gap-2 py-2 px-3 bg-white hover:bg-[#eaf4ec]/40 border border-emerald-200/80 rounded-xl text-xs font-semibold text-[#064e3b] shadow-2xs transition active:scale-[0.98] cursor-pointer"
-            >
-              <svg className="w-4 h-4 fill-current text-[#064e3b]" viewBox="0 0 170 170">
-                <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.04-7.67-7.81-11.96-14.34-6.41-9.67-11.49-20.73-15.23-33.17-3.74-12.44-5.61-24.16-5.61-35.16 0-14.34 3.6-26.39 10.8-36.14 7.2-9.75 16.27-14.7 27.21-14.86 4.93 0 10.46 1.34 16.59 4.02 6.13 2.68 10.23 4.08 12.3 4.2 2.3-.23 6.64-1.7 13.02-4.42 6.38-2.72 11.83-3.95 16.34-3.69 13.91.75 24.89 5.86 32.94 15.34-11.83 7.18-17.61 17.06-17.34 29.64.25 10.14 4.14 18.66 11.66 25.56 7.52 6.9 16.63 10.74 27.34 11.53-2.3 7.02-5.11 14.18-8.43 21.49zM119.22 31.84c0-7.39 2.63-14.3 7.89-20.74 5.26-6.44 11.85-10.45 19.78-12.04.14 1.25.21 2.36.21 3.33 0 7.39-2.73 14.33-8.19 20.82-5.46 6.49-12.18 10.37-20.15 11.64-.13-1-.21-2-.21-3.01z" />
-              </svg>
-              <span>Apple</span>
-            </button>
+          {/* Nút Social Login & Google Sign-In Button */}
+          <div className="space-y-2">
+            <div id="googleSignInBtn" className="w-full flex justify-center min-h-[40px]"></div>
           </div>
 
           {/* Chuyển đổi giữa Đăng nhập / Đăng ký ở chân form */}
@@ -552,6 +584,15 @@ export default function Auth({ defaultTab }: AuthProps = {}) {
           </div>
         </div>
       </div>
+      {/* Modal Quên Mật Khẩu */}
+      <ForgotPasswordModal
+        isOpen={showForgotPassword}
+        onClose={() => setShowForgotPassword(false)}
+        onSuccess={() => {
+          setActiveTab('signin');
+          setError(null);
+        }}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { authStore } from '../store/authStore';
+import type { AuthResponse } from '../types/auth';
 
 // Lấy BASE_URL từ biến môi trường nếu có, fallback về backend Spring Boot cổng 8081
 export const API_BASE_URL =
@@ -31,29 +32,108 @@ apiClient.interceptors.request.use(
   }
 );
 
-// Response Interceptor: Xử lý tự động lỗi 401 Unauthorized / Token hết hạn
+// Tránh refresh nhiều lần đồng thời
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (value?: unknown) => void;
+  reject: (reason?: unknown) => void;
+}> = [];
+
+const processQueue = (error: unknown, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
+// Response Interceptor: Tự động refresh token khi nhận lỗi 401 Unauthorized
 apiClient.interceptors.response.use(
   (response) => {
     return response;
   },
-  (error: AxiosError<{ message?: string; error?: string; errorCode?: string }>) => {
-    if (error.response?.status === 401) {
-      // Token không hợp lệ hoặc đã hết hạn
-      authStore.clearAuth();
-      // Thông báo ra event listener
-      window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+  async (error: AxiosError<{ message?: string; error?: string; errorCode?: string }>) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-      // Fallback redirect nếu không ở trong trang sign-in / sign-up
-      const pathname = window.location.pathname;
-      if (!pathname.startsWith('/sign-in') && !pathname.startsWith('/sign-up')) {
-        setTimeout(() => {
-          if (!window.location.pathname.startsWith('/sign-in')) {
-            const currentPath = window.location.pathname + window.location.search;
-            window.location.href = `/sign-in?from=${encodeURIComponent(currentPath)}&expired=true`;
+    // Không can thiệp nếu là request login, register hoặc refresh-token
+    const isAuthRoute =
+      originalRequest?.url?.includes('/auth/login') ||
+      originalRequest?.url?.includes('/auth/register') ||
+      originalRequest?.url?.includes('/auth/refresh-token') ||
+      originalRequest?.url?.includes('/auth/google');
+
+    if (error.response?.status === 401 && !originalRequest?._retry && !isAuthRoute) {
+      const refreshToken = authStore.getRefreshToken();
+
+      if (refreshToken) {
+        if (isRefreshing) {
+          return new Promise((resolve, reject) => {
+            failedQueue.push({ resolve, reject });
+          })
+            .then((token) => {
+              if (originalRequest.headers) {
+                originalRequest.headers.set('Authorization', `Bearer ${token}`);
+              }
+              return apiClient(originalRequest);
+            })
+            .catch((err) => Promise.reject(err));
+        }
+
+        originalRequest._retry = true;
+        isRefreshing = true;
+
+        try {
+          const res = await axios.post<AuthResponse>(`${API_BASE_URL}/auth/refresh-token`, {
+            refreshToken,
+          });
+
+          const newAccessToken = res.data.token;
+          authStore.setToken(newAccessToken);
+
+          processQueue(null, newAccessToken);
+
+          if (originalRequest.headers) {
+            originalRequest.headers.set('Authorization', `Bearer ${newAccessToken}`);
           }
-        }, 150);
+          return apiClient(originalRequest);
+        } catch (refreshErr) {
+          processQueue(refreshErr, null);
+          authStore.clearAuth();
+          window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+
+          const pathname = window.location.pathname;
+          if (!pathname.startsWith('/sign-in') && !pathname.startsWith('/sign-up')) {
+            setTimeout(() => {
+              if (!window.location.pathname.startsWith('/sign-in')) {
+                const currentPath = window.location.pathname + window.location.search;
+                window.location.href = `/sign-in?from=${encodeURIComponent(currentPath)}&expired=true`;
+              }
+            }, 150);
+          }
+          return Promise.reject(refreshErr);
+        } finally {
+          isRefreshing = false;
+        }
+      } else {
+        // Không có refresh token, kết thúc phiên
+        authStore.clearAuth();
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+
+        const pathname = window.location.pathname;
+        if (!pathname.startsWith('/sign-in') && !pathname.startsWith('/sign-up')) {
+          setTimeout(() => {
+            if (!window.location.pathname.startsWith('/sign-in')) {
+              const currentPath = window.location.pathname + window.location.search;
+              window.location.href = `/sign-in?from=${encodeURIComponent(currentPath)}&expired=true`;
+            }
+          }, 150);
+        }
       }
     }
+
     return Promise.reject(error);
   }
 );

@@ -65,7 +65,7 @@ public class PlantController {
                                 @io.swagger.v3.oas.annotations.parameters.RequestBody(
                                     content = @Content(
                                         mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
-                                        schema = @Schema(implementation = PlantTypeRequest.class)
+                                        schema = @Schema(implementation = PlantRequest.class)
                                     )
                                 )
                                 @ModelAttribute @Valid PlantRequest request,
