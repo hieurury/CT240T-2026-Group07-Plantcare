@@ -104,3 +104,39 @@ Tất cả lấy từ Wikimedia Commons, chỉ dùng giấy phép cho phép tái
 | cay-viet-quat | BLUEBERRY | OHWiki (WT-shared, Wikivoyage) | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Blueray_Blueberry_Bush.JPG) |
 | cay-mam-xoi | RASPBERRY | Tomwsulcer | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Wild_red_raspberry_plants_not_yet_mature_in_NJ.jpg) |
 
+---
+
+## Ảnh bổ sung cho 22 bệnh của 14 loại cây trồng (`diseases.sample_image_url`)
+
+Trước đây các URL ảnh `diseases/<mã bệnh>.jpg` của nhóm bệnh theo cây của mô hình (cà chua, khoai tây, ngô, nho, táo...)
+chưa có file trên Supabase Storage nên thẻ bị vỡ ảnh. Ảnh đã được bổ sung (thu nhỏ cạnh dài tối đa 1024px, JPEG) vào
+`avatars/diseases/<mã bệnh>.jpg`, đúng đường dẫn đã lưu trong cột `sample_image_url`.
+
+Bệnh `Tomato___Tomato_Yellow_Leaf_Curl_Virus` chưa có ảnh vì chưa tìm được ảnh cà chua có giấy phép tự do; cột
+`sample_image_url` để trống và trang Cẩm nang hiển thị ảnh thay thế `disease-placeholder.svg`.
+
+| Mã bệnh | Tác giả | Giấy phép | Nguồn |
+|---|---|---|---|
+| Tomato___Bacterial_spot | dan_macneal | CC BY | [iNaturalist](https://www.inaturalist.org/observations/405279496) |
+| Tomato___Late_blight | Dwight Sipler | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Late_blight_on_tomato_leaf_(7871756748).jpg) |
+| Tomato___Leaf_Mold | Goldlocki | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:TomateBlattUnterseiteSamtfleckenCladosporiumfulvum.jpg) |
+| Tomato___Septoria_leaf_spot | Wolan268 | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Tomato_septoria_leaf_spot_3006.jpg) |
+| Tomato___Spider_mites | Clemson University - USDA Cooperative Extension Slide Series, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Solanum_lycopersicum_-_spider_mite_-Clemson_University_-_USDA.jpg) |
+| Tomato___Target_Spot | Ken Pernezny, Gary Vallad, Abraham Fulmer (University of Florida) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Corynespora_cassiicola_Ring-Spot_Symptoms_in_Tomato_Leaves.png) |
+| Potato___Early_blight | AfroBrazilian | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Alternaria_solani_01.JPG) |
+| Potato___Late_blight | Björn Andersson (SLU) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Potato_Late_Blight.JPG) |
+| Strawberry___Leaf_scorch | Rasbak | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Rode-vlekkenziekte_(Diplocarpon_earlianum).jpg) |
+| Corn___Cercospora_leaf_spot | Daren Mueller, Iowa State University, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Gray_leaf_spot_Cercospora_zeae-maydis_5465607.png) |
+| Corn___Common_rust | University of Georgia Plant Pathology, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Puccinia_sorghi_(07).jpg) |
+| Corn___Northern_Leaf_Blight | Wanich Khampanich, Department of Agriculture, Thailand | CC BY 3.0 AU | [Commons](https://commons.wikimedia.org/wiki/File:Exserohilum_turcicum_on_Zea_mays.jpg) |
+| Grape___Black_rot | Clemson University - USDA Cooperative Extension Slide Series, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Black_rot_on_grape.jpg) |
+| Grape___Esca_(Black_Measles) | Bauer Karl | CC BY 3.0 AT | [Commons](https://commons.wikimedia.org/wiki/File:ESCA_Blattsymptom_1.JPG) |
+| Grape___Leaf_blight | Annika Lindqvist | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Pseudocercospora_vitis_154983434.jpg) |
+| Apple___Apple_scab | Jan Homann | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Apfelschorf_Baum.jpg) |
+| Apple___Black_rot | Clemson University, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Botryosphaeria_obtusa.jpg) |
+| Apple___Cedar_apple_rust | Littleinfo | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Cedar_apple_rust_on_crab_apple_leaf_upper_surface.JPG) |
+| Peach___Bacterial_spot | Jerzy Opioła | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Xanthomonas_arboricola_pv._pruni_WF4.jpg) |
+| Cherry___Powdery_mildew | sus_scrofa | CC BY | [iNaturalist](https://www.inaturalist.org/observations/302375608) |
+| Orange___Haunglongbing | Florida Division of Plant Industry Archive, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Citrus_greening_UGA5201066.jpg) |
+| Squash___Powdery_mildew | Schlaghecken Josef | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Zucchini_Echter-Mehltau_Schlaghecken.jpg) |
+

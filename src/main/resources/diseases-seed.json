@@ -352,7 +352,7 @@
     "pathogenType": "VIRUS",
     "severityLevel": "CRITICAL",
     "showInGuide": true,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Tomato___Tomato_Yellow_Leaf_Curl_Virus.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Đọt non co cụm, mép lá cong queo cuộn đứng hình lòng thuyền, lá vàng chanh dày giòn. Cây còi cọc không ra hoa đậu quả.",
     "treatmentProtocol": "Bước 1: Nhổ bỏ tiêu hủy cây bệnh để cắt nguồn virus lây lan.\nBước 2: Treo bẫy dính màu vàng tiêu diệt bọ phấn trắng (véc-tơ truyền bệnh).\nBước 3: Phun Dinotefuran (Oshin) hoặc Pymetrozine trừ bọ phấn trắng.",
     "detail": {

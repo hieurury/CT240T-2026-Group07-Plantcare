@@ -13,9 +13,9 @@ export default function PlantGuideHeading() {
       </h1>
 
       <p className="max-w-[770px] pb-8 text-base leading-[26px] text-[#1f4d3a]">
-        Tra cứu dấu hiệu, nguyên nhân và phác đồ xử lý các loại bệnh thường gặp
-        ở cây cảnh trong nhà và sân vườn với chuẩn đoán nông sinh thái chuẩn
-        xác.
+        Tra cứu dấu hiệu, nguyên nhân và phác đồ xử lý các bệnh thường gặp, kèm
+        hướng dẫn chăm sóc 14 loại cây trồng phổ biến như cà chua, ớt, khoai
+        tây, táo, nho, cam.
       </p>
     </div>
   );
