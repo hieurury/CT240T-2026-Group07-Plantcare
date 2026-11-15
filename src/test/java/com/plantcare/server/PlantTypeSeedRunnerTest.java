@@ -141,6 +141,12 @@ class PlantTypeSeedRunnerTest {
                     .map(i -> PlantType.builder()
                             .commonName(i.getCommonName())
                             .cropCode(i.getCropCode())
+                            .scienificName(i.getScienificName())
+                            .description(i.getDescription())
+                            .lightRequirement(i.getLightRequirement())
+                            .wateringIntervalDay(i.getWateringIntervalDay())
+                            .soilType(i.getSoilType())
+                            .defaultImageUrl(i.getDefaultImageUrl())
                             .payload(i.getPayload())
                             .build());
         });
@@ -148,6 +154,37 @@ class PlantTypeSeedRunnerTest {
         runner.run(null);
 
         verify(plantTypeRepository, never()).save(any());
+    }
+
+    @Test
+    void run_existingRow_updatesAllSeedManagedFields() {
+        when(plantTypeRepository.findByCommonName(any())).thenAnswer(inv -> {
+            String name = inv.getArgument(0);
+            return Optional.of(PlantType.builder()
+                    .commonName(name)
+                    .cropCode("OLD")
+                    .scienificName("Old name")
+                    .description("cũ")
+                    .lightRequirement("cũ")
+                    .wateringIntervalDay(99)
+                    .soilType("cũ")
+                    .defaultImageUrl("https://old/img.jpg")
+                    .payload(Map.of("old", "old"))
+                    .build());
+        });
+
+        runner.run(null);
+
+        verify(plantTypeRepository, times(14)).save(savedCaptor.capture());
+        PlantType tomato = savedCaptor.getAllValues().get(0);
+        assertEquals("TOMATO", tomato.getCropCode());
+        assertEquals("Solanum lycopersicum", tomato.getScienificName());
+        assertNotEquals("cũ", tomato.getDescription());
+        assertNotEquals("cũ", tomato.getLightRequirement());
+        assertEquals(2, tomato.getWateringIntervalDay());
+        assertNotEquals("cũ", tomato.getSoilType());
+        assertNotEquals("https://old/img.jpg", tomato.getDefaultImageUrl());
+        assertTrue(tomato.getPayload().containsKey("guide"));
     }
 
     @Test

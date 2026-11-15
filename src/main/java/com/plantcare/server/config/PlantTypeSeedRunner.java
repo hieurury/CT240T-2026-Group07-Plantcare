@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Nạp danh mục 14 loại cây trồng chuẩn của dự án từ plant-types-seed.json vào bảng plant_types.
@@ -91,16 +92,7 @@ public class PlantTypeSeedRunner implements ApplicationRunner {
                 inserted++;
             } else {
                 PlantType existing = existingOpt.get();
-                boolean changed = false;
-                if (item.getCropCode() != null && !Objects.equals(existing.getCropCode(), item.getCropCode())) {
-                    existing.setCropCode(item.getCropCode());
-                    changed = true;
-                }
-                if (item.getPayload() != null && !Objects.equals(existing.getPayload(), item.getPayload())) {
-                    existing.setPayload(item.getPayload());
-                    changed = true;
-                }
-                if (changed) {
+                if (syncSeedFields(existing, item)) {
                     plantTypeRepository.save(existing);
                     updated++;
                 }
@@ -113,6 +105,31 @@ public class PlantTypeSeedRunner implements ApplicationRunner {
         } else {
             log.info("Bảng plant_types đã có đầy đủ dữ liệu ({} loại cây)", plantTypeRepository.count());
         }
+    }
+
+    /**
+     * Seed là nguồn chuẩn của 14 loại cây: ghi đè mọi trường có giá trị trong seed lên dòng đã tồn tại.
+     * Trường seed để trống thì giữ nguyên giá trị trong DB. Trả về true nếu có thay đổi.
+     */
+    private boolean syncSeedFields(PlantType existing, PlantTypeSeedItem seedItem) {
+        boolean changed = false;
+        changed |= syncField(existing.getCropCode(), seedItem.getCropCode(), existing::setCropCode);
+        changed |= syncField(existing.getScienificName(), seedItem.getScienificName(), existing::setScienificName);
+        changed |= syncField(existing.getDescription(), seedItem.getDescription(), existing::setDescription);
+        changed |= syncField(existing.getLightRequirement(), seedItem.getLightRequirement(), existing::setLightRequirement);
+        changed |= syncField(existing.getWateringIntervalDay(), seedItem.getWateringIntervalDay(), existing::setWateringIntervalDay);
+        changed |= syncField(existing.getSoilType(), seedItem.getSoilType(), existing::setSoilType);
+        changed |= syncField(existing.getDefaultImageUrl(), seedItem.getDefaultImageUrl(), existing::setDefaultImageUrl);
+        changed |= syncField(existing.getPayload(), seedItem.getPayload(), existing::setPayload);
+        return changed;
+    }
+
+    private <T> boolean syncField(T current, T fromSeed, Consumer<T> setter) {
+        if (fromSeed == null || Objects.equals(current, fromSeed)) {
+            return false;
+        }
+        setter.accept(fromSeed);
+        return true;
     }
 
     private List<PlantTypeSeedItem> readSeed() {
