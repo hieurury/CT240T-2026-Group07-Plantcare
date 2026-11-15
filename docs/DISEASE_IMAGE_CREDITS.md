@@ -79,3 +79,28 @@ Ghi chú:
 - `ADAPTED_Bacterial_spot_DAU_TAY_CHAU_TREO` (dòng ẩn khỏi Cẩm nang, chỉ phục vụ AI) dùng ảnh lá dâu tây bị đốm lá do nấm Ramularia, thay cho ảnh giỏ dâu treo trước đây.
 - `DIS_MONSTERA_BS` dùng ảnh Syngonium (cùng họ Ráy với Monstera) bị đốm lá do Xanthomonas.
 
+---
+
+## Ảnh 14 loại cây (`plant_types.default_image_url`)
+
+Ảnh đã thu nhỏ (cạnh dài tối đa 1024px, JPEG) và lưu tại Supabase Storage (bucket `avatars`): `guides/<tên>.jpg`.
+URL khai báo trong `src/main/resources/plant-types-seed.json`; ảnh hiển thị ở trang Cẩm nang chăm sóc.
+Tất cả lấy từ Wikimedia Commons, chỉ dùng giấy phép cho phép tái sử dụng kèm ghi công.
+
+| Ảnh | Loại cây (`crop_code`) | Tác giả | Giấy phép | Nguồn |
+|---|---|---|---|---|
+| cay-ca-chua | TOMATO | Kolforn | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:-2019-07-29_Ripening_fruit_on_variety_%27Sub_Arctic_Plenty%27_Tomato_Plants,_Trimingham.JPG) |
+| cay-ot | PEPPER | NPS | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Green_and_red_bell_peppers_growing_on_a_leafy_plant._(e4ebee26-ea15-4c22-a309-be03dcca0a28).JPG) |
+| cay-khoai-tay | POTATO | Kolforn | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:-2018-09-04_Flowering_potato_plant,_Trimingham,_Norfolk.JPG) |
+| cay-dau-tay | STRAWBERRY | Shixart1985 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Strawberry_plants_with_ripe_and_unripe_fruit_growing_in_a_garden.jpg) |
+| cay-ngo | CORN | W.carter | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Corn_in_a_field_by_Myrstigen_1.jpg) |
+| cay-nho | GRAPE | Ian Schneider (Unsplash) | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:A_bunch_of_grapes_on_a_vine.jpg) |
+| cay-tao | APPLE | AS Photography from Poland | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Fresh_ripe_apples_on_a_tree_(54015357813).jpg) |
+| cay-dao | PEACH | Harry Van den Bulck | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Peach_tree_branch_with_fruits_(2).jpg) |
+| cay-anh-dao | CHERRY | Gerda Arendt | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Ehrenbach,_ripe_cherries_on_tree.jpg) |
+| cay-cam-quyt | ORANGE | Auli Raha | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Orange_Garden_in_Sittong,_Darjeeling.jpg) |
+| cay-bi-do | SQUASH | George Chernilevsky | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Cucurbita_2011_G1.jpg) |
+| cay-dau-nanh | SOYBEAN | H. Zell | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Glycine_max_003.JPG) |
+| cay-viet-quat | BLUEBERRY | OHWiki (WT-shared, Wikivoyage) | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Blueray_Blueberry_Bush.JPG) |
+| cay-mam-xoi | RASPBERRY | Tomwsulcer | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Wild_red_raspberry_plants_not_yet_mature_in_NJ.jpg) |
+
