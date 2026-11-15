@@ -1,9 +1,5 @@
-import type { CareGuideCard, DiseaseGuideCard } from "./plantGuide";
-import type { CareGuideDetail, DiseaseDetail } from "./plantGuideDetail";
+import type { DiseaseGuideCard } from "./plantGuide";
+import type { DiseaseDetail } from "./plantGuideDetail";
 
-// Phản hồi GET /guides/{id}: các trường của thẻ cộng detail (GET /guides chỉ trả thẻ, không có detail).
+// Thẻ bệnh cộng phần chi tiết, dựng từ GET /disease/{diseaseCode} bằng diseaseMapper.
 export type DiseaseGuideResponse = DiseaseGuideCard & { detail: DiseaseDetail };
-
-export type CareGuideResponse = CareGuideCard & { detail: CareGuideDetail };
-
-export type GuideDetailResponse = DiseaseGuideResponse | CareGuideResponse;

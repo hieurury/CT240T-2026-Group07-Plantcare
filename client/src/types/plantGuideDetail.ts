@@ -47,7 +47,8 @@ export interface CareGuideDetail {
   description: string;
   careFacts: CareFact[];
   careTopics: CareTopic[];
-  commonIssues: LabeledText[];
+  /** Chuỗi thường hoặc mục có nhãn đậm (MarkerList hiển thị được cả hai) */
+  commonIssues: (string | LabeledText)[];
   /** Bỏ trống thì ẩn khối "Lưu ý an toàn" */
   safetyNote?: string;
   schedule: DetailInfoRow[];

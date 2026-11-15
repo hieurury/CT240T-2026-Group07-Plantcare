@@ -1,9 +1,5 @@
-export type GuideCategory =
-  | "indoor"
-  | "succulent"
-  | "bonsai"
-  | "aquatic"
-  | "fruit";
+/** Nhóm cây của 14 loại chuẩn: cây ăn quả, rau củ quả, cây lương thực và đậu. */
+export type GuideCategory = "fruit" | "vegetable" | "crop";
 
 // "disease" lọc theo loại thẻ (bệnh), không phải nhóm cây: thẻ bệnh không có GuideCategory.
 export type GuideCategoryFilter = "all" | "disease" | GuideCategory;
@@ -59,6 +55,8 @@ export interface DiseaseGuideCard extends GuideCardBase {
 export interface CareGuideCard extends GuideCardBase {
   kind: "care";
   category: GuideCategory;
+  /** id bản ghi plant_types, dùng để gắn đúng loại cây khi thêm vào vườn */
+  plantTypeId?: number;
 }
 
 export type GuideCardData = DiseaseGuideCard | CareGuideCard;

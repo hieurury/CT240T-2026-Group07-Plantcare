@@ -68,6 +68,8 @@ export default function useAddToGarden(item: CareGuideCard) {
         plantName: item.title,
         notes: buildNotes(item),
         healthStatus: "HEALTHY",
+        // Gắn đúng loại cây (plant_types) để AI chẩn đoán đọc đúng cẩm nang chăm sóc của cây này.
+        plantTypeId: item.plantTypeId,
         image,
       });
       setStatus("added");

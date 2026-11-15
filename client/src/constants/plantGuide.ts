@@ -22,11 +22,9 @@ export const getPlantGuideDetailPath = (id: string) =>
 export const GUIDE_CATEGORY_OPTIONS: SelectOption<GuideCategoryFilter>[] = [
   { value: "all", label: "Tất cả" },
   { value: "disease", label: "Bệnh cây trồng" },
-  { value: "indoor", label: "Cây trong nhà" },
-  { value: "succulent", label: "Sen đá & Mọng nước" },
-  { value: "bonsai", label: "Bonsai" },
-  { value: "aquatic", label: "Cây thủy sinh" },
   { value: "fruit", label: "Cây ăn quả" },
+  { value: "vegetable", label: "Rau củ quả" },
+  { value: "crop", label: "Cây lương thực & đậu" },
 ];
 
 // Màu nhãn mức độ dùng chung cho thẻ danh sách và trang chi tiết.
