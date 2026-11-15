@@ -91,7 +91,7 @@ Tất cả lấy từ Wikimedia Commons, chỉ dùng giấy phép cho phép tái
 |---|---|---|---|---|
 | cay-ca-chua | TOMATO | Kolforn | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:-2019-07-29_Ripening_fruit_on_variety_%27Sub_Arctic_Plenty%27_Tomato_Plants,_Trimingham.JPG) |
 | cay-ot | PEPPER | NPS | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Green_and_red_bell_peppers_growing_on_a_leafy_plant._(e4ebee26-ea15-4c22-a309-be03dcca0a28).JPG) |
-| cay-khoai-tay | POTATO | Kolforn | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:-2018-09-04_Flowering_potato_plant,_Trimingham,_Norfolk.JPG) |
+| cay-khoai-tay | POTATO | Sciencia58 | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Potatoe_plant_(Solanum_tuberosum)_1.jpg) |
 | cay-dau-tay | STRAWBERRY | Shixart1985 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Strawberry_plants_with_ripe_and_unripe_fruit_growing_in_a_garden.jpg) |
 | cay-ngo | CORN | W.carter | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Corn_in_a_field_by_Myrstigen_1.jpg) |
 | cay-nho | GRAPE | Ian Schneider (Unsplash) | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:A_bunch_of_grapes_on_a_vine.jpg) |
