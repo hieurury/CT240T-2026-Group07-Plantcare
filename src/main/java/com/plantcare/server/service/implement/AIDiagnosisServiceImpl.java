@@ -6,6 +6,7 @@ import com.plantcare.server.dto.response.PredictionItem;
 import com.plantcare.server.entity.AIDiagnosisHistory;
 import com.plantcare.server.entity.Disease;
 import com.plantcare.server.entity.Plant;
+import com.plantcare.server.entity.PlantType;
 import com.plantcare.server.entity.User;
 import com.plantcare.server.entity.UserPlantId;
 import com.plantcare.server.enums.DiagnosisStatus;
@@ -18,6 +19,7 @@ import com.plantcare.server.mapper.AIDiagnosisMapper;
 import com.plantcare.server.repository.AIDiagnosisHistoryRepository;
 import com.plantcare.server.repository.DiseaseRepository;
 import com.plantcare.server.repository.PlantRepository;
+import com.plantcare.server.repository.PlantTypeRepository;
 import com.plantcare.server.repository.UserPlantRepository;
 import com.plantcare.server.repository.UserRepository;
 import com.plantcare.server.service.interfaces.AIDiagnosisService;
@@ -37,6 +39,7 @@ import java.awt.image.BufferedImage;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -51,6 +54,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     private final AIDiagnosisHistoryRepository aiDiagnosisHistoryRepository;
     private final DiseaseRepository diseaseRepository;
     private final PlantRepository plantRepository;
+    private final PlantTypeRepository plantTypeRepository;
     private final UserPlantRepository userPlantRepository;
     private final UserRepository userRepository;
     private final AIDiagnosisMapper aiDiagnosisMapper;
@@ -119,21 +123,44 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
             }
         }
 
-        // 8. Goi y loi khuyen chuyen gia (Hybrid Gemini AI neu duoc cau hinh)
+        // 8. Tim loai cay tuong ung va doc cam nang payload
+        PlantType resolvedPlantType = resolvePlantType(plant, inference.topClass.hostCropEnglish);
+        String careContext = extractCareContext(resolvedPlantType);
+
+        boolean isCropMatch = (plant == null) || isPlantMatchingCrop(plant, inference.topClass.hostCropEnglish);
+        boolean isSupportedCrop = isCropMatch;
+        String warningMessage = null;
+
+        if (plant != null && !isCropMatch) {
+            warningMessage = "Loại cây này (" + plant.getPlantName() + ") chưa nằm trong danh mục 14 cây trồng tối ưu của mô hình AI. " +
+                    "Kết quả phân tích mang tính chất tham khảo dựa trên nhận diện hình thái tổn thương phiến lá tương đồng.";
+        } else if (inference.confidenceScore < 60.0f) {
+            warningMessage = "Độ tin cậy nhận diện ở mức trung bình (" + String.format("%.1f", inference.confidenceScore) + "%). " +
+                    "Khuyến nghị quan sát kỹ biểu hiện thực tế hoặc chụp lại góc ảnh rõ nét hơn.";
+        }
+
+        // 9. Goi y loi khuyen chuyen gia (Hybrid Gemini AI neu duoc cau hinh)
         String geminiAdvice = geminiConsultantService.consultAdvice(
-                plant != null ? plant.getPlantName() : null,
+                plant != null ? plant.getPlantName() : (resolvedPlantType != null ? resolvedPlantType.getCommonName() : null),
                 disease.getCommonName(),
                 disease.getSymptoms(),
-                disease.getTreatmentProtocol()
+                disease.getTreatmentProtocol(),
+                careContext,
+                warningMessage
         );
 
-        // 9. Thich ung danh sach du doan hang dau (top predictions) theo ngu canh cay
+        // 10. Thich ung danh sach du doan hang dau (top predictions) theo ngu canh cay
         List<PredictionItem> adaptedPredictions = adaptPredictions(inference.topPredictions, plant);
 
-        // 10. Dong goi ket qua tra ve
+        // 11. Dong goi ket qua tra ve
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(savedHistory);
         response.setTopPredictions(adaptedPredictions);
         response.setGeminiAdvice(geminiAdvice);
+        response.setIsSupportedCrop(isSupportedCrop);
+        response.setWarningMessage(warningMessage);
+        if (resolvedPlantType != null && resolvedPlantType.getPayload() != null) {
+            response.setCarePayload(resolvedPlantType.getPayload());
+        }
 
         log.info("Chan doan hoan tat thanh cong: History ID={}, Disease={}, Confidence={}%",
                 savedHistory.getId(), disease.getCommonName(), inference.confidenceScore);
@@ -161,13 +188,35 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         }
 
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(history);
+        OnnxInferenceService.ClassInfo ci = history.getDisease() != null ? onnxInferenceService.findClassByCode(history.getDisease().getDiseaseCode()) : null;
+        PlantType resolvedPlantType = resolvePlantType(history.getPlant(), ci != null ? ci.hostCropEnglish : null);
+        String careContext = extractCareContext(resolvedPlantType);
+
+        boolean isCropMatch = (history.getPlant() == null) || (ci != null && isPlantMatchingCrop(history.getPlant(), ci.hostCropEnglish));
+        boolean isSupportedCrop = isCropMatch;
+        String warningMessage = null;
+        if (history.getPlant() != null && !isCropMatch) {
+            warningMessage = "Loại cây này (" + history.getPlant().getPlantName() + ") chưa nằm trong danh mục 14 cây trồng tối ưu của mô hình AI. " +
+                    "Kết quả phân tích mang tính chất tham khảo dựa trên nhận diện hình thái tổn thương phiến lá tương đồng.";
+        } else if (history.getConfidenceScore() != null && history.getConfidenceScore() < 60.0f) {
+            warningMessage = "Độ tin cậy nhận diện ở mức trung bình (" + String.format("%.1f", history.getConfidenceScore()) + "%). " +
+                    "Khuyến nghị quan sát kỹ biểu hiện thực tế hoặc chụp lại góc ảnh rõ nét hơn.";
+        }
+
         String geminiAdvice = geminiConsultantService.consultAdvice(
-                history.getPlant() != null ? history.getPlant().getPlantName() : null,
+                history.getPlant() != null ? history.getPlant().getPlantName() : (resolvedPlantType != null ? resolvedPlantType.getCommonName() : null),
                 history.getDisease() != null ? history.getDisease().getCommonName() : "Bệnh cây trồng",
                 history.getDisease() != null ? history.getDisease().getSymptoms() : "",
-                history.getDisease() != null ? history.getDisease().getTreatmentProtocol() : ""
+                history.getDisease() != null ? history.getDisease().getTreatmentProtocol() : "",
+                careContext,
+                warningMessage
         );
         response.setGeminiAdvice(geminiAdvice);
+        response.setIsSupportedCrop(isSupportedCrop);
+        response.setWarningMessage(warningMessage);
+        if (resolvedPlantType != null && resolvedPlantType.getPayload() != null) {
+            response.setCarePayload(resolvedPlantType.getPayload());
+        }
         return response;
     }
 
@@ -177,15 +226,37 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         AIDiagnosisHistory history = aiDiagnosisHistoryRepository.findById(historyId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND));
 
+        OnnxInferenceService.ClassInfo ci = history.getDisease() != null ? onnxInferenceService.findClassByCode(history.getDisease().getDiseaseCode()) : null;
+        PlantType resolvedPlantType = resolvePlantType(history.getPlant(), ci != null ? ci.hostCropEnglish : null);
+        String careContext = extractCareContext(resolvedPlantType);
+
+        boolean isCropMatch = (history.getPlant() == null) || (ci != null && isPlantMatchingCrop(history.getPlant(), ci.hostCropEnglish));
+        boolean isSupportedCrop = isCropMatch;
+        String warningMessage = null;
+        if (history.getPlant() != null && !isCropMatch) {
+            warningMessage = "Loại cây này (" + history.getPlant().getPlantName() + ") chưa nằm trong danh mục 14 cây trồng tối ưu của mô hình AI. " +
+                    "Kết quả phân tích mang tính chất tham khảo dựa trên nhận diện hình thái tổn thương phiến lá tương đồng.";
+        } else if (history.getConfidenceScore() != null && history.getConfidenceScore() < 60.0f) {
+            warningMessage = "Độ tin cậy nhận diện ở mức trung bình (" + String.format("%.1f", history.getConfidenceScore()) + "%). " +
+                    "Khuyến nghị quan sát kỹ biểu hiện thực tế hoặc chụp lại góc ảnh rõ nét hơn.";
+        }
+
         String geminiAdvice = geminiConsultantService.consultAdvice(
-                history.getPlant() != null ? history.getPlant().getPlantName() : null,
+                history.getPlant() != null ? history.getPlant().getPlantName() : (resolvedPlantType != null ? resolvedPlantType.getCommonName() : null),
                 history.getDisease() != null ? history.getDisease().getCommonName() : "Bệnh cây trồng",
                 history.getDisease() != null ? history.getDisease().getSymptoms() : "",
-                history.getDisease() != null ? history.getDisease().getTreatmentProtocol() : ""
+                history.getDisease() != null ? history.getDisease().getTreatmentProtocol() : "",
+                careContext,
+                warningMessage
         );
 
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(history);
         response.setGeminiAdvice(geminiAdvice);
+        response.setIsSupportedCrop(isSupportedCrop);
+        response.setWarningMessage(warningMessage);
+        if (resolvedPlantType != null && resolvedPlantType.getPayload() != null) {
+            response.setCarePayload(resolvedPlantType.getPayload());
+        }
         return response;
     }
 
@@ -234,12 +305,16 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         if (plant == null || hostCropEnglish == null) {
             return false;
         }
-        if (OnnxInferenceService.isHostCropMatch(plant.getPlantName(), hostCropEnglish)) {
-            return true;
-        }
+        // 1. Uu tien so khop truc tiep bang crop_code cua loai cay (PlantType)
         try {
-            com.plantcare.server.entity.PlantType pt = plant.getPlantType();
+            PlantType pt = plant.getPlantType();
             if (pt != null) {
+                if (pt.getCropCode() != null && pt.getCropCode().equalsIgnoreCase(hostCropEnglish)) {
+                    return true;
+                }
+                if (OnnxInferenceService.isHostCropMatch(pt.getCropCode(), hostCropEnglish)) {
+                    return true;
+                }
                 if (OnnxInferenceService.isHostCropMatch(pt.getCommonName(), hostCropEnglish)) {
                     return true;
                 }
@@ -250,16 +325,81 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         } catch (Exception e) {
             log.warn("Không thể kiểm tra plantType của plant {}: {}", plant.getId(), e.getMessage());
         }
-        return false;
+
+        // 2. Fallback so khop theo ten dat cua cay trong vuon
+        return OnnxInferenceService.isHostCropMatch(plant.getPlantName(), hostCropEnglish);
+    }
+
+    private PlantType resolvePlantType(Plant plant, String hostCropEnglish) {
+        if (plant != null && plant.getPlantType() != null) {
+            return plant.getPlantType();
+        }
+        if (hostCropEnglish != null && !hostCropEnglish.isBlank()) {
+            return plantTypeRepository.findByCropCode(hostCropEnglish.trim().toUpperCase()).orElse(null);
+        }
+        return null;
+    }
+
+    private String extractCareContext(PlantType plantType) {
+        if (plantType == null) return null;
+        if (plantType.getPayload() != null && !plantType.getPayload().isEmpty()) {
+            Object qf = plantType.getPayload().get("quickParameters");
+            if (qf != null) {
+                return qf.toString();
+            }
+        }
+        return "Ánh sáng: " + plantType.getLightRequirement() + ", Chu kỳ tưới: " + plantType.getWateringIntervalDay() + " ngày/lần, Đất: " + plantType.getSoilType();
+    }
+
+    private String buildHealthyCareProtocol(PlantType plantType, String defaultCropVn) {
+        if (plantType == null) {
+            return "Cây phát triển tốt. Duy trì chế độ tưới nước đều đặn và bón phân định kỳ theo nhu cầu từng giai đoạn.";
+        }
+        String plantName = plantType.getCommonName() != null ? plantType.getCommonName() : defaultCropVn;
+        StringBuilder sb = new StringBuilder();
+        sb.append("Cây ").append(plantName).append(" đang trong trạng thái khỏe mạnh, không phát hiện dấu hiệu sâu bệnh hại.\n");
+
+        Map<String, Object> payload = plantType.getPayload();
+        if (payload != null && !payload.isEmpty()) {
+            Object qf = payload.get("quickParameters");
+            if (qf instanceof Map<?, ?> qfMap) {
+                if (qfMap.get("light") != null) {
+                    sb.append("• Ánh sáng tối ưu: ").append(qfMap.get("light")).append("\n");
+                }
+                if (qfMap.get("watering") != null) {
+                    sb.append("• Chế độ tưới nước: ").append(qfMap.get("watering")).append("\n");
+                }
+                if (qfMap.get("soil") != null) {
+                    sb.append("• Đất và giá thể: ").append(qfMap.get("soil")).append("\n");
+                }
+            }
+            Object safety = payload.get("safetyNotes");
+            if (safety instanceof List<?> safetyList && !safetyList.isEmpty()) {
+                sb.append("• Lưu ý an toàn: ").append(safetyList.get(0)).append("\n");
+            }
+        } else {
+            if (plantType.getLightRequirement() != null) {
+                sb.append("• Ánh sáng: ").append(plantType.getLightRequirement()).append("\n");
+            }
+            if (plantType.getWateringIntervalDay() != null) {
+                sb.append("• Chu kỳ tưới: Khoảng ").append(plantType.getWateringIntervalDay()).append(" ngày/lần tùy độ ẩm đất.\n");
+            }
+            if (plantType.getSoilType() != null) {
+                sb.append("• Đất trồng: ").append(plantType.getSoilType()).append("\n");
+            }
+        }
+        sb.append("Duy trì chế độ dinh dưỡng hữu cơ và quan sát định kỳ để sớm phát hiện các bất thường.");
+        return sb.toString();
     }
 
     private Disease resolveDisease(OnnxInferenceService.ClassInfo classInfo, Plant plant) {
         boolean isCropMatch = isPlantMatchingCrop(plant, classInfo.hostCropEnglish);
+        PlantType resolvedPlantType = resolvePlantType(plant, classInfo.hostCropEnglish);
 
         // Truong hop 1: Cay trung khop voi 14 loai cay nong nghiep trong bo du lieu goc (qua ten cay hoac qua loai cay plant_type)
         if (isCropMatch) {
             String defaultProtocol = classInfo.isHealthy()
-                    ? "Cây phát triển tốt. Duy trì chế độ tưới nước đều đặn và bón phân định kỳ theo nhu cầu từng giai đoạn."
+                    ? buildHealthyCareProtocol(resolvedPlantType, classInfo.hostCropVietnamese)
                     : generateAdaptedProtocol(classInfo.conditionCode, classInfo.hostCropVietnamese);
             String symptoms = "Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.vietnameseName;
             SeverityLevel severity = classInfo.isHealthy() ? SeverityLevel.LOW : determineSeverity(classInfo.conditionCode);
@@ -280,9 +420,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
                 String commonName = plantName + " khỏe mạnh";
                 String scientificName = null; // cây khỏe mạnh không có mầm bệnh: để trống
                 String symptoms = "Mô lá phát triển tốt, màu sắc phiến lá tươi sáng, bề mặt đồng đều, không ghi nhận vết đốm hoại tử, cháy viền hay dấu hiệu nấm khuẩn.";
-                String protocol = "Bước 1 (Ánh sáng & Nhiệt độ): Đặt " + plantName + " ở nơi thoáng gió, có ánh sáng tán xạ nhẹ (tránh ánh nắng gắt trực tiếp làm cháy phiến lá).\n" +
-                                  "Bước 2 (Chế độ tưới nước): Tưới khi lớp đất mặt se khô (khoảng 2-3 lần/tuần), chú ý chậu thoát nước tốt tránh đọng nước gây thối rễ.\n" +
-                                  "Bước 3 (Dinh dưỡng & Chăm sóc): Định kỳ lau sạch bụi trên bề mặt lá bằng khăn ẩm mềm để tăng quang hợp; bón phân vi lượng hoặc phân hữu cơ định kỳ mỗi tháng.";
+                String protocol = buildHealthyCareProtocol(plant.getPlantType(), plantName);
                 return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, PathogenType.NONE.name(), SeverityLevel.LOW);
             } else {
                 String code = "ADAPTED_" + classInfo.conditionCode + "_" + slug;
@@ -298,7 +436,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         // Truong hop 3: Chan doan tu do (khong chon cay lien ket trong vuon)
         // Tra ve thong tin chuan 38 trang thai / benh ly cua mo hinh ONNX tu CSDL
         String defaultProtocol = classInfo.isHealthy()
-                ? "Cây phát triển tốt. Duy trì chế độ tưới nước đều đặn và bón phân định kỳ theo nhu cầu từng giai đoạn."
+                ? buildHealthyCareProtocol(resolvedPlantType, classInfo.hostCropVietnamese)
                 : generateAdaptedProtocol(classInfo.conditionCode, classInfo.hostCropVietnamese);
         String symptoms = "Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.vietnameseName;
         SeverityLevel severity = classInfo.isHealthy() ? SeverityLevel.LOW : determineSeverity(classInfo.conditionCode);

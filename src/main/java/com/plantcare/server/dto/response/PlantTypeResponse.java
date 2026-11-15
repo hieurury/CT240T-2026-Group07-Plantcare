@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -14,6 +15,8 @@ import java.time.LocalDate;
 public class PlantTypeResponse {
 
     private Integer id;
+
+    private String cropCode;
 
     private String commonName;
 
@@ -28,6 +31,8 @@ public class PlantTypeResponse {
     private String soilType;
 
     private String defaultImageUrl;
+
+    private Map<String, Object> payload;
 
     private LocalDate createdAt;
 

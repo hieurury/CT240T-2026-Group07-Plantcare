@@ -1,128 +1,450 @@
 [
   {
+    "cropCode": "TOMATO",
     "commonName": "Cây Cà Chua",
     "scienificName": "Solanum lycopersicum",
     "description": "Cây cà chua là loại cây thực phẩm phổ biến, ưa sáng, cần tưới nước đều đặn và đất tơi xốp giàu dinh dưỡng.",
     "lightRequirement": "Nắng trực tiếp 6-8 giờ/ngày",
     "wateringIntervalDay": 2,
     "soilType": "Đất thịt nhẹ, tơi xốp, thoát nước tốt, pH 6.0 - 6.8",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ca-chua.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ca-chua.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng trực tiếp 6-8 giờ/ngày",
+        "watering": "2 ngày/lần, tưới đẫm gốc buổi sáng sớm",
+        "soil": "Đất thịt nhẹ, giàu mùn hữu cơ, pH 6.0 - 6.8",
+        "temperature": "20°C - 30°C"
+      },
+      "careSchedule": [
+        "Giai đoạn cây con (0-3 tuần): Giữ ẩm liên tục, ánh sáng tán xạ nhẹ.",
+        "Giai đoạn phát triển tán (3-6 tuần): Bón thúc đạm và lân, tỉa bỏ nhánh phụ sát gốc.",
+        "Giai đoạn ra hoa kết quả: Tăng cường kali, duy trì độ ẩm ổn định để tránh nứt quả."
+      ],
+      "commonIssues": [
+        "Đốm lá do nấm Alternaria hoặc vi khuẩn Xanthomonas khi mưa nhiều ẩm ướt.",
+        "Xoăn vàng lá do bọ phấn trắng truyền virus.",
+        "Thối đít quả do thiếu canxi hoặc tưới nước không đều."
+      ],
+      "safetyNotes": [
+        "Tuyệt đối không tưới phun mưa lên phiến lá vào chiều muộn để tránh bùng phát nấm mốc.",
+        "Thường xuyên khử trùng kéo tỉa cành trước khi cắt tỉa."
+      ]
+    }
   },
   {
+    "cropCode": "PEPPER",
     "commonName": "Cây Ớt / Ớt chuông",
     "scienificName": "Capsicum annuum",
     "description": "Cây ớt và ớt chuông ưa nhiệt độ ấm áp, ánh sáng đầy đủ và đất thoát nước tốt để tránh thối rễ.",
     "lightRequirement": "Nắng toàn phần 6-8 giờ/ngày",
     "wateringIntervalDay": 3,
     "soilType": "Đất pha cát hoặc đất thịt nhẹ, pH 6.0 - 7.0",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ot.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ot.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng toàn phần 6-8 giờ/ngày",
+        "watering": "3 ngày/lần, đất mặt se khô mới tưới",
+        "soil": "Đất pha cát hoặc thịt nhẹ, thoát nước cực tốt, pH 6.0 - 7.0",
+        "temperature": "22°C - 32°C"
+      },
+      "careSchedule": [
+        "Cây con: Che nắng gắt giữa trưa, tưới phun sương ẩm bề mặt.",
+        "Tạo tán: Bấm ngọn khi cây cao 20cm để kích thích đẻ nhánh cấp 1.",
+        "Nuôi trái: Bón phân NPK cân đối kết hợp trung vi lượng canxi - bo."
+      ],
+      "commonIssues": [
+        "Bệnh đốm vi khuẩn gây rụng lá hàng loạt.",
+        "Bọ trĩ, nhện đỏ chích hút làm quăn đọt non.",
+        "Bệnh thán thư thối vòng trên trái chín."
+      ],
+      "safetyNotes": [
+        "Tránh ngập úng đáy chậu vì rễ ớt rất nhạy cảm với thiếu oxy.",
+        "Thu gom tiêu hủy trái bệnh rơi rụng dưới gốc."
+      ]
+    }
   },
   {
+    "cropCode": "POTATO",
     "commonName": "Cây Khoai tây",
     "scienificName": "Solanum tuberosum",
     "description": "Cây khoai tây phát triển củ dưới lòng đất, cần đất tơi xốp, vun gốc định kỳ và tránh ngập úng.",
     "lightRequirement": "Ánh sáng đầy đủ 6 giờ/ngày",
     "wateringIntervalDay": 3,
     "soilType": "Đất thịt pha cát, tơi xốp, giàu mùn hữu cơ, pH 5.0 - 6.0",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-khoai-tay.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-khoai-tay.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Ánh sáng đầy đủ 6 giờ/ngày",
+        "watering": "3 ngày/lần, giữ đất ẩm đều, không sũng nước",
+        "soil": "Đất thịt pha cát sâu, tơi xốp, pH 5.0 - 6.0",
+        "temperature": "15°C - 24°C"
+      },
+      "careSchedule": [
+        "Thời kỳ mọc mầm: Giữ luống ẩm, tránh ánh nắng gay gắt chiếu trực tiếp củ giống.",
+        "Thời kỳ vun gốc: Vun đất cao 2-3 lần quanh gốc để che phủ củ non không bị xanh vỏ do ánh sáng.",
+        "Giai đoạn tạo củ: Giảm nhẹ lượng nước tưới trước thu hoạch 2 tuần để củ săn chắc."
+      ],
+      "commonIssues": [
+        "Mốc sương (Late blight) lây lan cực nhanh trong điều kiện ẩm ướt, nhiệt độ thấp.",
+        "Đốm vòng lá sớm (Early blight) gây cháy lá từ dưới lên.",
+        "Củ bị xanh vỏ và sinh độc tố solanine nếu hở ra ngoài ánh sáng."
+      ],
+      "safetyNotes": [
+        "Vun luống kỹ để củ luôn nằm hoàn toàn dưới lớp đất tối.",
+        "Không dùng củ khoai tây đã mọc mầm xanh để làm thực phẩm."
+      ]
+    }
   },
   {
+    "cropCode": "STRAWBERRY",
     "commonName": "Cây Dâu tây",
     "scienificName": "Fragaria × ananassa",
     "description": "Cây dâu tây ưa mát mẻ, thích hợp trồng chậu hoặc luống phủ rơm, cần độ ẩm ổn định.",
     "lightRequirement": "Nắng tán xạ hoặc nắng trực tiếp 5-6 giờ/ngày",
     "wateringIntervalDay": 2,
     "soilType": "Đất mùn tơi xốp, giữ ẩm tốt nhưng thoát nước nhanh, pH 5.5 - 6.5",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dau-tay.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dau-tay.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng tán xạ hoặc trực tiếp 5-6 giờ/ngày",
+        "watering": "2 ngày/lần, tưới nhẹ gốc sáng sớm, không làm ướt hoa và quả",
+        "soil": "Đất mùn tơi xốp, giàu chất hữu cơ, pH 5.5 - 6.5",
+        "temperature": "18°C - 25°C"
+      },
+      "careSchedule": [
+        "Giai đoạn bén rễ: Giữ giá thể ẩm đều, ngắt tỉa ngó con nếu muốn tập trung nuôi cây mẹ.",
+        "Giai đoạn phân hóa mầm hoa: Bổ sung kali và bo giúp hoa thụ phấn đậu trái tốt.",
+        "Giai đoạn nuôi quả: Kê quả trên rơm rạ hoặc giá nhựa để quả không chạm đất ẩm gây thối."
+      ],
+      "commonIssues": [
+        "Bệnh cháy lá (Leaf scorch) và đốm mắt cua làm suy kiệt tán lá.",
+        "Nhện đỏ hại mặt dưới lá vào mùa hanh khô.",
+        "Nấm mốc xám (Botrytis) làm thối nhũn quả chín khi ẩm độ cao."
+      ],
+      "safetyNotes": [
+        "Luôn kê bọc lót cách ly quả khỏi bề mặt đất ướt.",
+        "Ngắt bỏ triệt để lá già, cuống hoa hỏng để gốc thông thoáng."
+      ]
+    }
   },
   {
+    "cropCode": "CORN",
     "commonName": "Cây Ngô (Bắp)",
     "scienificName": "Zea mays",
     "description": "Cây ngô là cây lương thực thân thảo lớn, rễ chân kiềng, cần nhiều ánh sáng và dinh dưỡng đạm - kali.",
     "lightRequirement": "Nắng toàn phần trên 8 giờ/ngày",
     "wateringIntervalDay": 3,
     "soilType": "Đất phù sa hoặc đất thịt giàu dinh dưỡng, pH 5.8 - 7.0",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ngo.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-ngo.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng toàn phần trên 8 giờ/ngày",
+        "watering": "3 ngày/lần, đặc biệt tưới đủ giai đoạn trỗ cờ phun râu",
+        "soil": "Đất phù sa hoặc thịt màu mỡ, pH 5.8 - 7.0",
+        "temperature": "20°C - 35°C"
+      },
+      "careSchedule": [
+        "Cây con 3-5 lá: Xới xáo nhẹ, bón thúc đạm lần 1.",
+        "Thời kỳ xoáy nõn: Bón thúc lân - kali, vun gốc cao chống đổ ngã.",
+        "Trỗ cờ phun râu: Cung cấp đủ nước, đảm bảo không bị hạn hán làm nghẹn cờ."
+      ],
+      "commonIssues": [
+        "Bệnh rỉ sắt ngô (Common rust) tạo các ổ bột màu gỉ sắt trên phiến lá.",
+        "Bệnh cháy lá đốm lớn (Northern leaf blight) dạng vệt hình thoi dài.",
+        "Sâu keo mùa thu cắn phá nõn và bắp non."
+      ],
+      "safetyNotes": [
+        "Vun gốc chắc chắn để rễ chân kiềng bám sâu, chịu được gió to.",
+        "Luân canh với cây họ đậu để hạn chế nguồn sâu bệnh lưu tồn."
+      ]
+    }
   },
   {
+    "cropCode": "GRAPE",
     "commonName": "Cây Nho",
     "scienificName": "Vitis vinifera",
     "description": "Cây nho là cây thân leo lâu năm, cần giàn đỡ chắc chắn, ưa khí hậu khô ráo nhiều nắng và thoát nước tốt.",
     "lightRequirement": "Nắng trực tiếp 7-8 giờ/ngày",
     "wateringIntervalDay": 4,
     "soilType": "Đất pha cát hoặc đất sỏi tơi xốp sâu, thoát nước cực tốt, pH 6.0 - 7.0",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-nho.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-nho.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng trực tiếp 7-8 giờ/ngày",
+        "watering": "4 ngày/lần, tưới sâu vào rễ, hạn chế tưới sát gốc ẩm ướt lâu ngày",
+        "soil": "Đất pha cát, đất sỏi tơi xốp sâu, pH 6.0 - 7.0",
+        "temperature": "22°C - 35°C"
+      },
+      "careSchedule": [
+        "Cắt tỉa cành vụ đông/xuân: Cắt để lại mắt ngủ khỏe kích thích nảy cành mang hoa.",
+        "Giai đoạn hoa nở: Giữ giàn khô ráo, tỉa bớt chồi nách để tập trung dinh dưỡng.",
+        "Giai đoạn phát triển chùm quả: Tỉa bớt quả kẹ trong chùm để quả lớn đồng đều."
+      ],
+      "commonIssues": [
+        "Bệnh thối đen quả (Black rot) làm teo tóp quả khô đen như xác ướp.",
+        "Bệnh nấm sởi đen Esca làm khô viền lá dạng da hổ.",
+        "Bệnh đốm cháy lá do nấm Isariopsis cladosporioides."
+      ],
+      "safetyNotes": [
+        "Tạo giàn hình chữ Y hoặc chữ T cao ráo, thông thoáng gió.",
+        "Dùng túi bao chùm quả chuyên dụng trước khi nho chuyển màu."
+      ]
+    }
   },
   {
+    "cropCode": "APPLE",
     "commonName": "Cây Táo",
     "scienificName": "Malus domestica",
     "description": "Cây táo là cây ăn quả ôn đới, tán rộng, cần cắt tỉa thông thoáng và quét vôi gốc phòng nấm bệnh.",
     "lightRequirement": "Nắng trực tiếp 6-8 giờ/ngày",
     "wateringIntervalDay": 4,
     "soilType": "Đất thịt pha sét nhẹ giàu hữu cơ, thoát nước tốt, pH 6.0 - 7.0",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-tao.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-tao.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng trực tiếp 6-8 giờ/ngày",
+        "watering": "4 ngày/lần, giữ độ ẩm tầng rễ sâu",
+        "soil": "Đất thịt pha sét nhẹ giàu hữu cơ, pH 6.0 - 7.0",
+        "temperature": "15°C - 28°C"
+      },
+      "careSchedule": [
+        "Mùa xuân (Nảy lộc): Bón phân hữu cơ hoai mục và quét vôi quanh gốc cây.",
+        "Mùa hè (Đậu quả): Cắt tỉa cành tăm, cành la, tỉa bớt quả méo.",
+        "Mùa thu/đông: Cắt tỉa tạo tán thông thoáng, dọn sạch lá rụng dưới gốc."
+      ],
+      "commonIssues": [
+        "Bệnh vảy nấm táo (Apple scab) đốm nâu đen như vảy trên lá và vỏ quả.",
+        "Bệnh thối đen (Black rot) hoại tử quả và cành.",
+        "Bệnh rỉ sắt bách xù táo (Cedar apple rust) đốm cam rực rỡ mặt trên lá."
+      ],
+      "safetyNotes": [
+        "Quét vôi gốc 2 lần/năm để diệt bào tử nấm trú ẩn trong kẽ vỏ.",
+        "Không để cành lá rụng ủ mầm bệnh quanh tán cây."
+      ]
+    }
   },
   {
+    "cropCode": "PEACH",
     "commonName": "Cây Đào",
     "scienificName": "Prunus persica",
     "description": "Cây đào ưa đất cao ráo, rất sợ úng rễ, cần cắt tỉa cành định kỳ để kích thích nảy chồi hoa mới.",
     "lightRequirement": "Nắng toàn phần 6-8 giờ/ngày",
     "wateringIntervalDay": 4,
     "soilType": "Đất thịt pha cát sâu, ráo nước, pH 6.0 - 6.5",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dao.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dao.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng toàn phần 6-8 giờ/ngày",
+        "watering": "4 ngày/lần, gốc phải thoát nước tuyệt đối nhanh",
+        "soil": "Đất thịt pha cát sâu, tơi xốp ráo nước, pH 6.0 - 6.5",
+        "temperature": "18°C - 30°C"
+      },
+      "careSchedule": [
+        "Sau thu hoạch: Cắt tỉa cành già cỗi, bón phân phục hồi bộ rễ.",
+        "Mùa đông rụng lá: Phun thuốc gốc đồng rửa vườn, quét vôi thân.",
+        "Thời kỳ trổ hoa kết quả: Bón phân vi lượng bo, giữ đất ẩm vừa phải."
+      ],
+      "commonIssues": [
+        "Bệnh đốm vi khuẩn (Bacterial spot) làm thủng lá dạng đạn bắn.",
+        "Bệnh xoăn lá đào do nấm Taphrina deformans.",
+        "Chảy gôm mủ thân cành do nấm hoặc tổn thương cơ giới."
+      ],
+      "safetyNotes": [
+        "Cây đào cực kỳ mẫn cảm với úng nước, phải đắp mô cao thoát nước khi trồng.",
+        "Khử trùng cưa kéo tỉa cành bằng cồn 70°."
+      ]
+    }
   },
   {
+    "cropCode": "CHERRY",
     "commonName": "Cây Anh đào (Cherry)",
     "scienificName": "Prunus avium",
     "description": "Cây anh đào (cherry) ưa khí hậu mát mẻ, đất tơi xốp giàu dinh dưỡng và độ thông thoáng cao.",
     "lightRequirement": "Nắng trực tiếp 6-8 giờ/ngày",
     "wateringIntervalDay": 3,
     "soilType": "Đất thịt pha cát sâu, thoát nước tốt, giàu mùn, pH 6.2 - 6.8",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-anh-dao.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-anh-dao.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng trực tiếp 6-8 giờ/ngày",
+        "watering": "3 ngày/lần, tưới sâu, tránh tưới đọng lá lúc chiều tà",
+        "soil": "Đất thịt pha cát màu mỡ, thoát nước xuất sắc, pH 6.2 - 6.8",
+        "temperature": "15°C - 26°C"
+      },
+      "careSchedule": [
+        "Đầu xuân: Bón phân cân đối NPK 10-10-10 và lớp mùn che phủ gốc.",
+        "Mùa hè (Đậu quả): Giữ ẩm đều đặn, phủ lưới bảo vệ quả khỏi chim.",
+        "Cuối thu: Cắt tỉa cành khô, cành vượt để ánh sáng xuyên vào tâm tán."
+      ],
+      "commonIssues": [
+        "Bệnh phấn trắng (Powdery mildew) phủ lớp màng trắng như bột mì trên chồi non.",
+        "Nứt quả khi mưa lớn đột ngột sau thời kỳ khô hạn.",
+        "Bệnh đốm lá đạn bắn làm rụng lá sớm suy cây."
+      ],
+      "safetyNotes": [
+        "Duy trì chế độ tưới đều đặn tránh làm thịt quả nở quá nhanh gây nứt vỏ.",
+        "Cắt tỉa tạo tán dạng cốc mở để gió lưu thông tốt."
+      ]
+    }
   },
   {
+    "cropCode": "ORANGE",
     "commonName": "Cây Cam / Chanh / Quýt",
     "scienificName": "Citrus sinensis",
     "description": "Cây họ có múi (cam, quýt, chanh, bưởi) cần đất tơi xốp, giữ ẩm tốt, phòng trừ rầy chổng cánh và nấm gốc.",
     "lightRequirement": "Nắng toàn phần 6-8 giờ/ngày",
     "wateringIntervalDay": 3,
     "soilType": "Đất thịt nhẹ, đất phù sa tầng canh tác dày, pH 5.5 - 6.5",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-cam-quyt.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-cam-quyt.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng toàn phần 6-8 giờ/ngày",
+        "watering": "3 ngày/lần, duy trì độ ẩm ổn định, không để khô hạn kéo dài",
+        "soil": "Đất phù sa hoặc đất thịt nhẹ tầng dày, pH 5.5 - 6.5",
+        "temperature": "23°C - 34°C"
+      },
+      "careSchedule": [
+        "Đợt lộc xuân: Bón phân đạm hữu cơ kích thích nảy chồi hoa đồng loạt.",
+        "Nuôi trái: Bổ sung kali và canxi giúp tép mọng nước, vỏ bóng dày.",
+        "Sau thu hoạch: Tỉa cành sâu bệnh, quét vôi gốc phòng trừ nấm Phytophthora."
+      ],
+      "commonIssues": [
+        "Vàng lá gân xanh (Huanglongbing - Greening) do vi khuẩn Candidatus Liberibacter do rầy chổng cánh truyền bệnh.",
+        "Bệnh loét cam (Citrus canker) đốm sần sùi có quầng vàng viền quanh.",
+        "Vàng lá thối rễ do úng ngập và nấm nứt thân xì mủ."
+      ],
+      "safetyNotes": [
+        "Tiêu diệt triệt để rầy chổng cánh - vector truyền bệnh Greening nguy hiểm nhất.",
+        "Vun gốc cao, không để cỏ dại mọc trùm gốc cây tạo môi trường ẩm mốc."
+      ]
+    }
   },
   {
+    "cropCode": "SQUASH",
     "commonName": "Cây Bí / Bí đỏ",
     "scienificName": "Cucurbita pepo",
     "description": "Cây bí đỏ là cây leo hoặc bò đất sinh trưởng nhanh, phiến lá lớn cần nhiều nước nhưng chậu/luống phải thoát nước tốt.",
     "lightRequirement": "Nắng trực tiếp 6-8 giờ/ngày",
     "wateringIntervalDay": 2,
     "soilType": "Đất thịt giàu mùn hữu cơ, tơi xốp, giữ ẩm tốt, pH 6.0 - 6.8",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-bi-do.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-bi-do.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng trực tiếp 6-8 giờ/ngày",
+        "watering": "2 ngày/lần, tưới sát gốc sáng sớm, phiến lá to bốc hơi nước nhanh",
+        "soil": "Đất thịt giàu mùn hữu cơ, tơi xốp thoát nước, pH 6.0 - 6.8",
+        "temperature": "22°C - 32°C"
+      },
+      "careSchedule": [
+        "Thời kỳ leo giàn/bò đất: Bấm ngọn chính khi được 1m để cây đẻ 3-4 nhánh hữu hiệu.",
+        "Thời kỳ ra hoa: Thụ phấn bổ sung bằng tay vào 7-9 giờ sáng để tăng tỷ lệ đậu quả.",
+        "Nuôi quả: Kê lót quả tránh chạm trực tiếp đất ẩm gây thối đáy quả."
+      ],
+      "commonIssues": [
+        "Bệnh phấn trắng (Powdery mildew) bao phủ kín mặt lá làm giảm quang hợp.",
+        "Bọ dưa cắn phá cây con và truyền bệnh héo xanh vi khuẩn.",
+        "Thối hoa và quả non khi gặp mưa dầm liên tục."
+      ],
+      "safetyNotes": [
+        "Không tưới ướt đẫm lá vào buổi chiều tối vì lá bí to rất dễ giữ ẩm sinh nấm phấn trắng.",
+        "Cắt tỉa bớt lá già sát gốc tạo độ thông thoáng."
+      ]
+    }
   },
   {
+    "cropCode": "SOYBEAN",
     "commonName": "Cây Đậu nành (Đậu tương)",
     "scienificName": "Glycine max",
     "description": "Cây họ đậu có nốt sần rễ cố định đạm sinh học, giúp cải tạo đất, cần bón lân kích thích phát triển bộ rễ.",
     "lightRequirement": "Nắng toàn phần 6-8 giờ/ngày",
     "wateringIntervalDay": 3,
     "soilType": "Đất thịt pha cát hoặc đất phù sa màu mỡ, pH 6.0 - 6.8",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dau-nanh.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-dau-nanh.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng toàn phần 6-8 giờ/ngày",
+        "watering": "3 ngày/lần, đặc biệt tưới ẩm giai đoạn ra hoa và làm chắc hạt",
+        "soil": "Đất thịt pha cát hoặc phù sa thoát nước, pH 6.0 - 6.8",
+        "temperature": "20°C - 30°C"
+      },
+      "careSchedule": [
+        "Gieo hạt: Bón lót lân nung chảy kích thích nốt sần rễ cố định đạm phát triển.",
+        "Cây con 3-4 lá thật: Làm cỏ, xới xáo nhẹ quanh gốc.",
+        "Thời kỳ vào hạt: Giữ ẩm đất đều đặn giúp hạt đậu mẩy to chắc ruột."
+      ],
+      "commonIssues": [
+        "Sâu đục quả non làm lép hạt và rụng quả.",
+        "Bệnh rỉ sắt đậu tương và đốm lá Cercospora.",
+        "Bệnh lở cổ rễ cây con khi đất bị úng ngập."
+      ],
+      "safetyNotes": [
+        "Cần thoát nước rãnh luống nhanh chóng sau mỗi cơn mưa lớn.",
+        "Luân canh với cây trồng họ hòa thảo như ngô, lúa để tiêu diệt nấm bệnh."
+      ]
+    }
   },
   {
+    "cropCode": "BLUEBERRY",
     "commonName": "Cây Việt quất",
     "scienificName": "Vaccinium corymbosum",
     "description": "Cây việt quất là cây bụi đặc thù ưa đất chua (pH 4.5 - 5.5), giá thể vỏ thông/rêu than bùn, rễ chùm ăn nông.",
     "lightRequirement": "Nắng toàn phần hoặc bán râm nhẹ 6 giờ/ngày",
     "wateringIntervalDay": 2,
     "soilType": "Đất chua giàu chất hữu cơ, than bùn (Peat moss), pH 4.5 - 5.5",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-viet-quat.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-viet-quat.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng toàn phần hoặc bán râm nhẹ 6 giờ/ngày",
+        "watering": "2 ngày/lần, dùng nước mưa hoặc nước có độ pH trung tính/hơi chua",
+        "soil": "Đất chua pH 4.5 - 5.5, giá thể vỏ thông vụn, rêu than bùn (Peat moss)",
+        "temperature": "16°C - 26°C"
+      },
+      "careSchedule": [
+        "Duy trì độ chua đất: Bổ sung định kỳ lưu huỳnh nguyên tố hoặc bã cà phê ủ hoai.",
+        "Tưới nước: Rễ chùm sợi mịn ăn nông, cần giữ ẩm lớp giá thể mặt nhưng không được ứ đọng.",
+        "Cắt tỉa: Tỉa bỏ cành yếu, cành mọc sát mặt đất để cây tập trung nuôi tán chính."
+      ],
+      "commonIssues": [
+        "Vàng lá úa do đất bị kiềm hóa (pH > 5.5 rễ không hấp thu được sắt).",
+        "Thối rễ Phytophthora nếu chậu trồng không có lỗ thoát nước lớn.",
+        "Bệnh đốm lá do nấm và sâu đục ngọn non."
+      ],
+      "safetyNotes": [
+        "Không dùng phân bón có gốc nitrate hoặc phân chuồng tươi có độ kiềm cao.",
+        "Trải lớp vỏ thông băm vụn dày 5cm lên bề mặt chậu để giữ ẩm và điều hòa nhiệt độ rễ."
+      ]
+    }
   },
   {
+    "cropCode": "RASPBERRY",
     "commonName": "Cây Mâm xôi",
     "scienificName": "Rubus idaeus",
     "description": "Cây mâm xôi là cây bụi có cành leo mềm mại, cần giàn đỡ, cành ra quả sau 1 năm và ưa đất mát ẩm ráo rễ.",
     "lightRequirement": "Nắng trực tiếp 6-7 giờ/ngày",
     "wateringIntervalDay": 3,
     "soilType": "Đất mùn tơi xốp sâu, thoát nước tốt, pH 5.6 - 6.5",
-    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-mam-xoi.jpg"
+    "defaultImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/guides/cay-mam-xoi.jpg",
+    "payload": {
+      "quickParameters": {
+        "light": "Nắng trực tiếp 6-7 giờ/ngày",
+        "watering": "3 ngày/lần, tưới sâu, giữ ẩm giá thể ổn định",
+        "soil": "Đất mùn tơi xốp sâu, thoát nước cực tốt, pH 5.6 - 6.5",
+        "temperature": "18°C - 27°C"
+      },
+      "careSchedule": [
+        "Xuân: Buộc cành vào dây thép giàn đỡ chữ T, bón phân hữu cơ vi sinh.",
+        "Hạ (Ra quả): Thu hái quả khi chín mọng vào buổi sáng mát.",
+        "Thu/Đông: Cắt sát gốc các cành đã ra quả để kích thích mầm cành mới từ rễ."
+      ],
+      "commonIssues": [
+        "Nấm mốc xám Botrytis gây thối quả khi thời tiết mưa ẩm kéo dài.",
+        "Bệnh rỉ sắt và cháy lá làm rụng sớm bộ khung tán lá.",
+        "Sâu đục cành làm cành héo rũ bất ngờ."
+      ],
+      "safetyNotes": [
+        "Luôn làm giàn đỡ dây thép cách ly cành quả khỏi mặt đất ẩm.",
+        "Cắt tỉa triệt để cành già cỗi đã thu hoạch quả để hạn chế nấm bệnh lưu cữu."
+      ]
+    }
   }
 ]

@@ -47,6 +47,7 @@ export interface PlantDTO {
 
 export interface PlantTypeDTO {
   id: number;
+  cropCode?: string;
   commonName: string;
   scienificName?: string;
   description?: string;
@@ -54,6 +55,7 @@ export interface PlantTypeDTO {
   wateringIntervalDay?: number;
   soilType?: string;
   defaultImageUrl?: string;
+  payload?: Record<string, any>;
 }
 
 export interface CreatePlantInput {
@@ -118,6 +120,9 @@ export interface DiagnosisResponseDTO {
   geminiAdvice?: string;
   plantId?: number;
   plantName?: string;
+  isSupportedCrop?: boolean;
+  warningMessage?: string;
+  carePayload?: Record<string, any>;
   createdAt?: string;
 }
 

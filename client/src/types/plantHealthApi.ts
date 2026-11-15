@@ -18,10 +18,12 @@ export interface PlantApi {
 /** PlantTypeResponse — GET /plant-types/{id} (BE viết sai chính tả scienificName) */
 export interface PlantTypeApi {
   id: number;
+  cropCode?: string | null;
   commonName: string;
   scienificName?: string | null;
   lightRequirement?: string | null;
   soilType?: string | null;
+  payload?: Record<string, any> | null;
 }
 
 /** enums.SeverityLevel của BE */
@@ -42,4 +44,7 @@ export interface DiagnosisHistoryItemApi {
 /** DiagnosisResponse — GET /ai/history/{id} (chỉ field FE cần) */
 export interface DiagnosisDetailApi {
   treatmentProtocol?: string | null;
+  isSupportedCrop?: boolean | null;
+  warningMessage?: string | null;
+  carePayload?: Record<string, any> | null;
 }

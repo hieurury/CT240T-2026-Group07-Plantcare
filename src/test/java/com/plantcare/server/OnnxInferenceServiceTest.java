@@ -36,4 +36,22 @@ class OnnxInferenceServiceTest {
         assertNotNull(result.topPredictions);
         assertFalse(result.topPredictions.isEmpty());
     }
+
+    @Test
+    void testCropCodeMatching() {
+        assertTrue(OnnxInferenceService.isHostCropMatch("TOMATO", "Tomato"));
+        assertTrue(OnnxInferenceService.isHostCropMatch("PEPPER", "Pepper"));
+        assertTrue(OnnxInferenceService.isHostCropMatch("CORN", "Corn"));
+        assertTrue(OnnxInferenceService.isHostCropMatch("Cây Cà Chua", "Tomato"));
+        assertTrue(OnnxInferenceService.isHostCropMatch("Bắp ngọt", "Corn"));
+
+        assertFalse(OnnxInferenceService.isHostCropMatch("TOMATO", "Pepper"));
+        assertFalse(OnnxInferenceService.isHostCropMatch("Cây Kim Tiền", "Tomato"));
+        assertFalse(OnnxInferenceService.isHostCropMatch(null, "Tomato"));
+        assertFalse(OnnxInferenceService.isHostCropMatch("Tomato", null));
+
+        assertTrue(OnnxInferenceService.isSupportedCropCode("TOMATO"));
+        assertTrue(OnnxInferenceService.isSupportedCropCode("corn"));
+        assertFalse(OnnxInferenceService.isSupportedCropCode("MONSTERA"));
+    }
 }
