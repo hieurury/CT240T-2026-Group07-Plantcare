@@ -23,8 +23,9 @@ Ghi chú: ảnh `DIS_ANTHRACNOSE` đã được cắt bỏ dải mã định dan
 ## Cập nhật: ảnh cho bệnh có sẵn và bài chăm sóc
 
 Toàn bộ ảnh lưu tại Supabase Storage (bucket `avatars`): `diseases/<mã bệnh>.jpg` và `guides/<id bài>.jpg`.
-URL được ghi vào cột `diseases.sample_image_url` / `guide_articles.image_url` và trong `src/main/resources/guides-seed.json`
-để API (`GET /disease`, `GET /guides`) trả đúng ảnh ở mọi môi trường.
+URL được ghi vào cột `diseases.sample_image_url` để API (`GET /disease`) trả đúng ảnh ở mọi môi trường.
+Bảng `guide_articles` và `GET /guides` đã được gỡ: cẩm nang chăm sóc nay dùng 14 loại cây của `plant_types`
+(ảnh ở cột `default_image_url`). Nội dung 20 bài chăm sóc cũ được lưu ở `docs/legacy-care-guides.json`.
 
 ### Bảng `diseases`
 
@@ -46,7 +47,7 @@ URL được ghi vào cột `diseases.sample_image_url` / `guide_articles.image_
 | HEALTHY_PLANT | Z3lvs | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Potted_plant_with_lobed_leaves_on_a_pebble_floor,_Lan_Su_Chinese_Garden.jpg) |
 | ADAPTED_Bacterial_spot_DAU_TAY_CHAU_TREO | Jerzy Opioła | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Ramularia_grevilleana_a1.jpg) |
 
-### Bài chăm sóc (`guide_articles`, kind `care`)
+### Bài chăm sóc cũ (bảng `guide_articles` đã gỡ, lưu lại để giữ ghi công ảnh)
 
 | Id bài | Tác giả | Giấy phép | Nguồn |
 |---|---|---|---|
