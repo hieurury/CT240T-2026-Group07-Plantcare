@@ -13,6 +13,7 @@ import { authService } from "../services/authService";
 interface AuthContextType extends AuthState {
   login: (credentials: LoginRequest) => Promise<AuthResponse>;
   register: (data: RegisterRequest) => Promise<AuthResponse>;
+  loginWithGoogle: (idToken: string) => Promise<AuthResponse>;
   logout: () => void;
   updateUser: (user: Partial<User>) => void;
 }
@@ -59,6 +60,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return await authService.register(data);
   };
 
+  const loginWithGoogle = async (idToken: string): Promise<AuthResponse> => {
+    setSessionExpiredNotice(false);
+    return await authService.loginWithGoogle({ idToken });
+  };
+
   const logout = () => {
     authService.logout();
   };
@@ -73,6 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         ...authState,
         login,
         register,
+        loginWithGoogle,
         logout,
         updateUser,
       }}

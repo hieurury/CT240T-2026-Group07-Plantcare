@@ -10,4 +10,6 @@ public interface JwtService {
     String generateToken(User user);
 
     boolean isTokenValid(String token, User user);
+
+    long getJwtExpiration();
 }
