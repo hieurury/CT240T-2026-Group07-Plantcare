@@ -5,9 +5,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
+import java.util.Map;
 
 @Entity
 @Table(name = "plant_types")
@@ -21,6 +24,10 @@ public class PlantType {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    @Size(max = 50, message = "Mã nhận diện loại cây tối đa 50 ký tự")
+    @Column(name = "crop_code", length = 50, unique = true)
+    private String cropCode;
 
     @NotBlank(message = "Tên thông thường không được để trống")
     @Size(max = 100, message = "Tên thông thường tối đa 100 ký tự")
@@ -44,6 +51,11 @@ public class PlantType {
     @Size(max = 100, message = "Loại đất tối đa 100 ký tự")
     @Column(name = "soil_type", length = 100)
     private String soilType;
+
+    // Nội dung chi tiết cẩm nang chăm sóc (thông số nhanh, lịch chăm, vấn đề thường gặp, lưu ý an toàn)
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "payload", columnDefinition = "jsonb")
+    private Map<String, Object> payload;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

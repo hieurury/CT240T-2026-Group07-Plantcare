@@ -110,9 +110,24 @@ public class OnnxInferenceService {
         c("Tomato___healthy", "Healthy Tomato Plant", "Cây cà chua khỏe mạnh", "Tomato", "Cây cà chua", "healthy", "Khỏe mạnh", "Healthy Plant Tissue", true)
     };
 
-    public static boolean isHostCropMatch(String plantName, String hostCropEnglish) {
-        if (plantName == null || hostCropEnglish == null) return false;
-        String lower = plantName.toLowerCase().trim();
+    public static final List<String> SUPPORTED_CROP_CODES = List.of(
+        "APPLE", "BLUEBERRY", "CHERRY", "CORN", "GRAPE", "ORANGE",
+        "PEACH", "PEPPER", "POTATO", "RASPBERRY", "SOYBEAN", "SQUASH",
+        "STRAWBERRY", "TOMATO"
+    );
+
+    public static boolean isSupportedCropCode(String cropCode) {
+        if (cropCode == null) return false;
+        return SUPPORTED_CROP_CODES.contains(cropCode.trim().toUpperCase());
+    }
+
+    public static boolean isHostCropMatch(String plantNameOrCropCode, String hostCropEnglish) {
+        if (plantNameOrCropCode == null || hostCropEnglish == null) return false;
+        String trimmed = plantNameOrCropCode.trim();
+        if (trimmed.equalsIgnoreCase(hostCropEnglish)) {
+            return true;
+        }
+        String lower = trimmed.toLowerCase();
         return switch (hostCropEnglish.toLowerCase()) {
             case "tomato" -> lower.contains("cà chua") || lower.contains("tomato");
             case "pepper" -> lower.contains("ớt") || lower.contains("pepper");

@@ -3,6 +3,7 @@ package com.plantcare.server;
 import com.plantcare.server.entity.AIDiagnosisHistory;
 import com.plantcare.server.entity.Disease;
 import com.plantcare.server.entity.Plant;
+import com.plantcare.server.entity.PlantType;
 import com.plantcare.server.entity.User;
 import com.plantcare.server.enums.DiagnosisStatus;
 import com.plantcare.server.enums.Role;
@@ -11,6 +12,7 @@ import com.plantcare.server.enums.UserStatus;
 import com.plantcare.server.repository.AIDiagnosisHistoryRepository;
 import com.plantcare.server.repository.DiseaseRepository;
 import com.plantcare.server.repository.PlantRepository;
+import com.plantcare.server.repository.PlantTypeRepository;
 import com.plantcare.server.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,7 @@ import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -54,6 +57,9 @@ class AIDiagnosisControllerTest {
 
     @Autowired
     private PlantRepository plantRepository;
+
+    @Autowired
+    private PlantTypeRepository plantTypeRepository;
 
     private User testUser;
 
@@ -155,7 +161,40 @@ class AIDiagnosisControllerTest {
                 .andExpect(jsonPath("$.plantName").value("Cây trầu bà đế vương kim cương"))
                 .andExpect(jsonPath("$.commonName").value(org.hamcrest.Matchers.containsString("trầu bà")))
                 .andExpect(jsonPath("$.commonName").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("cà chua"))))
+                .andExpect(jsonPath("$.isSupportedCrop").value(false))
+                .andExpect(jsonPath("$.warningMessage").value(org.hamcrest.Matchers.containsString("chưa nằm trong danh mục 14 cây trồng tối ưu")))
                 .andExpect(jsonPath("$.treatmentProtocol").isNotEmpty());
+    }
+
+    @Test
+    void testDiagnoseApi_WithSupportedCropPlant_EnrichesCarePayload() throws Exception {
+        PlantType tomatoType = plantTypeRepository.findByCropCode("TOMATO").orElseGet(() ->
+                plantTypeRepository.save(PlantType.builder()
+                        .cropCode("TOMATO")
+                        .commonName("Cây Cà Chua")
+                        .payload(Map.of("quickParameters", Map.of("light", "Nắng 6-8h")))
+                        .build()));
+
+        Plant caChua = plantRepository.save(Plant.builder()
+                .plantName("Bé Cà Chua Ban Công")
+                .plantType(tomatoType)
+                .location("Sân thượng")
+                .build());
+
+        byte[] imageBytes = createSampleLeafImageBytes();
+        MockMultipartFile file = new MockMultipartFile(
+                "imageFile",
+                "tomato_leaf.jpg",
+                "image/jpeg",
+                imageBytes
+        );
+
+        mockMvc.perform(multipart("/ai/diagnose")
+                        .file(file)
+                        .param("plantId", String.valueOf(caChua.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plantName").value("Bé Cà Chua Ban Công"))
+                .andExpect(jsonPath("$.carePayload").isNotEmpty());
     }
 
     @Test

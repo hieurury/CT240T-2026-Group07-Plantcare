@@ -20,6 +20,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Nạp danh mục 14 loại cây trồng chuẩn của dự án từ plant-types-seed.json vào bảng plant_types.
@@ -33,6 +36,7 @@ public class PlantTypeSeedRunner implements ApplicationRunner {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PlantTypeSeedItem {
+        private String cropCode;
         private String commonName;
         private String scienificName;
         private String description;
@@ -40,6 +44,7 @@ public class PlantTypeSeedRunner implements ApplicationRunner {
         private Integer wateringIntervalDay;
         private String soilType;
         private String defaultImageUrl;
+        private Map<String, Object> payload;
     }
 
     private final PlantTypeRepository plantTypeRepository;
@@ -66,10 +71,13 @@ public class PlantTypeSeedRunner implements ApplicationRunner {
 
         List<PlantTypeSeedItem> seedItems = readSeed();
         int inserted = 0;
+        int updated = 0;
 
         for (PlantTypeSeedItem item : seedItems) {
-            if (!Boolean.TRUE.equals(plantTypeRepository.existsByCommonName(item.getCommonName()))) {
+            Optional<PlantType> existingOpt = plantTypeRepository.findByCommonName(item.getCommonName());
+            if (existingOpt.isEmpty()) {
                 PlantType entity = PlantType.builder()
+                        .cropCode(item.getCropCode())
                         .commonName(item.getCommonName())
                         .scienificName(item.getScienificName())
                         .description(item.getDescription())
@@ -77,14 +85,31 @@ public class PlantTypeSeedRunner implements ApplicationRunner {
                         .wateringIntervalDay(item.getWateringIntervalDay())
                         .soilType(item.getSoilType())
                         .defaultImageUrl(item.getDefaultImageUrl())
+                        .payload(item.getPayload())
                         .build();
                 plantTypeRepository.save(entity);
                 inserted++;
+            } else {
+                PlantType existing = existingOpt.get();
+                boolean changed = false;
+                if (item.getCropCode() != null && !Objects.equals(existing.getCropCode(), item.getCropCode())) {
+                    existing.setCropCode(item.getCropCode());
+                    changed = true;
+                }
+                if (item.getPayload() != null && !Objects.equals(existing.getPayload(), item.getPayload())) {
+                    existing.setPayload(item.getPayload());
+                    changed = true;
+                }
+                if (changed) {
+                    plantTypeRepository.save(existing);
+                    updated++;
+                }
             }
         }
 
-        if (inserted > 0) {
-            log.info("Đã nạp mới {} loại cây vào bảng plant_types từ plant-types-seed.json", inserted);
+        if (inserted > 0 || updated > 0) {
+            log.info("Đã đồng bộ {} loại cây vào bảng plant_types (Thêm mới: {}, Cập nhật: {})",
+                    inserted + updated, inserted, updated);
         } else {
             log.info("Bảng plant_types đã có đầy đủ dữ liệu ({} loại cây)", plantTypeRepository.count());
         }

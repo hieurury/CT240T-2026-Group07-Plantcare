@@ -27,21 +27,31 @@ public class GeminiConsultantService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public String consultAdvice(String plantName, String diseaseName, String symptoms, String treatmentProtocol) {
+        return consultAdvice(plantName, diseaseName, symptoms, treatmentProtocol, null, null);
+    }
+
+    public String consultAdvice(String plantName, String diseaseName, String symptoms, String treatmentProtocol,
+                                String careContext, String warningContext) {
         if (geminiApiKey == null || geminiApiKey.isBlank()) {
             return "Khuyến nghị tự động từ hệ thống PlantCare: Hãy cách ly cây bị bệnh, cắt tỉa vùng lá tổn thương và làm theo các bước điều trị đã cung cấp ở trên.";
         }
 
         try {
-            String prompt = String.format(
-                "Bạn là chuyên gia nông nghiệp và bác sĩ cây trồng thông minh của hệ thống PlantCare. " +
-                "Cây trồng: %s. Chẩn đoán bệnh: %s. Triệu chứng quan sát: %s. " +
-                "Phác đồ khuyến nghị cơ bản: %s. " +
-                "Hãy đưa ra lời khuyên ngắn gọn (khoảng 3-4 câu, thực tế, dễ hiểu) dành cho người làm vườn về cách chăm sóc, lưu ý về tưới tiêu, phân bón và cách ngăn ngừa bệnh lây lan sang các cây khác.",
-                plantName != null ? plantName : "Cây trồng",
-                diseaseName,
-                symptoms != null ? symptoms : "Không có",
-                treatmentProtocol != null ? treatmentProtocol : "Không có"
-            );
+            StringBuilder sb = new StringBuilder();
+            sb.append("Bạn là chuyên gia nông nghiệp và bác sĩ cây trồng thông minh của hệ thống PlantCare.\n");
+            sb.append("Cây trồng: ").append(plantName != null ? plantName : "Cây trồng").append(".\n");
+            sb.append("Chẩn đoán bệnh: ").append(diseaseName).append(".\n");
+            sb.append("Triệu chứng quan sát: ").append(symptoms != null ? symptoms : "Không có").append(".\n");
+            sb.append("Phác đồ khuyến nghị cơ bản: ").append(treatmentProtocol != null ? treatmentProtocol : "Không có").append(".\n");
+            if (careContext != null && !careContext.isBlank()) {
+                sb.append("Đặc tính chăm sóc từ cẩm nang cây: ").append(careContext).append(".\n");
+            }
+            if (warningContext != null && !warningContext.isBlank()) {
+                sb.append("Lưu ý ngữ cảnh nhận diện: ").append(warningContext).append(".\n");
+            }
+            sb.append("Hãy đưa ra lời khuyên ngắn gọn (khoảng 3-4 câu, thực tế, dễ hiểu) dành cho người làm vườn về cách chăm sóc, lưu ý về tưới tiêu, ánh sáng và phân bón.");
+
+            String prompt = sb.toString();
 
             String requestBody = objectMapper.writeValueAsString(Map.of(
                 "contents", new Object[]{

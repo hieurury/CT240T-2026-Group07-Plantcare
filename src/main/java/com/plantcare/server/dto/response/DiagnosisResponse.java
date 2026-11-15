@@ -39,5 +39,14 @@ public class DiagnosisResponse {
     private Integer plantId;
     private String plantName;
 
+    // Trạng thái cây có thuộc 14 loài cây tối ưu của mô hình hay không
+    private Boolean isSupportedCrop;
+
+    // Cảnh báo (disclaimer) khi cây nằm ngoài 14 loài cây tối ưu hoặc độ tin cậy thấp
+    private String warningMessage;
+
+    // Dữ liệu cẩm nang chăm sóc từ plant_types.payload (thông số nhanh, lịch chăm, lưu ý)
+    private java.util.Map<String, Object> carePayload;
+
     private LocalDateTime createdAt;
 }

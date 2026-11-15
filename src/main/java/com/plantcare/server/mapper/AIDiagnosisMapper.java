@@ -35,6 +35,9 @@ public class AIDiagnosisMapper {
         if (entity.getPlant() != null) {
             builder.plantId(entity.getPlant().getId())
                    .plantName(entity.getPlant().getPlantName());
+            if (entity.getPlant().getPlantType() != null && entity.getPlant().getPlantType().getPayload() != null) {
+                builder.carePayload(entity.getPlant().getPlantType().getPayload());
+            }
         }
 
         return builder.build();
