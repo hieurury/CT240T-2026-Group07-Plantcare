@@ -346,55 +346,6 @@
     }
   },
   {
-    "diseaseCode": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
-    "commonName": "Bệnh virus xoăn vàng lá cà chua",
-    "scientificName": "Tomato yellow leaf curl virus",
-    "pathogenType": "VIRUS",
-    "severityLevel": "CRITICAL",
-    "showInGuide": true,
-    "sampleImageUrl": null,
-    "symptoms": "Đọt non co cụm, mép lá cong queo cuộn đứng hình lòng thuyền, lá vàng chanh dày giòn. Cây còi cọc không ra hoa đậu quả.",
-    "treatmentProtocol": "Bước 1: Nhổ bỏ tiêu hủy cây bệnh để cắt nguồn virus lây lan.\nBước 2: Treo bẫy dính màu vàng tiêu diệt bọ phấn trắng (véc-tơ truyền bệnh).\nBước 3: Phun Dinotefuran (Oshin) hoặc Pymetrozine trừ bọ phấn trắng.",
-    "detail": {
-      "quickFacts": [
-        {
-          "label": "Tác nhân",
-          "value": "Tomato yellow leaf curl virus (TYLCV)"
-        },
-        {
-          "label": "Cây ảnh hưởng",
-          "value": "Cà chua, ớt"
-        },
-        {
-          "label": "Mức độ",
-          "value": "Rất nguy hiểm"
-        }
-      ],
-      "symptoms": [
-        "Mép phiến lá cuộn đứng ngược lên trên hình chiếc thìa/lòng thuyền",
-        "Lá ngọn màu vàng chanh, phiến lá dày, cứng và giòn dễ gãy",
-        "Cây còi cọc, đốt thân ngắn lại, hoa rụng hàng loạt không đậu quả"
-      ],
-      "causes": [
-        "Virus truyền qua bọ phấn trắng (Bemisia tabaci) chích hút",
-        "Virus không thể điều trị bằng thuốc hóa học một khi đã nhiễm"
-      ],
-      "prevention": [
-        "Treo bẫy dính vàng tiêu diệt bọ phấn trắng triệt để",
-        "Nhổ bỏ cây nhiễm bệnh sớm để cắt đứt nguồn lây lan",
-        "Phun thuốc phòng trừ bọ phấn trắng định kỳ"
-      ],
-      "affectedPlants": [
-        "Cây Cà Chua",
-        "Cây Ớt / Ớt chuông"
-      ],
-      "relatedIds": [
-        "Tomato___Tomato_mosaic_virus",
-        "Pepper___Bacterial_spot"
-      ]
-    }
-  },
-  {
     "diseaseCode": "Tomato___Tomato_mosaic_virus",
     "commonName": "Bệnh virus khảm lá cà chua",
     "scientificName": "Tomato mosaic virus",
@@ -437,9 +388,7 @@
         "Cây Cà Chua",
         "Cây Ớt / Ớt chuông"
       ],
-      "relatedIds": [
-        "Tomato___Tomato_Yellow_Leaf_Curl_Virus"
-      ]
+      "relatedIds": []
     }
   },
   {

@@ -426,8 +426,6 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         return diseaseRepository.findByDiseaseCode(code)
                 .orElseGet(() -> {
                     log.info("Chua co du lieu cho ma benh '{}' trong DB, tao ban ghi moi: {}", code, commonName);
-                    boolean isHealthy = code.toLowerCase().contains("healthy");
-                    boolean isAdaptedOrCustom = code.startsWith("ADAPTED_") || code.startsWith("HEALTHY_PLANT");
                     Disease newDisease = Disease.builder()
                             .diseaseCode(code)
                             .commonName(commonName)
@@ -436,8 +434,9 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
                             .treatmentProtocol(protocol)
                             .pathogenType(pathogen)
                             .severityLevel(severity)
-                            // Chi hien thi o trang Cam nang neu khong phai dong khoe manh va khong phai dong thich ung rieng
-                            .showInGuide(!isHealthy && !isAdaptedOrCustom)
+                            // Dong do AI tu tao khong co noi dung bien soan (detail, anh) nen khong len trang Cam nang;
+                            // benh cua Cam nang chi lay tu diseases-seed.json hoac do admin them
+                            .showInGuide(false)
                             .build();
                     return diseaseRepository.save(newDisease);
                 });

@@ -112,8 +112,9 @@ Trước đây các URL ảnh `diseases/<mã bệnh>.jpg` của nhóm bệnh the
 chưa có file trên Supabase Storage nên thẻ bị vỡ ảnh. Ảnh đã được bổ sung (thu nhỏ cạnh dài tối đa 1024px, JPEG) vào
 `avatars/diseases/<mã bệnh>.jpg`, đúng đường dẫn đã lưu trong cột `sample_image_url`.
 
-Bệnh `Tomato___Tomato_Yellow_Leaf_Curl_Virus` chưa có ảnh vì chưa tìm được ảnh cà chua có giấy phép tự do; cột
-`sample_image_url` để trống và trang Cẩm nang hiển thị ảnh thay thế `disease-placeholder.svg`.
+Bệnh `Tomato___Tomato_Yellow_Leaf_Curl_Virus` (xoăn vàng lá cà chua) không tìm được ảnh cà chua có giấy phép tự do
+nên đã được gỡ khỏi trang Cẩm nang, bảng `diseases` và `diseases-seed.json`. Mã bệnh vẫn nằm trong danh sách lớp của
+mô hình AI; nếu mô hình đoán ra lớp này, dòng tạm do AI tạo sẽ không hiển thị ở Cẩm nang.
 
 | Mã bệnh | Tác giả | Giấy phép | Nguồn |
 |---|---|---|---|

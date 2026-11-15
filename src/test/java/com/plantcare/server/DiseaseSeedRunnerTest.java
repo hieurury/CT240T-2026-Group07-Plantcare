@@ -58,7 +58,7 @@ class DiseaseSeedRunnerTest {
     @Test
     void seedFile_containsExactly38ClassesMatchingModel() throws Exception {
         List<DiseaseSeedItem> items = readSeed();
-        assertEquals(38, items.size(), "Phải có đúng 38 trạng thái/bệnh tương ứng với model.onnx");
+        assertEquals(37, items.size(), "Phải có đúng 37 trạng thái/bệnh (38 lớp của model.onnx trừ các lớp bị loại có chủ đích)");
 
         Set<String> codesInSeed = new HashSet<>();
         long healthyCount = 0;
@@ -82,13 +82,19 @@ class DiseaseSeedRunnerTest {
         }
 
         assertEquals(12, healthyCount, "Phải có đúng 12 trạng thái khỏe mạnh");
-        assertEquals(26, diseaseCount, "Phải có đúng 26 bệnh lý hại thực vật");
+        assertEquals(25, diseaseCount, "Phải có đúng 25 bệnh lý hại thực vật");
 
-        // So khớp 1:1 với 38 classes trong OnnxInferenceService
+        // Mọi lớp của model đều có trong seed, trừ các lớp bị loại có chủ đích khỏi Cẩm nang
+        // (TYLCV: chưa có ảnh cà chua có giấy phép tự do, đã gỡ khỏi trang và CSDL)
+        Set<String> excluded = Set.of("Tomato___Tomato_Yellow_Leaf_Curl_Virus");
         ClassInfo[] modelClasses = new OnnxInferenceService().getAllClasses();
         assertEquals(38, modelClasses.length);
         for (ClassInfo mc : modelClasses) {
-            assertTrue(codesInSeed.contains(mc.code), "Seed thiếu mã nhãn của model: " + mc.code);
+            if (excluded.contains(mc.code)) {
+                assertFalse(codesInSeed.contains(mc.code), "Lớp bị loại không được có trong seed: " + mc.code);
+            } else {
+                assertTrue(codesInSeed.contains(mc.code), "Seed thiếu mã nhãn của model: " + mc.code);
+            }
         }
     }
 
@@ -98,7 +104,7 @@ class DiseaseSeedRunnerTest {
 
         runner.run(null);
 
-        verify(diseaseRepository, atLeast(38)).save(savedCaptor.capture());
-        assertTrue(savedCaptor.getAllValues().size() >= 38);
+        verify(diseaseRepository, atLeast(37)).save(savedCaptor.capture());
+        assertTrue(savedCaptor.getAllValues().size() >= 37);
     }
 }
