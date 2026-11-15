@@ -167,6 +167,38 @@ class AIDiagnosisControllerTest {
     }
 
     @Test
+    void testDiagnoseApi_PlantWithoutPlantType_DoesNotInheritModelCropPayload() throws Exception {
+        // Đảm bảo bảng plant_types có sẵn payload cho loài mô hình hay đoán (cà chua)
+        plantTypeRepository.findByCropCode("TOMATO").orElseGet(() ->
+                plantTypeRepository.save(PlantType.builder()
+                        .cropCode("TOMATO")
+                        .commonName("Cây Cà Chua")
+                        .payload(Map.of("quickParameters", Map.of("light", "Nắng 6-8h")))
+                        .build()));
+
+        Plant kimTien = plantRepository.save(Plant.builder()
+                .plantName("Kim tiền")
+                .location("Phòng khách")
+                .build());
+
+        MockMultipartFile file = new MockMultipartFile(
+                "imageFile",
+                "kim_tien_leaf.jpg",
+                "image/jpeg",
+                createSampleLeafImageBytes()
+        );
+
+        mockMvc.perform(multipart("/ai/diagnose")
+                        .file(file)
+                        .param("plantId", String.valueOf(kimTien.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isSupportedCrop").value(false))
+                .andExpect(jsonPath("$.warningMessage").value(org.hamcrest.Matchers.containsString("Kim tiền")))
+                // Cây ngoài 14 loại chỉ kèm cảnh báo, không được mượn cẩm nang của loài mô hình đoán
+                .andExpect(jsonPath("$.carePayload").doesNotExist());
+    }
+
+    @Test
     void testDiagnoseApi_WithSupportedCropPlant_EnrichesCarePayload() throws Exception {
         PlantType tomatoType = plantTypeRepository.findByCropCode("TOMATO").orElseGet(() ->
                 plantTypeRepository.save(PlantType.builder()
