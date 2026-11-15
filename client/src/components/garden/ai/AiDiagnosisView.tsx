@@ -34,6 +34,7 @@ import {
 } from '../../../services/gardenService';
 import { getErrorMessage } from '../../../services/apiClient';
 import ReEvaluation from '../../ai/re-evaluation/ReEvaluation';
+import CarePayloadPanel, { DiagnosisWarningBanner } from './CarePayloadPanel';
 
 // Image assets for differential comparison
 import anthracnoseImg from '../../../assets/plant-guide/powdery-mildew.jpg';
@@ -1866,6 +1867,9 @@ export const AiDiagnosisView: React.FC = () => {
                   </div>
                 )}
 
+                {/* Cảnh báo: cây ngoài 14 loại của mô hình hoặc độ tin cậy thấp */}
+                <DiagnosisWarningBanner message={diagnosisResult.warningMessage} />
+
                 {/* Treatment Protocol (Parsed into Level Cards) */}
                 <div className="space-y-3 pt-1">
                   <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
@@ -1930,6 +1934,12 @@ export const AiDiagnosisView: React.FC = () => {
                     );
                   })}
                 </div>
+
+                {/* Lưu ý chăm sóc riêng cho loài cây (payload của plant_types) */}
+                <CarePayloadPanel
+                  carePayload={diagnosisResult.carePayload}
+                  isSupportedCrop={diagnosisResult.isSupportedCrop}
+                />
 
                 {/* Gemini Consultation Advice if requested */}
                 {geminiAdvice && (
