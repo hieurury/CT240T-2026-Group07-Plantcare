@@ -30,7 +30,7 @@ export default function GuideSearchBar({
           type="search"
           value={keyword}
           onChange={(event) => onKeywordChange(event.target.value)}
-          placeholder="Tìm kiếm cây hoặc bệnh... (Ví dụ: Đốm lá, Kim Tiền, Rệp sáp)"
+          placeholder="Tìm kiếm cây hoặc bệnh... (Ví dụ: Cà chua, Đốm lá, Phấn trắng)"
           aria-label="Tìm kiếm cây hoặc bệnh"
           className="min-w-0 flex-1 bg-white px-0.5 py-px text-[15px] text-[#0b3d2c] outline-none placeholder:text-[#0b3d2c] [&::-webkit-search-cancel-button]:hidden"
         />

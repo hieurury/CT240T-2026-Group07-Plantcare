@@ -28,7 +28,75 @@
       "safetyNotes": [
         "Tuyệt đối không tưới phun mưa lên phiến lá vào chiều muộn để tránh bùng phát nấm mốc.",
         "Thường xuyên khử trùng kéo tỉa cành trước khi cắt tỉa."
-      ]
+      ],
+      "guide": {
+        "category": "vegetable",
+        "summary": "Cà chua cần nắng 6-8 giờ, tưới đều sáng sớm và tỉa nhánh phụ; tưới sát gốc để hạn chế nấm lá và thối đít quả.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Rau củ quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 2 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Cây cà chua đang ra quả trên giàn",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng trực tiếp 6-8 giờ/ngày; thiếu sáng cây vươn dài, ít hoa và quả chậm chín."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới đẫm gốc vào sáng sớm, khoảng 2 ngày/lần và đều tay để tránh nứt, thối đít quả. Không tưới lên lá."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất tơi xốp giàu mùn, pH 6.0-6.8. Bón thúc đạm-lân giai đoạn phát triển tán, tăng kali khi ra hoa kết quả."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Tỉa nhánh phụ sát gốc, giữ 1-2 thân chính và làm giàn đỡ để quả không chạm đất."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Khử trùng kéo trước khi tỉa, nhặt lá bệnh ra khỏi vườn và không để nước đọng quanh gốc."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Solanum lycopersicum"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Rau củ quả (họ Cà)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Trung bình"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "1-2 m"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Khoảng 60-90 ngày sau khi trồng cây con"
+          }
+        ],
+        "relatedCropCodes": [
+          "PEPPER",
+          "POTATO"
+        ]
+      }
     }
   },
   {
@@ -60,7 +128,75 @@
       "safetyNotes": [
         "Tránh ngập úng đáy chậu vì rễ ớt rất nhạy cảm với thiếu oxy.",
         "Thu gom tiêu hủy trái bệnh rơi rụng dưới gốc."
-      ]
+      ],
+      "guide": {
+        "category": "vegetable",
+        "summary": "Ớt ưa nắng và ấm, đất thoát nước tốt; chỉ tưới khi mặt đất se khô để tránh thối rễ và bệnh đốm lá.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Rau củ quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 3 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Cây ớt chuông đang đậu quả",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng toàn phần 6-8 giờ/ngày. Cây con nên che nắng gắt giữa trưa vài ngày đầu."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới khoảng 3 ngày/lần, chờ mặt đất se khô mới tưới tiếp; rễ ớt rất nhạy với úng nước."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất pha cát hoặc thịt nhẹ, thoát nước tốt, pH 6.0-7.0. Giai đoạn nuôi trái bón NPK cân đối kèm canxi và bo."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Bấm ngọn khi cây cao khoảng 20 cm để kích thích đẻ nhánh cấp 1, cắm cọc đỡ khi cây nhiều trái."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Thu gom và tiêu hủy trái bệnh rụng dưới gốc; kiểm tra mặt dưới lá để phát hiện bọ trĩ, nhện đỏ sớm."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Capsicum annuum"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Rau củ quả (họ Cà)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Trung bình"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "50-100 cm"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Khoảng 70-90 ngày sau khi trồng cây con"
+          }
+        ],
+        "relatedCropCodes": [
+          "TOMATO",
+          "POTATO"
+        ]
+      }
     }
   },
   {
@@ -92,7 +228,75 @@
       "safetyNotes": [
         "Vun luống kỹ để củ luôn nằm hoàn toàn dưới lớp đất tối.",
         "Không dùng củ khoai tây đã mọc mầm xanh để làm thực phẩm."
-      ]
+      ],
+      "guide": {
+        "category": "vegetable",
+        "summary": "Khoai tây ưa mát, đất tơi xốp; vun gốc 2-3 lần để củ không bị xanh vỏ và tránh ẩm ướt kéo dài gây mốc sương.",
+        "metaNote": "Nhu cầu sáng: Trung bình - Cao",
+        "tag": {
+          "label": "Rau củ quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 3 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Luống khoai tây đã vun gốc",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần ánh sáng đầy đủ khoảng 6 giờ/ngày. Củ giống nên để chỗ sáng tán xạ cho mầm khỏe, tránh nắng gắt chiếu trực tiếp."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới khoảng 3 ngày/lần, giữ đất ẩm đều nhưng không sũng nước; giảm tưới trước thu hoạch 2 tuần để củ săn chắc."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất thịt pha cát sâu, tơi xốp, giàu mùn, pH 5.0-6.0. Tránh bón phân chuồng tươi sát củ giống."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Vun đất cao 2-3 lần quanh gốc khi cây lên, để củ non luôn nằm dưới lớp đất tối."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Nhổ bỏ cây nhiễm bệnh, không để lá bệnh trên luống và luân canh với cây khác họ Cà."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Solanum tuberosum"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Rau củ quả (củ)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Trung bình"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "50-80 cm"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Khoảng 90-120 ngày sau khi trồng"
+          }
+        ],
+        "relatedCropCodes": [
+          "TOMATO",
+          "PEPPER"
+        ]
+      }
     }
   },
   {
@@ -124,7 +328,75 @@
       "safetyNotes": [
         "Luôn kê bọc lót cách ly quả khỏi bề mặt đất ướt.",
         "Ngắt bỏ triệt để lá già, cuống hoa hỏng để gốc thông thoáng."
-      ]
+      ],
+      "guide": {
+        "category": "fruit",
+        "summary": "Dâu tây ưa mát, cần độ ẩm ổn định nhưng giá thể phải thoát nước nhanh; kê quả khỏi mặt đất ẩm để tránh mốc xám.",
+        "metaNote": "Nhu cầu sáng: Trung bình - Cao",
+        "tag": {
+          "label": "Cây ăn quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 2 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Cây dâu tây với quả chín đỏ",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần 5-6 giờ nắng mỗi ngày, ánh sáng tán xạ vào buổi trưa nóng giúp lá không bị cháy."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới nhẹ gốc vào sáng sớm khoảng 2 ngày/lần, không làm ướt hoa và quả."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất mùn tơi xốp, giàu hữu cơ, pH 5.5-6.5. Giai đoạn phân hóa mầm hoa bổ sung kali và bo."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Ngắt ngó con nếu muốn dồn dinh dưỡng cho cây mẹ; bỏ lá già, cuống hoa hỏng để gốc thông thoáng."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Kê quả trên rơm rạ hoặc giá nhựa; thu hái quả chín ngay để tránh thối và nấm mốc xám."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Fragaria × ananassa"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây ăn quả (cây bụi thấp)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Trung bình"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "15-30 cm"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Khoảng 4-6 tuần sau khi hoa nở"
+          }
+        ],
+        "relatedCropCodes": [
+          "RASPBERRY",
+          "BLUEBERRY"
+        ]
+      }
     }
   },
   {
@@ -156,7 +428,75 @@
       "safetyNotes": [
         "Vun gốc chắc chắn để rễ chân kiềng bám sâu, chịu được gió to.",
         "Luân canh với cây họ đậu để hạn chế nguồn sâu bệnh lưu tồn."
-      ]
+      ],
+      "guide": {
+        "category": "crop",
+        "summary": "Ngô cần nắng toàn phần, nhiều đạm - kali và đủ nước lúc trỗ cờ phun râu; vun gốc chắc để rễ chân kiềng chống đổ.",
+        "metaNote": "Nhu cầu sáng: Rất cao",
+        "tag": {
+          "label": "Cây lương thực",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 3 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Ruộng ngô đang trỗ cờ",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng toàn phần trên 8 giờ/ngày; ngô là cây ưa sáng nên không trồng chỗ bị che bóng."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới khoảng 3 ngày/lần, đặc biệt đủ nước giai đoạn trỗ cờ phun râu; hạn lúc này làm bắp lép hạt."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất phù sa hoặc thịt giàu dinh dưỡng, pH 5.8-7.0. Bón thúc đạm lúc 3-5 lá, lân - kali lúc xoáy nõn."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Xới xáo nhẹ và vun gốc cao để rễ chân kiềng bám sâu, chống đổ ngã khi có gió."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Luân canh với cây họ đậu, dọn tàn dư sau thu hoạch và theo dõi sâu keo mùa thu ở nõn non."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Zea mays"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây lương thực"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Dễ"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "1,5-2,5 m"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Khoảng 80-110 ngày sau khi gieo"
+          }
+        ],
+        "relatedCropCodes": [
+          "SOYBEAN",
+          "SQUASH"
+        ]
+      }
     }
   },
   {
@@ -188,7 +528,75 @@
       "safetyNotes": [
         "Tạo giàn hình chữ Y hoặc chữ T cao ráo, thông thoáng gió.",
         "Dùng túi bao chùm quả chuyên dụng trước khi nho chuyển màu."
-      ]
+      ],
+      "guide": {
+        "category": "fruit",
+        "summary": "Nho cần giàn chắc, nắng nhiều và khô ráo; tỉa chùm, bao quả và giữ giàn thông thoáng để phòng thối đen quả.",
+        "metaNote": "Nhu cầu sáng: Rất cao",
+        "tag": {
+          "label": "Cây ăn quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 4 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Giàn nho với chùm quả đang lớn",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng trực tiếp 7-8 giờ/ngày, khí hậu khô ráo giúp chùm quả ngọt và ít bệnh nấm."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới sâu vào vùng rễ khoảng 4 ngày/lần, hạn chế làm ẩm lá và quả kéo dài."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất pha cát hoặc sỏi tơi xốp sâu, thoát nước tốt, pH 6.0-7.0. Bón phân hữu cơ hoai mục trước mùa ra hoa."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Cắt tỉa cành vụ đông xuân để lại mắt ngủ khỏe; tỉa bớt quả kẹ trong chùm để quả lớn đều."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Giữ giàn chữ Y hoặc chữ T cao ráo, bao chùm quả trước khi chuyển màu và dọn lá, quả bệnh rụng."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Vitis vinifera"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây ăn quả (dây leo)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Khó"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "Dây leo 3-5 m trên giàn"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Cho quả ổn định từ năm thứ 3"
+          }
+        ],
+        "relatedCropCodes": [
+          "APPLE",
+          "ORANGE"
+        ]
+      }
     }
   },
   {
@@ -220,7 +628,75 @@
       "safetyNotes": [
         "Quét vôi gốc 2 lần/năm để diệt bào tử nấm trú ẩn trong kẽ vỏ.",
         "Không để cành lá rụng ủ mầm bệnh quanh tán cây."
-      ]
+      ],
+      "guide": {
+        "category": "fruit",
+        "summary": "Táo ưa mát, cần tỉa tán thông thoáng và quét vôi gốc; dọn lá rụng để hạn chế vảy nấm, thối đen và rỉ sắt.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Cây ăn quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 4 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Cành táo đang đậu quả",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng trực tiếp 6-8 giờ/ngày; tán dày che nhau làm quả kém màu và dễ bệnh nấm."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới sâu khoảng 4 ngày/lần để giữ ẩm tầng rễ, tránh tưới đọng nước quanh gốc."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất thịt pha sét nhẹ giàu hữu cơ, thoát nước tốt, pH 6.0-7.0. Bón phân hữu cơ hoai mục vào mùa xuân."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Cắt cành tăm, cành la, tỉa bớt quả méo vào mùa hè; cuối thu cắt tỉa tạo tán thông thoáng."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Quét vôi gốc 2 lần/năm và dọn sạch lá, quả rụng dưới tán để cắt nguồn bào tử nấm."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Malus domestica"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây ăn quả (ôn đới)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Khó"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "3-5 m"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Cho quả từ năm thứ 3-5"
+          }
+        ],
+        "relatedCropCodes": [
+          "PEACH",
+          "CHERRY"
+        ]
+      }
     }
   },
   {
@@ -252,7 +728,75 @@
       "safetyNotes": [
         "Cây đào cực kỳ mẫn cảm với úng nước, phải đắp mô cao thoát nước khi trồng.",
         "Khử trùng cưa kéo tỉa cành bằng cồn 70°."
-      ]
+      ],
+      "guide": {
+        "category": "fruit",
+        "summary": "Đào rất sợ úng rễ: trồng mô cao, tưới vừa đủ, tỉa cành sau thu hoạch và phun gốc đồng mùa rụng lá.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Cây ăn quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 4 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Cành đào đang trổ hoa",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng toàn phần 6-8 giờ/ngày để cành ra hoa và quả ngọt."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới khoảng 4 ngày/lần nhưng gốc phải thoát nước nhanh; úng nước là nguyên nhân chính khiến đào chết."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất thịt pha cát sâu, ráo nước, pH 6.0-6.5. Bón vi lượng bo thời kỳ trổ hoa kết quả."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Sau thu hoạch cắt tỉa cành già cỗi, cành sâu bệnh để kích thích nảy chồi hoa mới."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Khử trùng cưa, kéo bằng cồn 70°; mùa đông rụng lá phun gốc đồng và quét vôi thân."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Prunus persica"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây ăn quả (ôn đới)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Khó"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "3-5 m"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Cho quả từ năm thứ 2-3"
+          }
+        ],
+        "relatedCropCodes": [
+          "APPLE",
+          "CHERRY"
+        ]
+      }
     }
   },
   {
@@ -284,7 +828,75 @@
       "safetyNotes": [
         "Duy trì chế độ tưới đều đặn tránh làm thịt quả nở quá nhanh gây nứt vỏ.",
         "Cắt tỉa tạo tán dạng cốc mở để gió lưu thông tốt."
-      ]
+      ],
+      "guide": {
+        "category": "fruit",
+        "summary": "Anh đào ưa mát và thoáng; tưới đều để quả không nứt, tỉa tán dạng cốc và phủ lưới chống chim khi đậu quả.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Cây ăn quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 3 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Chùm quả anh đào trên cành",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng trực tiếp 6-8 giờ/ngày và khí hậu mát để cây ra hoa tốt."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới sâu khoảng 3 ngày/lần, tránh tưới đọng lá lúc chiều tà; giữ ẩm đều để quả không nứt sau mưa lớn."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất thịt pha cát màu mỡ, thoát nước tốt, pH 6.2-6.8. Đầu xuân bón NPK cân đối và phủ lớp mùn quanh gốc."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Cuối thu cắt cành khô, cành vượt, tạo tán dạng cốc mở để gió lưu thông và ánh sáng xuyên vào tâm tán."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Phủ lưới bảo vệ quả khỏi chim, nhặt quả nứt, quả thối và dọn lá bệnh quanh gốc."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Prunus avium"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây ăn quả (ôn đới)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Khó"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "3-8 m (có thể giữ thấp bằng tỉa)"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Cho quả từ năm thứ 3-5"
+          }
+        ],
+        "relatedCropCodes": [
+          "PEACH",
+          "APPLE"
+        ]
+      }
     }
   },
   {
@@ -316,7 +928,75 @@
       "safetyNotes": [
         "Tiêu diệt triệt để rầy chổng cánh - vector truyền bệnh Greening nguy hiểm nhất.",
         "Vun gốc cao, không để cỏ dại mọc trùm gốc cây tạo môi trường ẩm mốc."
-      ]
+      ],
+      "guide": {
+        "category": "fruit",
+        "summary": "Cam, chanh, quýt cần nắng và độ ẩm ổn định; diệt rầy chổng cánh sớm vì đây là vector truyền bệnh vàng lá gân xanh.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Cây ăn quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 3 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Cây cam sai quả",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng toàn phần 6-8 giờ/ngày; tán rậm cần tỉa để ánh sáng vào bên trong."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới khoảng 3 ngày/lần, giữ ẩm ổn định, không để khô hạn kéo dài rồi tưới dồn dễ rụng trái, nứt vỏ."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất phù sa hoặc thịt nhẹ tầng dày, pH 5.5-6.5. Bón đạm hữu cơ đợt lộc xuân, bổ sung kali và canxi khi nuôi trái."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Sau thu hoạch tỉa cành sâu bệnh, cành vượt; giữ tán thông thoáng để giảm rầy và nấm."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Vun gốc cao, không để cỏ trùm gốc, quét vôi phòng nấm Phytophthora và theo dõi rầy chổng cánh trên đọt non."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Citrus sinensis"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây ăn quả (họ có múi)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Trung bình"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "2-4 m"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Cho quả từ năm thứ 2-3 (cây ghép)"
+          }
+        ],
+        "relatedCropCodes": [
+          "GRAPE",
+          "PEACH"
+        ]
+      }
     }
   },
   {
@@ -348,7 +1028,75 @@
       "safetyNotes": [
         "Không tưới ướt đẫm lá vào buổi chiều tối vì lá bí to rất dễ giữ ẩm sinh nấm phấn trắng.",
         "Cắt tỉa bớt lá già sát gốc tạo độ thông thoáng."
-      ]
+      ],
+      "guide": {
+        "category": "vegetable",
+        "summary": "Bí sinh trưởng nhanh, lá to bốc hơi nhiều nước; tưới sát gốc buổi sáng, thụ phấn bổ sung và kê quả để tránh thối.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Rau củ quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 2 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Dây bí đỏ đang ra quả",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng trực tiếp 6-8 giờ/ngày để dây khỏe và đậu quả tốt."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới sát gốc vào sáng sớm khoảng 2 ngày/lần; không tưới ướt lá chiều tối vì dễ phát sinh phấn trắng."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất thịt giàu mùn hữu cơ, tơi xốp, thoát nước, pH 6.0-6.8. Luống phải thoát nước tốt dù cây cần nhiều nước."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Bấm ngọn chính khi dây dài khoảng 1 m để đẻ 3-4 nhánh; thụ phấn bằng tay lúc 7-9 giờ sáng."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Kê lót quả để không chạm đất ẩm, cắt bớt lá già sát gốc cho thông thoáng."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Cucurbita pepo"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Rau củ quả (họ Bầu bí)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Dễ"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "Dây bò hoặc leo 2-4 m"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Khoảng 90-120 ngày sau khi gieo"
+          }
+        ],
+        "relatedCropCodes": [
+          "CORN",
+          "SOYBEAN"
+        ]
+      }
     }
   },
   {
@@ -380,7 +1128,75 @@
       "safetyNotes": [
         "Cần thoát nước rãnh luống nhanh chóng sau mỗi cơn mưa lớn.",
         "Luân canh với cây trồng họ hòa thảo như ngô, lúa để tiêu diệt nấm bệnh."
-      ]
+      ],
+      "guide": {
+        "category": "crop",
+        "summary": "Đậu nành cố định đạm giúp cải tạo đất; bón lân lót, giữ ẩm giai đoạn ra hoa - vào hạt và thoát nước nhanh sau mưa.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Cây họ đậu",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 3 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Cây đậu nành đang đậu quả",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng toàn phần 6-8 giờ/ngày; thiếu sáng cây vống, ít quả."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới khoảng 3 ngày/lần, đặc biệt giữ ẩm giai đoạn ra hoa và làm chắc hạt để hạt mẩy."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất thịt pha cát hoặc phù sa thoát nước, pH 6.0-6.8. Bón lót lân giúp nốt sần rễ cố định đạm phát triển."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Làm cỏ, xới nhẹ quanh gốc khi cây có 3-4 lá thật; không cần tỉa tán."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Làm rãnh thoát nước nhanh sau mưa, luân canh với ngô hoặc lúa để giảm nấm bệnh và theo dõi sâu đục quả."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Glycine max"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây họ đậu"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Dễ"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "50-100 cm"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Khoảng 80-100 ngày sau khi gieo"
+          }
+        ],
+        "relatedCropCodes": [
+          "CORN",
+          "SQUASH"
+        ]
+      }
     }
   },
   {
@@ -412,7 +1228,75 @@
       "safetyNotes": [
         "Không dùng phân bón có gốc nitrate hoặc phân chuồng tươi có độ kiềm cao.",
         "Trải lớp vỏ thông băm vụn dày 5cm lên bề mặt chậu để giữ ẩm và điều hòa nhiệt độ rễ."
-      ]
+      ],
+      "guide": {
+        "category": "fruit",
+        "summary": "Việt quất cần đất chua pH 4.5-5.5, giá thể vỏ thông - than bùn và nước ít kiềm; vàng lá thường do đất bị kiềm hóa.",
+        "metaNote": "Nhu cầu sáng: Trung bình - Cao",
+        "tag": {
+          "label": "Cây ăn quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Đất chua pH 4.5-5.5",
+          "icon": "alert",
+          "tone": "default"
+        },
+        "imageAlt": "Cây việt quất với quả xanh và chín",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng toàn phần hoặc bán râm nhẹ khoảng 6 giờ/ngày; nắng gắt buổi trưa nên có lưới che nhẹ."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới khoảng 2 ngày/lần, ưu tiên nước mưa hoặc nước trung tính/hơi chua; giữ ẩm lớp mặt nhưng không ứ đọng."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất chua pH 4.5-5.5, giá thể vỏ thông vụn và rêu than bùn. Bổ sung lưu huỳnh nguyên tố hoặc bã cà phê ủ hoai; tránh phân gốc nitrate."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Tỉa cành yếu và cành mọc sát đất để cây dồn dinh dưỡng nuôi tán chính."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Phủ lớp vỏ thông dày khoảng 5 cm lên mặt chậu giữ ẩm; chậu phải có lỗ thoát nước lớn để tránh thối rễ."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Vaccinium corymbosum"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây ăn quả (cây bụi)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Khó"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "1-1,8 m"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Cho quả từ năm thứ 2-3"
+          }
+        ],
+        "relatedCropCodes": [
+          "RASPBERRY",
+          "STRAWBERRY"
+        ]
+      }
     }
   },
   {
@@ -444,7 +1328,75 @@
       "safetyNotes": [
         "Luôn làm giàn đỡ dây thép cách ly cành quả khỏi mặt đất ẩm.",
         "Cắt tỉa triệt để cành già cỗi đã thu hoạch quả để hạn chế nấm bệnh lưu cữu."
-      ]
+      ],
+      "guide": {
+        "category": "fruit",
+        "summary": "Mâm xôi cần giàn đỡ, đất mùn ráo rễ và tỉa cành đã ra quả sau thu hoạch; mưa ẩm kéo dài dễ gây mốc xám.",
+        "metaNote": "Nhu cầu sáng: Cao",
+        "tag": {
+          "label": "Cây ăn quả",
+          "icon": "leaf"
+        },
+        "footnote": {
+          "text": "Tưới 3 ngày/lần",
+          "icon": "water",
+          "tone": "default"
+        },
+        "imageAlt": "Cây mâm xôi với quả chín đỏ",
+        "careTopics": [
+          {
+            "icon": "sun",
+            "title": "Ánh sáng",
+            "description": "Cần nắng trực tiếp 6-7 giờ/ngày; nơi quá nóng buổi trưa nên có che nhẹ."
+          },
+          {
+            "icon": "droplet",
+            "title": "Tưới nước",
+            "description": "Tưới sâu khoảng 3 ngày/lần, giữ ẩm giá thể ổn định, không để ngập úng."
+          },
+          {
+            "icon": "sprout",
+            "title": "Đất và dinh dưỡng",
+            "description": "Đất mùn tơi xốp sâu, thoát nước tốt, pH 5.6-6.5. Xuân bón phân hữu cơ vi sinh."
+          },
+          {
+            "icon": "leaf",
+            "title": "Tỉa và tạo tán",
+            "description": "Buộc cành vào giàn dây thép chữ T; thu/đông cắt sát gốc các cành đã ra quả để kích thích cành mới."
+          },
+          {
+            "icon": "check",
+            "title": "Vệ sinh vườn",
+            "description": "Thu hái quả chín vào sáng mát, dọn quả thối và cành già cỗi để hạn chế nấm bệnh lưu tồn."
+          }
+        ],
+        "infoRows": [
+          {
+            "label": "Tên khoa học",
+            "value": "Rubus idaeus"
+          },
+          {
+            "label": "Nhóm",
+            "value": "Cây ăn quả (cây bụi)"
+          },
+          {
+            "label": "Độ khó chăm",
+            "value": "Trung bình"
+          },
+          {
+            "label": "Chiều cao",
+            "value": "1-2 m"
+          },
+          {
+            "label": "Thu hoạch",
+            "value": "Quả trên cành sau 1 năm tuổi"
+          }
+        ],
+        "relatedCropCodes": [
+          "STRAWBERRY",
+          "BLUEBERRY"
+        ]
+      }
     }
   }
 ]

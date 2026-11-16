@@ -13,6 +13,7 @@ import type {
 } from "../types/plantGuideDetail";
 import type { DiseaseApiResponse } from "../types/diseaseApi";
 import { toDiseaseCard, toDiseaseGuide } from "../utils/diseaseMapper";
+import { hasCareGuide, toCareGuide, toCareId } from "../utils/plantTypeMapper";
 
 export type PlantGuideDetailResult =
   | { status: "loading" }
@@ -44,31 +45,17 @@ const resolveRelated = (ids: string[], cards: GuideCardData[]) =>
 const isNotFound = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 404;
 
-// Bài cẩm nang chăm sóc: GET /guides/{id} (slug trên URL).
-const loadGuideArticle = async (id: string): Promise<SettledOutcome> => {
-  // Mục liên quan chỉ là phần phụ: tải danh sách lỗi thì vẫn hiện bài, chỉ ẩn mục liên quan.
-  const [response, cards] = await Promise.all([
-    guideService.getGuide(id),
-    guideService.getGuides().catch((): GuideCardData[] => []),
-  ]);
+// Cẩm nang chăm sóc: id trên URL là crop_code viết thường, dựng từ GET /plant-types.
+// Trả về null khi không có loại cây nào khớp để loadDetail thử tiếp với mã bệnh.
+const loadCare = async (id: string): Promise<SettledOutcome | null> => {
+  const plantTypes = await guideService.getPlantTypes();
+  const match = plantTypes
+    .filter(hasCareGuide)
+    .find((type) => toCareId(type.cropCode) === id.toLowerCase());
+  if (!match) return null;
 
-  if (response.kind === "disease") {
-    const { detail, ...item } = response;
-    return {
-      status: "disease",
-      item,
-      detail,
-      related: resolveRelated(detail.relatedIds, cards),
-    };
-  }
-
-  const { detail, ...item } = response;
-  return {
-    status: "care",
-    item,
-    detail,
-    related: resolveRelated(detail.relatedIds, cards),
-  };
+  const { item, detail, related } = toCareGuide(match, plantTypes);
+  return { status: "care", item, detail, related };
 };
 
 // Bệnh: GET /disease/{diseaseCode}. Bệnh liên quan (nếu đã biên soạn) là diseaseCode, tra trong danh sách bệnh;
@@ -85,13 +72,8 @@ const loadDisease = async (diseaseCode: string): Promise<SettledOutcome> => {
 
 const loadDetail = async (id: string): Promise<SettledOutcome> => {
   try {
-    try {
-      return await loadGuideArticle(id);
-    } catch (error) {
-      // Mã bệnh không nằm trong /guides: 404 ở đó thì thử tiếp /disease.
-      if (!isNotFound(error)) throw error;
-      return await loadDisease(id);
-    }
+    // Không khớp loại cây nào thì id là mã bệnh: thử tiếp /disease (404 ở đó nghĩa là not-found).
+    return (await loadCare(id)) ?? (await loadDisease(id));
   } catch (error) {
     if (isNotFound(error)) return { status: "not-found" };
     return { status: "error", message: getErrorMessage(error) };
@@ -99,8 +81,9 @@ const loadDetail = async (id: string): Promise<SettledOutcome> => {
 };
 
 /**
- * Lấy dữ liệu trang chi tiết theo id (slug) trên URL từ GET /guides/{id}.
- * 404 nghĩa là không có bài; lỗi khác (mất mạng, BE tắt...) trả về "error" kèm retry.
+ * Lấy dữ liệu trang chi tiết theo id trên URL: crop_code viết thường (GET /plant-types) cho
+ * cẩm nang chăm sóc, diseaseCode (GET /disease/{code}) cho bệnh.
+ * Không có bài nào khớp là "not-found"; lỗi khác (mất mạng, BE tắt...) trả về "error" kèm retry.
  */
 export default function usePlantGuideDetail(
   id: string | undefined,

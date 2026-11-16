@@ -24,7 +24,6 @@ public enum ErrorCode {
     DISEASE_NOT_FOUND(404, "Disease not found"),
 
     // ======== GUIDE ========
-    GUIDE_NOT_FOUND(404, "Guide not found"),
 
     // ======== USER PLANT ========
     USER_PLANT_NOT_FOUND(404, "User-plant relationship not found"),

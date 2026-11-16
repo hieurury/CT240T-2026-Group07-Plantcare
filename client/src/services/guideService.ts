@@ -1,8 +1,7 @@
 import axios from "axios";
 import { API_BASE_URL } from "./apiClient";
 import type { DiseaseApiResponse } from "../types/diseaseApi";
-import type { GuideCardData } from "../types/plantGuide";
-import type { GuideDetailResponse } from "../types/plantGuideApi";
+import type { PlantTypeApiResponse } from "../types/plantTypeApi";
 
 // Cẩm nang là API công khai nên dùng client riêng, KHÔNG gắn token và không qua interceptor 401
 // của apiClient: nếu token trong máy đã hỏng (BE từ chối), apiClient sẽ xóa phiên và đá người
@@ -31,17 +30,12 @@ export const guideService = {
     return response.data;
   },
 
-  /** GET /guides: toàn bộ thẻ cẩm nang (không kèm detail) */
-  getGuides: async (): Promise<GuideCardData[]> => {
-    const response = await publicClient.get<GuideCardData[]>("/guides");
+  /**
+   * GET /plant-types: danh mục loại cây. Thẻ và trang chi tiết Cẩm nang chăm sóc dựng từ đây
+   * (payload.guide + các khóa chăm sóc dùng chung với AI), không còn bảng guide_articles riêng.
+   */
+  getPlantTypes: async (): Promise<PlantTypeApiResponse[]> => {
+    const response = await publicClient.get<PlantTypeApiResponse[]>("/plant-types");
     return Array.isArray(response.data) ? response.data : [];
-  },
-
-  /** GET /guides/{id}: thẻ kèm detail; id không tồn tại thì BE trả 404 */
-  getGuide: async (id: string): Promise<GuideDetailResponse> => {
-    const response = await publicClient.get<GuideDetailResponse>(
-      `/guides/${encodeURIComponent(id)}`,
-    );
-    return response.data;
   },
 };

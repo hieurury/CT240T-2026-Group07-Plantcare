@@ -23,8 +23,9 @@ Ghi chú: ảnh `DIS_ANTHRACNOSE` đã được cắt bỏ dải mã định dan
 ## Cập nhật: ảnh cho bệnh có sẵn và bài chăm sóc
 
 Toàn bộ ảnh lưu tại Supabase Storage (bucket `avatars`): `diseases/<mã bệnh>.jpg` và `guides/<id bài>.jpg`.
-URL được ghi vào cột `diseases.sample_image_url` / `guide_articles.image_url` và trong `src/main/resources/guides-seed.json`
-để API (`GET /disease`, `GET /guides`) trả đúng ảnh ở mọi môi trường.
+URL được ghi vào cột `diseases.sample_image_url` để API (`GET /disease`) trả đúng ảnh ở mọi môi trường.
+Bảng `guide_articles` và `GET /guides` đã được gỡ: cẩm nang chăm sóc nay dùng 14 loại cây của `plant_types`
+(ảnh ở cột `default_image_url`). Nội dung 20 bài chăm sóc cũ được lưu ở `docs/legacy-care-guides.json`.
 
 ### Bảng `diseases`
 
@@ -46,7 +47,7 @@ URL được ghi vào cột `diseases.sample_image_url` / `guide_articles.image_
 | HEALTHY_PLANT | Z3lvs | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Potted_plant_with_lobed_leaves_on_a_pebble_floor,_Lan_Su_Chinese_Garden.jpg) |
 | ADAPTED_Bacterial_spot_DAU_TAY_CHAU_TREO | Jerzy Opioła | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Ramularia_grevilleana_a1.jpg) |
 
-### Bài chăm sóc (`guide_articles`, kind `care`)
+### Bài chăm sóc cũ (bảng `guide_articles` đã gỡ, lưu lại để giữ ghi công ảnh)
 
 | Id bài | Tác giả | Giấy phép | Nguồn |
 |---|---|---|---|
@@ -77,4 +78,66 @@ Ghi chú:
 - `Tomato___Tomato_mosaic_virus` dùng ảnh lá cà chua khảm vàng do Tomato mosaic virus (iNaturalist, CC0). Quan sát này ở trạng thái `needs_id` (chưa được cộng đồng xác nhận); triệu chứng khớp điển hình của bệnh khảm.
 - `ADAPTED_Bacterial_spot_DAU_TAY_CHAU_TREO` (dòng ẩn khỏi Cẩm nang, chỉ phục vụ AI) dùng ảnh lá dâu tây bị đốm lá do nấm Ramularia, thay cho ảnh giỏ dâu treo trước đây.
 - `DIS_MONSTERA_BS` dùng ảnh Syngonium (cùng họ Ráy với Monstera) bị đốm lá do Xanthomonas.
+
+---
+
+## Ảnh 14 loại cây (`plant_types.default_image_url`)
+
+Ảnh đã thu nhỏ (cạnh dài tối đa 1024px, JPEG) và lưu tại Supabase Storage (bucket `avatars`): `guides/<tên>.jpg`.
+URL khai báo trong `src/main/resources/plant-types-seed.json`; ảnh hiển thị ở trang Cẩm nang chăm sóc.
+Tất cả lấy từ Wikimedia Commons, chỉ dùng giấy phép cho phép tái sử dụng kèm ghi công.
+
+| Ảnh | Loại cây (`crop_code`) | Tác giả | Giấy phép | Nguồn |
+|---|---|---|---|---|
+| cay-ca-chua | TOMATO | Kolforn | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:-2019-07-29_Ripening_fruit_on_variety_%27Sub_Arctic_Plenty%27_Tomato_Plants,_Trimingham.JPG) |
+| cay-ot | PEPPER | NPS | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Green_and_red_bell_peppers_growing_on_a_leafy_plant._(e4ebee26-ea15-4c22-a309-be03dcca0a28).JPG) |
+| cay-khoai-tay | POTATO | Sciencia58 | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Potatoe_plant_(Solanum_tuberosum)_1.jpg) |
+| cay-dau-tay | STRAWBERRY | Shixart1985 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Strawberry_plants_with_ripe_and_unripe_fruit_growing_in_a_garden.jpg) |
+| cay-ngo | CORN | W.carter | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Corn_in_a_field_by_Myrstigen_1.jpg) |
+| cay-nho | GRAPE | Ian Schneider (Unsplash) | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:A_bunch_of_grapes_on_a_vine.jpg) |
+| cay-tao | APPLE | AS Photography from Poland | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Fresh_ripe_apples_on_a_tree_(54015357813).jpg) |
+| cay-dao | PEACH | Harry Van den Bulck | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Peach_tree_branch_with_fruits_(2).jpg) |
+| cay-anh-dao | CHERRY | Gerda Arendt | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Ehrenbach,_ripe_cherries_on_tree.jpg) |
+| cay-cam-quyt | ORANGE | Auli Raha | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Orange_Garden_in_Sittong,_Darjeeling.jpg) |
+| cay-bi-do | SQUASH | George Chernilevsky | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Cucurbita_2011_G1.jpg) |
+| cay-dau-nanh | SOYBEAN | H. Zell | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Glycine_max_003.JPG) |
+| cay-viet-quat | BLUEBERRY | OHWiki (WT-shared, Wikivoyage) | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Blueray_Blueberry_Bush.JPG) |
+| cay-mam-xoi | RASPBERRY | Tomwsulcer | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Wild_red_raspberry_plants_not_yet_mature_in_NJ.jpg) |
+
+---
+
+## Ảnh bổ sung cho 22 bệnh của 14 loại cây trồng (`diseases.sample_image_url`)
+
+Trước đây các URL ảnh `diseases/<mã bệnh>.jpg` của nhóm bệnh theo cây của mô hình (cà chua, khoai tây, ngô, nho, táo...)
+chưa có file trên Supabase Storage nên thẻ bị vỡ ảnh. Ảnh đã được bổ sung (thu nhỏ cạnh dài tối đa 1024px, JPEG) vào
+`avatars/diseases/<mã bệnh>.jpg`, đúng đường dẫn đã lưu trong cột `sample_image_url`.
+
+Bệnh `Tomato___Tomato_Yellow_Leaf_Curl_Virus` (xoăn vàng lá cà chua) không tìm được ảnh cà chua có giấy phép tự do
+nên đã được gỡ khỏi trang Cẩm nang, bảng `diseases` và `diseases-seed.json`. Mã bệnh vẫn nằm trong danh sách lớp của
+mô hình AI; nếu mô hình đoán ra lớp này, dòng tạm do AI tạo sẽ không hiển thị ở Cẩm nang.
+
+| Mã bệnh | Tác giả | Giấy phép | Nguồn |
+|---|---|---|---|
+| Tomato___Bacterial_spot | dan_macneal | CC BY | [iNaturalist](https://www.inaturalist.org/observations/405279496) |
+| Tomato___Late_blight | Dwight Sipler | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Late_blight_on_tomato_leaf_(7871756748).jpg) |
+| Tomato___Leaf_Mold | Goldlocki | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:TomateBlattUnterseiteSamtfleckenCladosporiumfulvum.jpg) |
+| Tomato___Septoria_leaf_spot | Wolan268 | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Tomato_septoria_leaf_spot_3006.jpg) |
+| Tomato___Spider_mites | Clemson University - USDA Cooperative Extension Slide Series, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Solanum_lycopersicum_-_spider_mite_-Clemson_University_-_USDA.jpg) |
+| Tomato___Target_Spot | Ken Pernezny, Gary Vallad, Abraham Fulmer (University of Florida) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Corynespora_cassiicola_Ring-Spot_Symptoms_in_Tomato_Leaves.png) |
+| Potato___Early_blight | AfroBrazilian | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Alternaria_solani_01.JPG) |
+| Potato___Late_blight | Björn Andersson (SLU) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Potato_Late_Blight.JPG) |
+| Strawberry___Leaf_scorch | Rasbak | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Rode-vlekkenziekte_(Diplocarpon_earlianum).jpg) |
+| Corn___Cercospora_leaf_spot | Daren Mueller, Iowa State University, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Gray_leaf_spot_Cercospora_zeae-maydis_5465607.png) |
+| Corn___Common_rust | University of Georgia Plant Pathology, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Puccinia_sorghi_(07).jpg) |
+| Corn___Northern_Leaf_Blight | Wanich Khampanich, Department of Agriculture, Thailand | CC BY 3.0 AU | [Commons](https://commons.wikimedia.org/wiki/File:Exserohilum_turcicum_on_Zea_mays.jpg) |
+| Grape___Black_rot | Clemson University - USDA Cooperative Extension Slide Series, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Black_rot_on_grape.jpg) |
+| Grape___Esca_(Black_Measles) | Bauer Karl | CC BY 3.0 AT | [Commons](https://commons.wikimedia.org/wiki/File:ESCA_Blattsymptom_1.JPG) |
+| Grape___Leaf_blight | Annika Lindqvist | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Pseudocercospora_vitis_154983434.jpg) |
+| Apple___Apple_scab | Jan Homann | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Apfelschorf_Baum.jpg) |
+| Apple___Black_rot | Clemson University, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Botryosphaeria_obtusa.jpg) |
+| Apple___Cedar_apple_rust | Littleinfo | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Cedar_apple_rust_on_crab_apple_leaf_upper_surface.JPG) |
+| Peach___Bacterial_spot | Jerzy Opioła | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Xanthomonas_arboricola_pv._pruni_WF4.jpg) |
+| Cherry___Powdery_mildew | sus_scrofa | CC BY | [iNaturalist](https://www.inaturalist.org/observations/302375608) |
+| Orange___Haunglongbing | Florida Division of Plant Industry Archive, Bugwood.org | CC BY 3.0 US | [Commons](https://commons.wikimedia.org/wiki/File:Citrus_greening_UGA5201066.jpg) |
+| Squash___Powdery_mildew | Schlaghecken Josef | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Zucchini_Echter-Mehltau_Schlaghecken.jpg) |
 

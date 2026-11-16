@@ -3,6 +3,7 @@ import { getErrorMessage } from "../services/apiClient";
 import { guideService } from "../services/guideService";
 import type { GuideCardData } from "../types/plantGuide";
 import { toDiseaseCard } from "../utils/diseaseMapper";
+import { hasCareGuide, toCareCard } from "../utils/plantTypeMapper";
 
 export type GuideListState =
   | { phase: "loading" }
@@ -10,25 +11,25 @@ export type GuideListState =
   | { phase: "ready"; items: GuideCardData[] };
 
 /**
- * Thẻ bệnh lấy từ GET /disease, thẻ chăm sóc lấy từ GET /guides (bỏ qua bài kind "disease"
- * còn sót trong guide_articles). Một nguồn lỗi thì vẫn hiện nguồn còn lại; cả hai lỗi mới báo lỗi.
+ * Thẻ bệnh lấy từ GET /disease, thẻ chăm sóc lấy từ GET /plant-types (chỉ loại cây có crop_code,
+ * tức 14 loại chuẩn). Một nguồn lỗi thì vẫn hiện nguồn còn lại; cả hai lỗi mới báo lỗi.
  * Lọc, sắp xếp, phân trang do usePlantGuide làm ở client.
  */
 const loadCards = async (): Promise<GuideCardData[]> => {
-  const [diseases, guides] = await Promise.allSettled([
+  const [diseases, plantTypes] = await Promise.allSettled([
     guideService.getDiseases(),
-    guideService.getGuides(),
+    guideService.getPlantTypes(),
   ]);
 
-  if (diseases.status === "rejected" && guides.status === "rejected") {
+  if (diseases.status === "rejected" && plantTypes.status === "rejected") {
     throw diseases.reason;
   }
 
   const diseaseCards =
     diseases.status === "fulfilled" ? diseases.value.map(toDiseaseCard) : [];
   const careCards =
-    guides.status === "fulfilled"
-      ? guides.value.filter((card) => card.kind === "care")
+    plantTypes.status === "fulfilled"
+      ? plantTypes.value.filter(hasCareGuide).map(toCareCard)
       : [];
 
   return [...diseaseCards, ...careCards];

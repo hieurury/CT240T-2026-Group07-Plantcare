@@ -346,55 +346,6 @@
     }
   },
   {
-    "diseaseCode": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
-    "commonName": "Bệnh virus xoăn vàng lá cà chua",
-    "scientificName": "Tomato yellow leaf curl virus",
-    "pathogenType": "VIRUS",
-    "severityLevel": "CRITICAL",
-    "showInGuide": true,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Tomato___Tomato_Yellow_Leaf_Curl_Virus.jpg",
-    "symptoms": "Đọt non co cụm, mép lá cong queo cuộn đứng hình lòng thuyền, lá vàng chanh dày giòn. Cây còi cọc không ra hoa đậu quả.",
-    "treatmentProtocol": "Bước 1: Nhổ bỏ tiêu hủy cây bệnh để cắt nguồn virus lây lan.\nBước 2: Treo bẫy dính màu vàng tiêu diệt bọ phấn trắng (véc-tơ truyền bệnh).\nBước 3: Phun Dinotefuran (Oshin) hoặc Pymetrozine trừ bọ phấn trắng.",
-    "detail": {
-      "quickFacts": [
-        {
-          "label": "Tác nhân",
-          "value": "Tomato yellow leaf curl virus (TYLCV)"
-        },
-        {
-          "label": "Cây ảnh hưởng",
-          "value": "Cà chua, ớt"
-        },
-        {
-          "label": "Mức độ",
-          "value": "Rất nguy hiểm"
-        }
-      ],
-      "symptoms": [
-        "Mép phiến lá cuộn đứng ngược lên trên hình chiếc thìa/lòng thuyền",
-        "Lá ngọn màu vàng chanh, phiến lá dày, cứng và giòn dễ gãy",
-        "Cây còi cọc, đốt thân ngắn lại, hoa rụng hàng loạt không đậu quả"
-      ],
-      "causes": [
-        "Virus truyền qua bọ phấn trắng (Bemisia tabaci) chích hút",
-        "Virus không thể điều trị bằng thuốc hóa học một khi đã nhiễm"
-      ],
-      "prevention": [
-        "Treo bẫy dính vàng tiêu diệt bọ phấn trắng triệt để",
-        "Nhổ bỏ cây nhiễm bệnh sớm để cắt đứt nguồn lây lan",
-        "Phun thuốc phòng trừ bọ phấn trắng định kỳ"
-      ],
-      "affectedPlants": [
-        "Cây Cà Chua",
-        "Cây Ớt / Ớt chuông"
-      ],
-      "relatedIds": [
-        "Tomato___Tomato_mosaic_virus",
-        "Pepper___Bacterial_spot"
-      ]
-    }
-  },
-  {
     "diseaseCode": "Tomato___Tomato_mosaic_virus",
     "commonName": "Bệnh virus khảm lá cà chua",
     "scientificName": "Tomato mosaic virus",
@@ -437,9 +388,7 @@
         "Cây Cà Chua",
         "Cây Ớt / Ớt chuông"
       ],
-      "relatedIds": [
-        "Tomato___Tomato_Yellow_Leaf_Curl_Virus"
-      ]
+      "relatedIds": []
     }
   },
   {
@@ -531,7 +480,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Pepper___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Lá xanh bóng bẩy, dày dặn, tán lá xòe đều, không có vết cháy viền hay cong queo.",
     "treatmentProtocol": "Bước 1: Đặt chậu nơi đón 6-8 tiếng nắng, tưới nước thoát đáy tốt.\nBước 2: Bón phân hữu cơ vi sinh định kỳ 2 tuần/lần.",
     "detail": {
@@ -661,7 +610,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Potato___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Tán lá rậm rạp xanh thẫm, cuống lá cứng cáp, bề mặt phiến lá phẳng mịn không có đốm thối.",
     "treatmentProtocol": "Bước 1: Vun đất tơi xốp xung quanh gốc định kỳ che kín củ.\nBước 2: Bón phân chuồng hoai mục kết hợp kali sunfat nuôi củ.",
     "detail": {
@@ -739,7 +688,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Strawberry___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Lá chét 3 phiến xanh mướt, rìa răng cưa đều đặn, hoa và quả non đậu đều không bị thối đen.",
     "treatmentProtocol": "Bước 1: Phủ rơm sạch hoặc vỏ trấu dưới gốc cách ly quả khỏi đất ẩm.\nBước 2: Tưới nhỏ giọt quanh gốc, tránh tưới ướt chùm hoa quả non.\nBước 3: Bón bổ sung Canxi-Bo hữu cơ tăng chất lượng quả ngọt.",
     "detail": {
@@ -910,7 +859,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Corn___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Bản lá to dài màu xanh đậm khỏe khoắn, gân chính trắng ngà rõ nét, thân cây mập mạp bẹ ôm sát thân.",
     "treatmentProtocol": "Bước 1: Bón thúc đạm urê và kali vào giai đoạn 7-9 lá và xoắn nõn trổ cờ.\nBước 2: Làm cỏ, vun xới đất cao giúp bộ rễ chân kiềng vững chắc.",
     "detail": {
@@ -1082,7 +1031,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Grape___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Lá xẻ thùy xanh mướt, phiến lá dày bóng, tua cuốn vươn dài bám chắc giàn, chùm hoa quả tươi tắn không vết nấm.",
     "treatmentProtocol": "Bước 1: Bấm ngọn tỉa chồi nách phụ tập trung dinh dưỡng nuôi chùm quả.\nBước 2: Bón phân chuồng hoai mục kết hợp kali nuôi quả ngọt.",
     "detail": {
@@ -1252,7 +1201,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Apple___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Tán lá rậm rạp màu xanh bóng, cành nhánh cứng cáp vỏ nhẵn nhụi, hoa quả phát triển đồng đều.",
     "treatmentProtocol": "Bước 1: Quét vôi gốc cây định kỳ chống sâu đục thân và rêu mốc.\nBước 2: Bón phân hữu cơ vi sinh và bổ sung vi lượng Bo đầu mùa sinh trưởng.",
     "detail": {
@@ -1408,7 +1357,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Cherry___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Lá hình trứng có răng cưa xanh tươi bóng mượt, thân cây nhẵn bóng không có vết phấn trắng.",
     "treatmentProtocol": "Bước 1: Phủ gốc bằng rơm khô hoặc vỏ thông giữ ẩm điều hòa nhiệt độ đất.\nBước 2: Bón phân hữu cơ cân đối vào đầu mùa xuân.",
     "detail": {
@@ -1532,7 +1481,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Soybean___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Lá chét 3 phiến xanh nõn chuối đến xanh thẫm phủ lông tơ mịn, rễ nhiều nốt sần vi khuẩn nốt sần cố định đạm tốt.",
     "treatmentProtocol": "Bước 1: Giữ độ ẩm luống trồng vừa phải, bón bổ sung lân vi sinh kích thích nốt sần rễ.",
     "detail": {
@@ -1566,7 +1515,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Blueberry___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Lá hình bầu dục xanh thẫm bóng bẩy, mép lá nguyên vẹn, không bị cháy chóp lá do mất cân bằng pH đất.",
     "treatmentProtocol": "Bước 1: Trồng giá thể chua pH 4.5 - 5.5 (mùn vỏ thông mục), tưới nước sạch không nhiễm kiềm.",
     "detail": {
@@ -1600,7 +1549,7 @@
     "pathogenType": "NONE",
     "severityLevel": "LOW",
     "showInGuide": false,
-    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Raspberry___healthy.jpg",
+    "sampleImageUrl": null,
     "symptoms": "Thân cành leo khỏe khoắn, mặt trên lá xanh đậm, mặt dưới phủ lông xám bạc ánh sáng, hoa quả đậu chùm đều.",
     "treatmentProtocol": "Bước 1: Cắt tỉa cành già sau thu hoạch, làm giàn đỡ cành quả không chạm đất ẩm.",
     "detail": {

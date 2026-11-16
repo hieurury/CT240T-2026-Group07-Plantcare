@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getErrorMessage } from "../services/apiClient";
 import { guideService } from "../services/guideService";
 import type { CareGuideCard, GuideCardData } from "../types/plantGuide";
+import { hasCareGuide, toCareCard } from "../utils/plantTypeMapper";
 
 export type FeaturedGuidesState =
   | { phase: "loading" }
@@ -10,8 +11,7 @@ export type FeaturedGuidesState =
 
 /**
  * Chọn bài chăm sóc nổi bật: ưu tiên bài mới nhất, mỗi nhóm cây tối đa một bài cho đa dạng;
- * thiếu nhóm thì bổ sung bằng các bài mới nhất còn lại. Bỏ qua bài kind "disease" còn sót
- * trong guide_articles (giống danh sách ở trang Cẩm nang).
+ * thiếu nhóm thì bổ sung bằng các bài mới nhất còn lại.
  */
 export const pickFeaturedGuides = (
   cards: GuideCardData[],
@@ -39,7 +39,7 @@ export const pickFeaturedGuides = (
   return picked;
 };
 
-/** Cẩm nang nổi bật cho trang chủ, lấy từ GET /guides (API công khai, không cần đăng nhập). */
+/** Cẩm nang nổi bật cho trang chủ, lấy từ GET /plant-types (API công khai, không cần đăng nhập). */
 export default function useFeaturedGuides(count = 4) {
   const [state, setState] = useState<FeaturedGuidesState>({ phase: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
@@ -47,9 +47,10 @@ export default function useFeaturedGuides(count = 4) {
   useEffect(() => {
     let cancelled = false;
     guideService
-      .getGuides()
-      .then((cards) => {
+      .getPlantTypes()
+      .then((plantTypes) => {
         if (!cancelled) {
+          const cards = plantTypes.filter(hasCareGuide).map(toCareCard);
           setState({ phase: "ready", items: pickFeaturedGuides(cards, count) });
         }
       })
