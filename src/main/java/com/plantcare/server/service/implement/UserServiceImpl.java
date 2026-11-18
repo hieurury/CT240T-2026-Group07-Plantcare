@@ -20,6 +20,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository repository;
     private final UserMapper mapper;
+    private final SupabaseStorageService storage;
 
     // Them anh
     private String saveImage(MultipartFile file) {
@@ -27,23 +28,7 @@ public class UserServiceImpl implements UserService {
             return null;
         }
 
-        try {
-            String uploadDir = "uploads/";
-            java.io.File dir = new java.io.File(uploadDir);
-            if (!dir.exists()) {
-                dir.mkdirs();
-            }
-
-            // Tạo tên file duy nhất tránh trùng lặp
-            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-            java.nio.file.Path path = java.nio.file.Paths.get(uploadDir + fileName);
-            java.nio.file.Files.copy(file.getInputStream(), path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-
-            // đường dẫn trả về sau khi lưu
-            return "/uploads/" + fileName;
-        } catch (Exception e) {
-            throw new RuntimeException("Không thể lưu file ảnh: " + e.getMessage());
-        }
+        return storage.upload(file);
     }
 
     public User getCurrentUser() {
@@ -54,7 +39,7 @@ public class UserServiceImpl implements UserService {
                         ErrorCode.EMAIL_NOT_FOUND, "Không tìm thấy người dùng với email: " + email));
 
         if (user.getUserStatus() == UserStatus.LOCKED) {
-             throw new BusinessException(ErrorCode.USER_LOCKED, "Tài khoản người dùng bị khóa: " + email);
+            throw new BusinessException(ErrorCode.USER_LOCKED, "Tài khoản người dùng bị khóa: " + email);
         }
 
         return user;
@@ -79,7 +64,8 @@ public class UserServiceImpl implements UserService {
         String imageUrl = saveImage(request.getAvatar_url());
 
         mapper.update(user, request);
-        if (imageUrl != null) user.setAvatar_url(imageUrl);
+        if (imageUrl != null)
+            user.setAvatar_url(imageUrl);
 
         return mapper.toResponse(repository.save(user));
     }

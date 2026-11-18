@@ -514,9 +514,9 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
       <div className="bg-white rounded-2xl shadow-xs border border-emerald-100/70 p-5 sm:p-6 space-y-4">
         {/* Table Title & Filter Bar */}
         <div>
-          <h2 className="text-lg font-bold text-[#064e3b]">Các ca chẩn đoán của bạn</h2>
+          <h2 className="text-lg font-bold text-[#064e3b]">Các lần chẩn đoán của bạn</h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Bạn có thể nhấp &ldquo;Thẩm định lại&rdquo; để đối chiếu tiến độ phục hồi sau điều trị
+            Bạn có thể chọn &ldquo;Thẩm định lại&rdquo; để đối chiếu tiến độ phục hồi sau điều trị
           </p>
         </div>
 
