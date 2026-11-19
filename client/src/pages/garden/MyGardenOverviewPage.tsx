@@ -12,6 +12,10 @@ import {
   type CareScheduleDTO,
 } from '../../services/gardenService';
 import { Loader2, Plus } from 'lucide-react';
+import {
+  inferCareTaskType,
+  stripActionPrefix,
+} from '../../components/garden/schedule/defaultSchedulePresets';
 
 export const MyGardenOverviewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -43,10 +47,12 @@ export const MyGardenOverviewPage: React.FC = () => {
 
       const todayTasks: CareTaskItem[] = userSchedules.map((s) => {
         const p = plantMap.get(s.plantId)!;
+        const { type } = inferCareTaskType(s.dosageNotes);
+        const cleanTitle = stripActionPrefix(s.dosageNotes);
         return {
           id: String(s.id),
-          type: 'water',
-          title: s.dosageNotes || 'Tưới nước định kỳ cho cây',
+          type,
+          title: cleanTitle || 'Tưới nước định kỳ cho cây',
           plantName: p.plantName,
           time: s.reminderTime ? s.reminderTime.substring(0, 5) : '08:00',
           location: p.location || 'Trong nhà',

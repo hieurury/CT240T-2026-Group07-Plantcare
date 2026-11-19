@@ -1,6 +1,6 @@
 import React from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { Check, Clock, Droplets, Pencil, Trash2 } from 'lucide-react';
+import { Check, Clock, Droplets, FlaskConical, Pencil, Scissors, ShieldCheck, Trash2 } from 'lucide-react';
 import type { ScheduleTask } from './scheduleTypes';
 
 export interface DraggableTaskCardProps {
@@ -31,6 +31,19 @@ export const DraggableTaskCard: React.FC<DraggableTaskCardProps> = ({
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined;
 
+  const renderTaskIcon = (type: ScheduleTask['type']) => {
+    switch (type) {
+      case 'fertilizer':
+        return <FlaskConical size={12} className="text-warning" />;
+      case 'prune':
+        return <Scissors size={12} className="text-primary-700" />;
+      case 'general':
+        return <ShieldCheck size={12} className="text-primary-600" />;
+      default:
+        return <Droplets size={12} className="text-primary-600" />;
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
@@ -48,7 +61,7 @@ export const DraggableTaskCard: React.FC<DraggableTaskCardProps> = ({
     >
       <div className="flex items-center justify-between text-[11px] mb-1">
         <span className="flex items-center gap-1 font-semibold text-primary-700">
-          <Droplets size={12} className="text-primary-600" />
+          {renderTaskIcon(task.type)}
           <span>{task.typeLabel}</span>
         </span>
         <span className="text-[10px] text-ink-faint flex items-center gap-0.5">

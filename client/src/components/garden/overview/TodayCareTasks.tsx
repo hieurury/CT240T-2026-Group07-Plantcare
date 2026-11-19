@@ -8,6 +8,7 @@ import {
   FlaskConical,
   MapPin,
   Scissors,
+  ShieldCheck,
   Sun,
 } from 'lucide-react';
 import type { CareTaskItem } from '../../../types/garden';
@@ -30,6 +31,8 @@ export const TodayCareTasks: React.FC<TodayCareTasksProps> = ({ tasks, onToggleT
         return <Scissors size={16} className="text-[#0284c7]" />;
       case 'sunlight':
         return <Sun size={16} className="text-[#eab308]" />;
+      case 'general':
+        return <ShieldCheck size={16} className="text-primary-600" />;
       default:
         return <CheckCircle2 size={16} className="text-primary-600" />;
     }

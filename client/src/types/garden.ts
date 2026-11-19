@@ -30,7 +30,7 @@ export interface GardenPlantItem {
 
 export interface CareTaskItem {
   id: string;
-  type: "water" | "fertilizer" | "prune" | "sunlight";
+  type: "water" | "fertilizer" | "prune" | "sunlight" | "general";
   title: string;
   plantName: string;
   time: string;

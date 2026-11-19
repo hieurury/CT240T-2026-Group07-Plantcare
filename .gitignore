@@ -142,3 +142,7 @@ temp/
 tmp/
 *.tmp
 uploads/
+
+# Local task tracking
+.tasks
+
