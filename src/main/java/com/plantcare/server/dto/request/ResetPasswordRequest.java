@@ -22,7 +22,7 @@ public class ResetPasswordRequest {
     private String otp;
 
     @NotBlank(message = "Mật khẩu mới không được để trống")
-    @Pattern(regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).{8,255}$", message = "Password phải chứa chữ hoa, chữ thường và số (tối thiểu 8 ký tự)")
+    @Pattern(regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).{6,255}$", message = "Mật khẩu phải chứa ít nhất 6 ký tự, gồm chữ hoa, chữ thường và số")
     private String newPassword;
 }
 

@@ -1,7 +1,16 @@
-import React, { useState } from 'react';
-import { Mail, KeyRound, Lock, ArrowRight, ArrowLeft, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { authService } from '../../services/authService';
-import { getErrorMessage } from '../../services/apiClient';
+import React, { useState } from "react";
+import {
+  Mail,
+  KeyRound,
+  Lock,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+} from "lucide-react";
+import { authService } from "../../services/authService";
+import { getErrorMessage } from "../../services/apiClient";
 
 interface ForgotPasswordModalProps {
   isOpen: boolean;
@@ -9,14 +18,18 @@ interface ForgotPasswordModalProps {
   onSuccess: () => void;
 }
 
-type Step = 'EMAIL' | 'OTP' | 'NEW_PASSWORD' | 'SUCCESS';
+type Step = "EMAIL" | "OTP" | "NEW_PASSWORD" | "SUCCESS";
 
-export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen, onClose, onSuccess }) => {
-  const [step, setStep] = useState<Step>('EMAIL');
-  const [email, setEmail] = useState('');
-  const [otp, setOtp] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+}) => {
+  const [step, setStep] = useState<Step>("EMAIL");
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -26,7 +39,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
   const handleSendEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
-      setError('Vui lòng nhập địa chỉ email');
+      setError("Vui lòng nhập địa chỉ email");
       return;
     }
     setError(null);
@@ -34,7 +47,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
     try {
       const res = await authService.forgotPassword({ email: email.trim() });
       setMessage(res.message);
-      setStep('OTP');
+      setStep("OTP");
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -45,15 +58,15 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!otp.trim() || otp.trim().length !== 6) {
-      setError('Mã xác nhận OTP phải gồm 6 chữ số');
+      setError("Mã xác nhận OTP phải gồm 6 chữ số");
       return;
     }
     setError(null);
     setLoading(true);
     try {
       await authService.verifyOtp({ email: email.trim(), otp: otp.trim() });
-      setMessage('Mã OTP chính xác. Vui lòng đặt mật khẩu mới.');
-      setStep('NEW_PASSWORD');
+      setMessage("Mã OTP chính xác. Vui lòng đặt mật khẩu mới.");
+      setStep("NEW_PASSWORD");
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -63,12 +76,12 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword || newPassword.length < 8) {
-      setError('Mật khẩu mới phải có tối thiểu 8 ký tự');
+    if (!newPassword || newPassword.length < 6) {
+      setError("Mật khẩu mới phải có tối thiểu 6 ký tự");
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Mật khẩu xác nhận không khớp');
+      setError("Mật khẩu xác nhận không khớp");
       return;
     }
     setError(null);
@@ -80,7 +93,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
         newPassword,
       });
       setMessage(res.message);
-      setStep('SUCCESS');
+      setStep("SUCCESS");
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -89,11 +102,11 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
   };
 
   const handleClose = () => {
-    setStep('EMAIL');
-    setEmail('');
-    setOtp('');
-    setNewPassword('');
-    setConfirmPassword('');
+    setStep("EMAIL");
+    setEmail("");
+    setOtp("");
+    setNewPassword("");
+    setConfirmPassword("");
     setError(null);
     setMessage(null);
     onClose();
@@ -105,19 +118,25 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
         {/* Header */}
         <div className="text-center mb-6">
           <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600">
-            {step === 'SUCCESS' ? <CheckCircle2 className="w-6 h-6" /> : <KeyRound className="w-6 h-6" />}
+            {step === "SUCCESS" ? (
+              <CheckCircle2 className="w-6 h-6" />
+            ) : (
+              <KeyRound className="w-6 h-6" />
+            )}
           </div>
           <h3 className="text-xl font-bold text-slate-800">
-            {step === 'EMAIL' && 'Quên mật khẩu?'}
-            {step === 'OTP' && 'Nhập mã xác nhận'}
-            {step === 'NEW_PASSWORD' && 'Đặt lại mật khẩu mới'}
-            {step === 'SUCCESS' && 'Thành công!'}
+            {step === "EMAIL" && "Quên mật khẩu?"}
+            {step === "OTP" && "Nhập mã xác nhận"}
+            {step === "NEW_PASSWORD" && "Đặt lại mật khẩu mới"}
+            {step === "SUCCESS" && "Thành công!"}
           </h3>
           <p className="text-xs text-slate-500 mt-1">
-            {step === 'EMAIL' && 'Nhập Gmail đăng ký để nhận mã OTP xác nhận.'}
-            {step === 'OTP' && `Mã xác minh 6 số đã được gửi tới ${email}`}
-            {step === 'NEW_PASSWORD' && 'Mật khẩu phải chứa ít nhất 8 ký tự, gồm chữ hoa, thường và số.'}
-            {step === 'SUCCESS' && 'Mật khẩu của bạn đã được cập nhật thành công.'}
+            {step === "EMAIL" && "Nhập Gmail đăng ký để nhận mã OTP xác nhận."}
+            {step === "OTP" && `Mã xác minh 6 số đã được gửi tới ${email}`}
+            {step === "NEW_PASSWORD" &&
+              "Mật khẩu phải chứa ít nhất 6 ký tự, gồm chữ hoa, thường và số."}
+            {step === "SUCCESS" &&
+              "Mật khẩu của bạn đã được cập nhật thành công."}
           </p>
         </div>
 
@@ -128,7 +147,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
             <span>{error}</span>
           </div>
         )}
-        {message && step !== 'SUCCESS' && (
+        {message && step !== "SUCCESS" && (
           <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{message}</span>
@@ -136,10 +155,12 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
         )}
 
         {/* Step 1: Nhập Email */}
-        {step === 'EMAIL' && (
+        {step === "EMAIL" && (
           <form onSubmit={handleSendEmail} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ Email</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Địa chỉ Email
+              </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -165,23 +186,29 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                 disabled={loading}
                 className="w-1/2 py-2.5 px-4 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Gửi mã OTP</span>}
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <span>Gửi mã OTP</span>
+                )}
               </button>
             </div>
           </form>
         )}
 
         {/* Step 2: Nhập OTP */}
-        {step === 'OTP' && (
+        {step === "OTP" && (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Mã xác thực (6 số)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Mã xác thực (6 số)
+              </label>
               <input
                 type="text"
                 required
                 maxLength={6}
                 value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                 placeholder="Ví dụ: 123456"
                 className="w-full text-center tracking-widest text-lg font-bold py-2.5 border border-slate-200 rounded-xl focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition"
               />
@@ -189,7 +216,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
             <div className="flex justify-between items-center text-xs">
               <button
                 type="button"
-                onClick={() => setStep('EMAIL')}
+                onClick={() => setStep("EMAIL")}
                 className="text-slate-500 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3 h-3" /> Đổi email
@@ -216,17 +243,23 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                 disabled={loading}
                 className="w-1/2 py-2.5 px-4 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Xác nhận</span>}
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <span>Xác nhận</span>
+                )}
               </button>
             </div>
           </form>
         )}
 
         {/* Step 3: Đặt mật khẩu mới */}
-        {step === 'NEW_PASSWORD' && (
+        {step === "NEW_PASSWORD" && (
           <form onSubmit={handleResetPassword} className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu mới</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Mật khẩu mới
+              </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -234,14 +267,16 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Tối thiểu 8 ký tự (hoa, thường, số)"
+                  placeholder="Tối thiểu 6 ký tự (hoa, thường, số)"
                   className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Xác nhận mật khẩu mới</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Xác nhận mật khẩu mới
+              </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -268,14 +303,18 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                 disabled={loading}
                 className="w-1/2 py-2.5 px-4 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Đổi mật khẩu</span>}
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <span>Đổi mật khẩu</span>
+                )}
               </button>
             </div>
           </form>
         )}
 
         {/* Step 4: Thành công */}
-        {step === 'SUCCESS' && (
+        {step === "SUCCESS" && (
           <div className="space-y-4">
             <p className="text-sm text-slate-600 text-center">
               Bạn có thể đăng nhập ngay bằng mật khẩu vừa cập nhật.
@@ -297,4 +336,3 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
     </div>
   );
 };
-

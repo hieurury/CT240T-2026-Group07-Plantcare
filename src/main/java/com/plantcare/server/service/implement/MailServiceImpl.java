@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,6 +20,7 @@ public class MailServiceImpl implements MailService {
     @Value("${spring.mail.username:}")
     private String fromEmail;
 
+    @Async
     @Override
     public void sendOtpEmail(String toEmail, String otp) {
         try {
