@@ -110,7 +110,12 @@ export default function Auth({ defaultTab }: AuthProps = {}) {
 
     const initGoogle = () => {
       const googleObj = (window as unknown as { google?: { accounts?: { id?: { initialize: (config: object) => void; renderButton: (el: HTMLElement, config: object) => void } } } }).google;
-      const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '82594639352-dummyclientid.apps.googleusercontent.com';
+      const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
+      if (!clientId) {
+        console.warn('Chưa cấu hình GOOGLE_CLIENT_ID trong file .env');
+        return;
+      }
 
       if (googleObj?.accounts?.id) {
         try {

@@ -11,7 +11,7 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  timeout: 30000,
 });
 
 // Request Interceptor: Tự động đính kèm Token xác thực từ authStore
@@ -146,10 +146,13 @@ export const getErrorMessage = (error: unknown): string => {
     const data = error.response?.data;
     if (data && typeof data === 'object') {
       if ('message' in data && typeof data.message === 'string') {
-        return data.message;
+        // Loại bỏ tiền tố tên trường nếu có dạng "fieldName: error message"
+        const cleanMsg = data.message.replace(/^[a-zA-Z0-9_]+:\s*/, '');
+        return cleanMsg;
       }
       if ('error' in data && typeof data.error === 'string') {
-        return data.error;
+        const cleanErr = data.error.replace(/^[a-zA-Z0-9_]+:\s*/, '');
+        return cleanErr;
       }
     }
     if (error.message) {
