@@ -18,6 +18,7 @@ public class AdminDiagnosisResponse {
     private Integer id;
     private LocalDateTime createdAt;
     private String originalImageUrl;
+    private String thumbnailUrl;
 
     private Integer userId;
     private String userFullName;

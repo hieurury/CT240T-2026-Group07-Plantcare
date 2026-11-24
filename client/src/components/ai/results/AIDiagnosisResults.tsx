@@ -4,11 +4,14 @@ import {
   Button,
   Card,
   ConfigProvider,
+  Descriptions,
   Input,
+  Modal,
   Pagination,
   Segmented,
   Select,
   Table,
+  Tag,
   Tooltip,
   notification,
 } from 'antd';
@@ -70,6 +73,35 @@ const formatWhen = (iso: string | null): string => {
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString('vi-VN');
 };
+
+const rowImageSrc = (row: AdminDiagnosisRow): string => {
+  const extra = row as AdminDiagnosisRow & { original_image_url?: string | null };
+  return normalizeImageUrl(
+    row.originalImageUrl || row.thumbnailUrl || extra.original_image_url || '',
+  );
+};
+
+function CaseThumb({ src, size = 48, className = '' }: { src: string; size?: number; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div
+        className={`shrink-0 rounded-lg bg-slate-100 ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt="Ảnh chẩn đoán"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`shrink-0 rounded-lg object-cover border border-slate-100 bg-slate-50 ${className}`}
+      style={{ width: size, height: size }}
+    />
+  );
+}
 
 export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResultsProps) {
   const [rows, setRows] = useState<AdminDiagnosisRow[]>([]);
@@ -239,22 +271,15 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
     {
       title: 'Ca',
       key: 'case',
-      render: (_, r) => {
-        const img = normalizeImageUrl(r.originalImageUrl);
-        return (
+      render: (_, r) => (
           <div className="flex items-center gap-3">
-            {img ? (
-              <img src={img} alt="" className="h-9 w-9 rounded-lg object-cover border border-slate-100" />
-            ) : (
-              <div className="h-9 w-9 rounded-lg bg-slate-100" />
-            )}
+            <CaseThumb src={rowImageSrc(r)} size={48} />
             <button type="button" className="text-left" onClick={() => setSelected(r)}>
               <span className="block font-medium text-slate-900 hover:text-emerald-700">#{r.id}</span>
               <span className="block text-xs text-slate-500">{formatWhen(r.createdAt)}</span>
             </button>
           </div>
-        );
-      },
+        ),
     },
     {
       title: 'Người dùng',
@@ -556,50 +581,74 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
         </ConfigProvider>
       </div>
 
-      {selected && (
-        <div className="mt-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-slate-900">Chi tiết ca #{selected.id}</h2>
-            <button
-              type="button"
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
-              onClick={() => setSelected(null)}
-            >
-              Đóng
-            </button>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
-            {normalizeImageUrl(selected.originalImageUrl) ? (
+      <Modal
+        open={selected != null}
+        onCancel={() => setSelected(null)}
+        width={720}
+        centered
+        destroyOnHidden
+        title={
+          <span className="text-lg font-semibold text-slate-900">
+            Chi tiết ca {selected ? `#${selected.id}` : ''}
+          </span>
+        }
+        footer={<Button onClick={() => setSelected(null)}>Đóng</Button>}
+      >
+        {selected && (
+          <div className="space-y-5">
+            {rowImageSrc(selected) ? (
               <img
-                src={normalizeImageUrl(selected.originalImageUrl)}
-                alt=""
-                className="h-36 w-full rounded-2xl object-cover border border-slate-100"
+                src={rowImageSrc(selected)}
+                alt="Ảnh ca chẩn đoán"
+                referrerPolicy="no-referrer"
+                className="h-56 w-full rounded-2xl object-cover border border-slate-100 bg-slate-50"
               />
             ) : (
-              <div className="h-36 rounded-2xl bg-slate-100" />
+              <div className="h-40 rounded-2xl bg-slate-100" />
             )}
-            <div className="space-y-1 text-sm text-slate-700">
-              <p>
-                <span className="font-semibold">Người dùng: </span>
+            <Descriptions
+              column={1}
+              size="small"
+              styles={{ label: { width: 140, color: '#64748b' } }}
+            >
+              <Descriptions.Item label="Người dùng">
                 {selected.userFullName || 'Khách'}
-              </p>
-              <p>
-                <span className="font-semibold">Cây: </span>
-                {selected.plantName || 'Chưa gán'}
-              </p>
-              <p>
-                <span className="font-semibold">Bệnh: </span>
-                {selected.diseaseName || '—'}
-              </p>
-              <p>
-                <span className="font-semibold">Độ tin cậy: </span>
+                {selected.userEmail ? (
+                  <span className="ml-2 text-slate-500">{selected.userEmail}</span>
+                ) : null}
+              </Descriptions.Item>
+              <Descriptions.Item label="Cây">{selected.plantName || 'Chưa gán'}</Descriptions.Item>
+              <Descriptions.Item label="Bệnh">{selected.diseaseName || '—'}</Descriptions.Item>
+              <Descriptions.Item label="Độ tin cậy">
                 {formatConfidence(selected.confidenceScore)}
-              </p>
-              <p className="text-xs text-slate-500">{formatWhen(selected.createdAt)}</p>
-            </div>
+              </Descriptions.Item>
+              <Descriptions.Item label="Trạng thái">
+                <Tag
+                  color={
+                    selected.diagnosisStatus === 'COMPLETED'
+                      ? 'green'
+                      : selected.diagnosisStatus === 'FAILED'
+                        ? 'red'
+                        : 'gold'
+                  }
+                >
+                  {selected.diagnosisStatus
+                    ? DIAGNOSIS_STATUS_LABELS[selected.diagnosisStatus]
+                    : '—'}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Phản hồi">
+                {selected.userFeedback === true
+                  ? 'Đúng'
+                  : selected.userFeedback === false
+                    ? 'Báo sai'
+                    : 'Chưa đánh giá'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Thời điểm">{formatWhen(selected.createdAt)}</Descriptions.Item>
+            </Descriptions>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       <ExportDiagnosisReportModal isOpen={reportOpen} onClose={() => setReportOpen(false)} />
     </div>

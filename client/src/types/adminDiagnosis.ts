@@ -9,6 +9,7 @@ export interface AdminDiagnosisRow {
   /** LocalDateTime dạng ISO, ví dụ "2026-11-01T16:19:37.123" */
   createdAt: string | null;
   originalImageUrl?: string | null;
+  thumbnailUrl?: string | null;
   /** null khi chẩn đoán của khách chưa đăng nhập */
   userId: number | null;
   userFullName: string | null;

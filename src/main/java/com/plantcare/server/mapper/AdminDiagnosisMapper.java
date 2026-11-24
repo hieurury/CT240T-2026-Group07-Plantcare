@@ -16,6 +16,7 @@ public class AdminDiagnosisMapper {
                 .id(entity.getId())
                 .createdAt(entity.getCreatedAt())
                 .originalImageUrl(entity.getOriginalImageUrl())
+                .thumbnailUrl(entity.getThumbnailUrl() != null ? entity.getThumbnailUrl() : entity.getOriginalImageUrl())
                 .confidenceScore(entity.getConfidenceScore())
                 .diagnosisStatus(entity.getDiagnosisStatus())
                 .userFeedback(entity.getUserFeedback());
