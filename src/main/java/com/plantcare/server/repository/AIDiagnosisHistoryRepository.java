@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -23,6 +24,9 @@ public interface AIDiagnosisHistoryRepository extends JpaRepository<AIDiagnosisH
     Optional<AIDiagnosisHistory> findByIdAndUser(Integer id, User user);
 
     Page<AIDiagnosisHistory> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"disease"})
+    List<AIDiagnosisHistory> findByDiagnosisStatusAndDiseaseIsNotNull(DiagnosisStatus status);
 
     /**
      * Danh sach chan doan cho quan tri vien (moi nhat truoc), nap san user/disease/plant.

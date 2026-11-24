@@ -161,6 +161,14 @@ public class OnnxInferenceService {
         return CLASSES;
     }
 
+    public static List<String> classCodesInModelOrder() {
+        List<String> codes = new ArrayList<>(CLASSES.length);
+        for (ClassInfo ci : CLASSES) {
+            codes.add(ci.code);
+        }
+        return codes;
+    }
+
     @PostConstruct
     public void init() {
         try {

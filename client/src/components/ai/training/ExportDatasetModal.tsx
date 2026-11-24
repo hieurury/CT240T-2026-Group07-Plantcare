@@ -20,18 +20,18 @@ type ExportState =
 const PACKAGE_ITEMS = [
   {
     icon: Images,
-    name: 'images/',
-    description: 'Ảnh gốc người dùng đã gửi chẩn đoán',
+    name: 'images/{disease_code}/',
+    description: 'Ảnh xếp theo thư mục nhãn ImageFolder (38 lớp PlantVillage)',
   },
   {
     icon: FileJson,
     name: 'dataset_annotations.json',
-    description: 'Nhãn bệnh chuẩn sau thẩm định, độ tin cậy ban đầu, ghi chú của người dùng và quản trị viên',
+    description: 'Nhãn, class_index, nguồn nhãn (admin / user / dự đoán) để nạp vào train.py',
   },
   {
     icon: FileText,
-    name: 'README_RETRAIN.md',
-    description: 'Hướng dẫn nạp dữ liệu để huấn luyện lại mô hình',
+    name: 'train.py + README_RETRAIN.md',
+    description: 'Script fine-tune MobileNetV2 và xuất model.onnx (Colab/Kaggle/máy có GPU)',
   },
 ] as const;
 
@@ -116,8 +116,8 @@ function ExportDialog({ onClose, onExported }: Omit<ExportDatasetModalProps, 'is
       <div className="flex items-start gap-2.5 rounded-xl border border-[#f1ddb7] bg-[#fff7ea] px-3.5 py-3">
         <img src={noteIcon} alt="" aria-hidden="true" className="h-5 w-4 shrink-0" />
         <p className="text-[12.5px] leading-[19px] text-[#3f5f54]">
-          Chỉ gồm các ca đã được hiệu chỉnh nhãn và chưa xuất trước đó. Sau khi tải, các ca này được đánh dấu
-          là đã xuất nên lần sau sẽ không xuất lại.
+          Gói gồm ca đã thẩm định, ca người dùng xác nhận đúng, và ca hoàn tất chưa bị báo sai. Ảnh nằm trong
+          images/[nhãn]/ để fine-tune đúng 38 lớp. Ca báo sai chưa thẩm định không được đưa vào.
         </p>
       </div>
 
