@@ -49,7 +49,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     private final ImageValidationService imageValidationService;
     private final StorageService storageService;
     private final OnnxInferenceService onnxInferenceService;
-    private final GeminiConsultantService geminiConsultantService;
+    private final GroqConsultantService groqConsultantService;
     private final AIDiagnosisHistoryRepository aiDiagnosisHistoryRepository;
     private final DiseaseRepository diseaseRepository;
     private final PlantRepository plantRepository;
@@ -161,23 +161,12 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
 
         // 8. Tim loai cay tuong ung va doc cam nang payload
         PlantType resolvedPlantType = resolvePlantType(plant, inference.topClass.hostCropEnglish);
-        String careContext = DiagnosisCareSupport.careContext(resolvedPlantType);
 
         boolean isCropMatch = (plant == null) || isPlantMatchingCrop(plant, inference.topClass.hostCropEnglish);
         boolean isSupportedCrop = isCropMatch;
         String warningMessage = DiagnosisCareSupport.cropWarning(plant, isCropMatch, inference.confidenceScore);
 
-        // 9. Goi y loi khuyen chuyen gia (Hybrid Gemini AI neu duoc cau hinh)
-        String geminiAdvice = geminiConsultantService.consultAdvice(
-                plant != null ? plant.getPlantName() : (resolvedPlantType != null ? resolvedPlantType.getCommonName() : null),
-                disease.getCommonName(),
-                disease.getSymptoms(),
-                disease.getTreatmentProtocol(),
-                careContext,
-                warningMessage
-        );
-
-        // 10. Thich ung danh sach du doan hang dau (top predictions) theo ngu canh cay
+        // 9. Thich ung danh sach du doan hang dau (top predictions) theo ngu canh cay
         List<PredictionItem> adaptedPredictions = adaptPredictions(inference.topPredictions, plant);
 
         // 11. Dong goi ket qua tra ve
@@ -185,7 +174,6 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         response.setTopPredictions(adaptedPredictions);
         applyLiveHealthyProtocol(response, disease, resolvedPlantType,
                 plant != null ? plant.getPlantName() : inference.topClass.hostCropVietnamese);
-        response.setGeminiAdvice(geminiAdvice);
         response.setIsSupportedCrop(isSupportedCrop);
         response.setWarningMessage(warningMessage);
         if (resolvedPlantType != null && resolvedPlantType.getPayload() != null) {
@@ -220,7 +208,6 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(history);
         OnnxInferenceService.ClassInfo ci = history.getDisease() != null ? onnxInferenceService.findClassByCode(history.getDisease().getDiseaseCode()) : null;
         PlantType resolvedPlantType = resolvePlantType(history.getPlant(), ci != null ? ci.hostCropEnglish : null);
-        String careContext = DiagnosisCareSupport.careContext(resolvedPlantType);
 
         boolean isCropMatch = (history.getPlant() == null) || (ci != null && isPlantMatchingCrop(history.getPlant(), ci.hostCropEnglish));
         boolean isSupportedCrop = isCropMatch;
@@ -228,15 +215,6 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         applyLiveHealthyProtocol(response, history.getDisease(), resolvedPlantType,
                 history.getPlant() != null ? history.getPlant().getPlantName() : (ci != null ? ci.hostCropVietnamese : null));
 
-        String geminiAdvice = geminiConsultantService.consultAdvice(
-                history.getPlant() != null ? history.getPlant().getPlantName() : (resolvedPlantType != null ? resolvedPlantType.getCommonName() : null),
-                history.getDisease() != null ? history.getDisease().getCommonName() : "Bệnh cây trồng",
-                history.getDisease() != null ? history.getDisease().getSymptoms() : "",
-                history.getDisease() != null ? history.getDisease().getTreatmentProtocol() : "",
-                careContext,
-                warningMessage
-        );
-        response.setGeminiAdvice(geminiAdvice);
         response.setIsSupportedCrop(isSupportedCrop);
         response.setWarningMessage(warningMessage);
         if (resolvedPlantType != null && resolvedPlantType.getPayload() != null) {
@@ -259,7 +237,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         boolean isSupportedCrop = isCropMatch;
         String warningMessage = DiagnosisCareSupport.cropWarning(history.getPlant(), isCropMatch, history.getConfidenceScore());
 
-        String geminiAdvice = geminiConsultantService.consultAdvice(
+        GroqConsultantService.ConsultResult consult = groqConsultantService.consultAdvice(
                 history.getPlant() != null ? history.getPlant().getPlantName() : (resolvedPlantType != null ? resolvedPlantType.getCommonName() : null),
                 history.getDisease() != null ? history.getDisease().getCommonName() : "Bệnh cây trồng",
                 history.getDisease() != null ? history.getDisease().getSymptoms() : "",
@@ -271,7 +249,9 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(history);
         applyLiveHealthyProtocol(response, history.getDisease(), resolvedPlantType,
                 history.getPlant() != null ? history.getPlant().getPlantName() : (ci != null ? ci.hostCropVietnamese : null));
-        response.setGeminiAdvice(geminiAdvice);
+        response.setGeminiAdvice(consult.advice());
+        response.setConsultError(consult.error());
+        response.setAiConsult(consult.structured());
         response.setIsSupportedCrop(isSupportedCrop);
         response.setWarningMessage(warningMessage);
         if (resolvedPlantType != null && resolvedPlantType.getPayload() != null) {

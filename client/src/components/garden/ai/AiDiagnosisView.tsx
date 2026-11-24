@@ -35,6 +35,7 @@ import {
 import { getErrorMessage } from '../../../services/apiClient';
 import ReEvaluation from '../../ai/re-evaluation/ReEvaluation';
 import CarePayloadPanel, { DiagnosisWarningBanner } from './CarePayloadPanel';
+import AiConsultAdviceCard from './AiConsultAdviceCard';
 
 // Image assets for differential comparison
 import anthracnoseImg from '../../../assets/plant-guide/powdery-mildew.jpg';
@@ -241,6 +242,8 @@ export const AiDiagnosisView: React.FC = () => {
 
   const [consultingGemini, setConsultingGemini] = useState<boolean>(false);
   const [geminiAdvice, setGeminiAdvice] = useState<string | null>(null);
+  const [aiConsult, setAiConsult] = useState<DiagnosisResponseDTO['aiConsult'] | null>(null);
+  const [consultError, setConsultError] = useState<string | null>(null);
   const [isSavingRecord, setIsSavingRecord] = useState<boolean>(false);
   const [linkPlantModalOpen, setLinkPlantModalOpen] = useState<boolean>(false);
   const [chosenPlantIdToLink, setChosenPlantIdToLink] = useState<number | ''>('');
@@ -452,11 +455,9 @@ export const AiDiagnosisView: React.FC = () => {
             plantName: targetPlant.plantName,
           };
           setDiagnosisResult(resWithPlant);
-          if (res.geminiAdvice) {
-            setGeminiAdvice(res.geminiAdvice);
-          } else {
-            setGeminiAdvice(null);
-          }
+          setGeminiAdvice(res.geminiAdvice || null);
+          setAiConsult(res.aiConsult || null);
+          setConsultError(null);
           setShowRoiOverlay(true);
           setToastContent({
             title: 'Chẩn đoán nhanh hoàn tất!',
@@ -808,11 +809,9 @@ export const AiDiagnosisView: React.FC = () => {
           plantName: selectedPlant?.plantName || res.plantName,
         };
         setDiagnosisResult(resWithPlant);
-        if (res.geminiAdvice) {
-          setGeminiAdvice(res.geminiAdvice);
-        } else {
-          setGeminiAdvice(null);
-        }
+        setGeminiAdvice(res.geminiAdvice || null);
+        setAiConsult(res.aiConsult || null);
+        setConsultError(null);
         setShowRoiOverlay(true);
         setFeedbackSubmitted(false);
         setFeedback(null);
@@ -968,19 +967,26 @@ export const AiDiagnosisView: React.FC = () => {
     return { percent: clamped, label };
   };
 
-  // 4. Gemini AI Consultation
   const handleConsultGemini = async () => {
     if (!diagnosisResult?.historyId) return;
     try {
       setConsultingGemini(true);
+      setConsultError(null);
       const updated = await gardenApiService.consultGemini(diagnosisResult.historyId);
-      setGeminiAdvice(updated.geminiAdvice || null);
+      if (updated.consultError) {
+        setGeminiAdvice(null);
+        setAiConsult(null);
+        setConsultError(updated.consultError);
+      } else {
+        setGeminiAdvice(updated.geminiAdvice || null);
+        setAiConsult(updated.aiConsult || null);
+        setConsultError(null);
+      }
     } catch (err) {
-      console.warn('Lỗi tham vấn Gemini AI:', err);
-      const plantLabel = selectedPlant?.plantName || diagnosisResult?.plantName || 'cây trồng';
-      setGeminiAdvice(
-        `Bác sĩ AI Gemini khuyến nghị: Đối với ${plantLabel}, độ ẩm không khí cao nhưng thiếu lưu thông gió là môi trường lý tưởng cho bào tử nấm và vi khuẩn phát triển. Sau khi cắt tỉa lá bệnh, hãy đảm bảo đặt cây ở nơi thoáng khí, giữ bề mặt tán lá luôn khô ráo và tưới nước sát gốc vào sáng sớm.`
-      );
+      console.warn('Lỗi tham vấn Bác sĩ AI:', err);
+      setGeminiAdvice(null);
+      setAiConsult(null);
+      setConsultError('Không kết nối được Bác sĩ AI. Kiểm tra mạng rồi thử lại.');
     } finally {
       setConsultingGemini(false);
     }
@@ -2065,23 +2071,30 @@ export const AiDiagnosisView: React.FC = () => {
                 <CarePayloadPanel
                   carePayload={diagnosisResult.carePayload}
                   isSupportedCrop={diagnosisResult.isSupportedCrop}
+                  compact
                 />
 
-                {/* Gemini Consultation Advice if requested */}
-                {geminiAdvice && (
-                  <div className="rounded-xl border border-sky-200 bg-[#f0f9ff] p-4 space-y-1.5 animate-in fade-in duration-300">
-                    <div className="flex items-center gap-2 text-xs font-bold text-sky-800">
-                      <Sparkles size={14} />
-                      <span>Lời khuyên chuyên sâu từ Bác sĩ AI Gemini</span>
+                {(aiConsult || geminiAdvice) && (
+                  <AiConsultAdviceCard
+                    advice={
+                      aiConsult ?? {
+                        summary: geminiAdvice || undefined,
+                      }
+                    }
+                  />
+                )}
+
+                {consultError && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+                      <Info size={14} />
+                      <span>Bác sĩ AI chưa trả lời được</span>
                     </div>
-                    <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-                      {geminiAdvice}
-                    </p>
+                    <p className="text-xs text-amber-900/80 leading-relaxed">{consultError}</p>
                   </div>
                 )}
 
-                {/* Gemini Consult button bar */}
-                {!geminiAdvice && (
+                {!geminiAdvice && !aiConsult && (
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 flex items-center justify-between gap-3 text-xs">
                     <span className="text-slate-600 text-[11px] truncate">
                       Cần thêm tư vấn chăm sóc chuyên biệt cho{' '}
@@ -2098,7 +2111,7 @@ export const AiDiagnosisView: React.FC = () => {
                       ) : (
                         <Sparkles size={13} />
                       )}
-                      <span>Tham vấn Bác sĩ Gemini</span>
+                      <span>{consultError ? 'Thử lại' : 'Tham vấn Bác sĩ AI'}</span>
                     </button>
                   </div>
                 )}

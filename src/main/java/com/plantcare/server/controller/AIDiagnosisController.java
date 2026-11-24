@@ -61,7 +61,7 @@ public class AIDiagnosisController {
     }
 
     @PostMapping("/history/{id}/consult-gemini")
-    @Operation(summary = "Tư vấn chuyên sâu từ bác sĩ AI Gemini", description = "Gọi bác sĩ AI Gemini (Hybrid AI) để nhận thêm lời khuyên chăm sóc riêng cho ca bệnh này.")
+    @Operation(summary = "Tư vấn chuyên sâu từ bác sĩ AI", description = "Gọi Bác sĩ AI (Groq) để nhận lời khuyên chăm sóc riêng cho ca bệnh này.")
     public ResponseEntity<DiagnosisResponse> consultGemini(@PathVariable Integer id) {
         return ResponseEntity.ok(aiDiagnosisService.consultGemini(id));
     }

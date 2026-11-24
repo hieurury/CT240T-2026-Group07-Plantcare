@@ -118,6 +118,15 @@ export interface DiagnosisResponseDTO {
     probability?: number;
   }>;
   geminiAdvice?: string;
+  consultError?: string;
+  aiConsult?: {
+    summary?: string;
+    actions?: string[];
+    watering?: string;
+    light?: string;
+    fertilizer?: string;
+    caution?: string;
+  };
   plantId?: number;
   plantName?: string;
   isSupportedCrop?: boolean;
@@ -387,7 +396,7 @@ export const gardenApiService = {
   },
 
   /**
-   * Tham vấn ý kiến chuyên sâu từ Gemini AI cho ca bệnh
+   * Tham vấn Bác sĩ AI (Groq) cho ca bệnh
    */
   consultGemini: async (historyId: number): Promise<DiagnosisResponseDTO> => {
     const response = await apiClient.post<DiagnosisResponseDTO>(`/ai/history/${historyId}/consult-gemini`);

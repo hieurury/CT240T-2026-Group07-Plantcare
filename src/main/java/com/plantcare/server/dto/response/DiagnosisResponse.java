@@ -32,8 +32,10 @@ public class DiagnosisResponse {
     private DiagnosisStatus diagnosisStatus;
     private List<PredictionItem> topPredictions;
 
-    // Hybrid AI consultation advice (if available)
+    // Lời khuyên Bác sĩ AI (Groq). consultError khi hết token / lỗi gọi API.
     private String geminiAdvice;
+    private String consultError;
+    private AiConsultAdvice aiConsult;
 
     // Plant linkage info
     private Integer plantId;
