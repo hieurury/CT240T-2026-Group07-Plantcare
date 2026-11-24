@@ -15,6 +15,7 @@ public class AdminDiagnosisMapper {
         AdminDiagnosisResponse.AdminDiagnosisResponseBuilder builder = AdminDiagnosisResponse.builder()
                 .id(entity.getId())
                 .createdAt(entity.getCreatedAt())
+                .originalImageUrl(entity.getOriginalImageUrl())
                 .confidenceScore(entity.getConfidenceScore())
                 .diagnosisStatus(entity.getDiagnosisStatus())
                 .userFeedback(entity.getUserFeedback());

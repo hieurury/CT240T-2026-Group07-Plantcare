@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 public class AdminDiagnosisResponse {
     private Integer id;
     private LocalDateTime createdAt;
+    private String originalImageUrl;
 
     private Integer userId;
     private String userFullName;
