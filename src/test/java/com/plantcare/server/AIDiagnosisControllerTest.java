@@ -120,6 +120,21 @@ class AIDiagnosisControllerTest {
     }
 
     @Test
+    void testDiagnoseApi_MultiAngle_SameImages_Success() throws Exception {
+        byte[] imageBytes = createSampleLeafImageBytes();
+        MockMultipartFile file1 = new MockMultipartFile(
+                "imageFiles", "leaf_front.jpg", "image/jpeg", imageBytes);
+        MockMultipartFile file2 = new MockMultipartFile(
+                "imageFiles", "leaf_back.jpg", "image/jpeg", imageBytes);
+
+        mockMvc.perform(multipart("/ai/diagnose").file(file1).file(file2))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.confidenceScore").isNumber())
+                .andExpect(jsonPath("$.diseaseCode").isNotEmpty())
+                .andExpect(jsonPath("$.diagnosisStatus").value("COMPLETED"));
+    }
+
+    @Test
     void testDiagnoseApi_WebpImage_Success() throws Exception {
         java.io.File fileOnDisk = new java.io.File("E:/aDmin/Downloads/khoaitaybenh.jpg");
         if (fileOnDisk.exists()) {

@@ -41,6 +41,8 @@ public enum ErrorCode {
     AI_DIAGNOSIS_NOT_FOUND(404, "Không tìm thấy lịch sử chẩn đoán AI"),
     AI_FEEDBACK_ALREADY_EXISTS(409, "Ca chẩn đoán này đã được gửi phản hồi trước đó"),
     AI_FEEDBACK_NOT_FOUND(404, "Không tìm thấy bản ghi phản hồi AI"),
+    TOO_MANY_DIAGNOSIS_IMAGES(400, "Chỉ được gửi tối đa 3 góc ảnh của cùng một cây (mặt trước lá, mặt sau, thân)"),
+    MIXED_HOST_CROPS(400, "Các ảnh không cùng một loài cây. Vui lòng chỉ gửi 2–3 góc của cùng một cây để hệ thống hợp nhất kết quả."),
 
     // ======== CARE SCHEDULE ========
     CARE_SCHEDULE_NOT_FOUND(404, "Care schedule not found"),

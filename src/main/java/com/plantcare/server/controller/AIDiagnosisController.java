@@ -24,12 +24,24 @@ public class AIDiagnosisController {
     private final AIDiagnosisService aiDiagnosisService;
 
     @PostMapping(value = "/diagnose", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Chẩn đoán bệnh cây trồng qua ảnh", description = "Tải ảnh lá cây lên để mô hình AI nhận diện bệnh, kiểm tra chất lượng ảnh, tra cứu phác đồ điều trị và lưu lịch sử.")
+    @Operation(summary = "Chẩn đoán bệnh cây trồng qua ảnh", description = "Tải 1 ảnh hoặc 2–3 góc cùng một cây (mặt trước lá, mặt sau, thân). Hệ thống phân tích song song rồi hợp nhất; từ chối nếu ảnh thuộc loài khác nhau.")
     public ResponseEntity<DiagnosisResponse> diagnose(
-            @RequestParam("imageFile") MultipartFile imageFile,
+            @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
+            @RequestParam(value = "imageFiles", required = false) java.util.List<MultipartFile> imageFiles,
             @RequestParam(value = "plantId", required = false) Integer plantId,
             @RequestParam(value = "saveToProfile", required = false, defaultValue = "false") Boolean saveToProfile) {
-        DiagnosisResponse response = aiDiagnosisService.diagnose(imageFile, plantId, saveToProfile);
+        java.util.List<MultipartFile> files = new java.util.ArrayList<>();
+        if (imageFiles != null) {
+            for (MultipartFile f : imageFiles) {
+                if (f != null && !f.isEmpty()) {
+                    files.add(f);
+                }
+            }
+        }
+        if (files.isEmpty() && imageFile != null && !imageFile.isEmpty()) {
+            files.add(imageFile);
+        }
+        DiagnosisResponse response = aiDiagnosisService.diagnose(files, plantId, saveToProfile);
         return ResponseEntity.ok(response);
     }
 

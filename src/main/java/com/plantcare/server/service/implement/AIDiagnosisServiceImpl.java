@@ -67,22 +67,59 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     @Override
     @Transactional
     public DiagnosisResponse diagnose(MultipartFile imageFile, Integer plantId, Boolean saveToProfile) {
-        log.info("Bat dau qua trinh chan doan benh cay trong AI (saveToProfile={})...", saveToProfile);
+        List<MultipartFile> files = new ArrayList<>();
+        if (imageFile != null) {
+            files.add(imageFile);
+        }
+        return diagnose(files, plantId, saveToProfile);
+    }
 
-        // 1. Kiem tra tinh hop le cua anh (kich thuoc, do sang, do net laplacian)
-        BufferedImage bufferedImage = imageValidationService.validateAndRead(imageFile);
-        boolean leafDetected = imageValidationService.isLeafDetected(bufferedImage);
+    @Override
+    @Transactional
+    public DiagnosisResponse diagnose(List<MultipartFile> imageFiles, Integer plantId, Boolean saveToProfile) {
+        log.info("Bat dau qua trinh chan doan benh cay trong AI (saveToProfile={}, soAnh={})...",
+                saveToProfile, imageFiles == null ? 0 : imageFiles.size());
 
-        // 2. Luu tru anh len Supabase Storage (hoac local)
-        String imageUrl = storageService.uploadImage(imageFile);
+        if (imageFiles == null || imageFiles.isEmpty()) {
+            throw new BusinessException(ErrorCode.IMAGE_EMPTY);
+        }
 
-        // 3. Lay thong tin Plant (neu nguoi dung chi dinh mot cay cu the tu vuon)
+        List<MultipartFile> files = imageFiles.stream()
+                .filter(f -> f != null && !f.isEmpty())
+                .toList();
+        if (files.isEmpty()) {
+            throw new BusinessException(ErrorCode.IMAGE_EMPTY);
+        }
+        if (files.size() > 3) {
+            throw new BusinessException(ErrorCode.TOO_MANY_DIAGNOSIS_IMAGES);
+        }
+
+        List<BufferedImage> bufferedImages = new ArrayList<>();
+        boolean leafDetected = false;
+        for (MultipartFile file : files) {
+            BufferedImage bufferedImage = imageValidationService.validateAndRead(file);
+            bufferedImages.add(bufferedImage);
+            if (imageValidationService.isLeafDetected(bufferedImage)) {
+                leafDetected = true;
+            }
+        }
+
+        String imageUrl = storageService.uploadImage(files.get(0));
+
         final Plant plant = (plantId != null)
                 ? plantRepository.findById(plantId).orElse(null)
                 : null;
 
-        // 4. Suy luan mo hinh ONNX MobileNetV2
-        OnnxInferenceService.InferenceResult inference = onnxInferenceService.infer(bufferedImage);
+        OnnxInferenceService.InferenceResult inference;
+        try {
+            inference = onnxInferenceService.inferMultiAngle(bufferedImages, expectedHostEnglish(plant));
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Loi hop nhat da goc ONNX: {}", e.getMessage(), e);
+            throw new BusinessException(ErrorCode.AI_INFERENCE_FAILED,
+                    e.getMessage() != null ? e.getMessage() : "Không phân tích được bộ ảnh đa góc");
+        }
 
         // 5. Tra cuu hoac khoi tao thong tin benh tu CSDL (Thich ung thong minh theo cay trong vuon)
         Disease disease = resolveDisease(inference.topClass, plant);
@@ -284,6 +321,28 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         return saveHistoryToProfile(historyId, plantId);
     }
 
+    private String expectedHostEnglish(Plant plant) {
+        if (plant == null) {
+            return null;
+        }
+        try {
+            PlantType pt = plant.getPlantType();
+            if (pt != null && pt.getCropCode() != null && !pt.getCropCode().isBlank()) {
+                String code = pt.getCropCode().trim();
+                for (OnnxInferenceService.ClassInfo ci : onnxInferenceService.getAllClasses()) {
+                    if (ci.hostCropEnglish != null && ci.hostCropEnglish.equalsIgnoreCase(code)) {
+                        return ci.hostCropEnglish;
+                    }
+                }
+                String titled = code.substring(0, 1).toUpperCase() + code.substring(1).toLowerCase();
+                return titled;
+            }
+        } catch (Exception e) {
+            log.warn("Không đọc được plantType để đối chiếu loài: {}", e.getMessage());
+        }
+        return null;
+    }
+
     private boolean isPlantMatchingCrop(Plant plant, String hostCropEnglish) {
         if (plant == null || hostCropEnglish == null) {
             return false;
@@ -357,6 +416,14 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         boolean isCropMatch = isPlantMatchingCrop(plant, classInfo.hostCropEnglish);
         PlantType resolvedPlantType = resolvePlantType(plant, classInfo.hostCropEnglish);
 
+        // Ưu tiên đúng 38 lớp PlantVillage đã seed (kể cả alias Tomato__healthy).
+        if (plant == null || isCropMatch) {
+            Disease seeded = findPlantVillageDisease(classInfo.code);
+            if (seeded != null) {
+                return seeded;
+            }
+        }
+
         // Truong hop 1: Cay trung khop voi 14 loai cay nong nghiep trong bo du lieu goc (qua ten cay hoac qua loai cay plant_type)
         if (isCropMatch) {
             String defaultProtocol = classInfo.isHealthy()
@@ -421,8 +488,23 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         return PathogenType.classify(classInfo.pathogenScientificName, classInfo.conditionCode, classInfo.isHealthy()).name();
     }
 
+    private Disease findPlantVillageDisease(String code) {
+        if (code == null || code.isBlank()) {
+            return null;
+        }
+        return diseaseRepository.findByDiseaseCode(code)
+                .or(() -> code.contains("___")
+                        ? diseaseRepository.findByDiseaseCode(code.replace("___", "__"))
+                        : Optional.empty())
+                .orElse(null);
+    }
+
     private Disease getOrCreateDisease(String code, String commonName, String scientificName,
                                        String protocol, String symptoms, String pathogen, SeverityLevel severity) {
+        Disease existing = findPlantVillageDisease(code);
+        if (existing != null) {
+            return existing;
+        }
         return diseaseRepository.findByDiseaseCode(code)
                 .orElseGet(() -> {
                     log.info("Chua co du lieu cho ma benh '{}' trong DB, tao ban ghi moi: {}", code, commonName);
@@ -434,8 +516,6 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
                             .treatmentProtocol(protocol)
                             .pathogenType(pathogen)
                             .severityLevel(severity)
-                            // Dong do AI tu tao khong co noi dung bien soan (detail, anh) nen khong len trang Cam nang;
-                            // benh cua Cam nang chi lay tu diseases-seed.json hoac do admin them
                             .showInGuide(false)
                             .build();
                     return diseaseRepository.save(newDisease);

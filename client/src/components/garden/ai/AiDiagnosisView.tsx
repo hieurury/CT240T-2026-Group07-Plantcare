@@ -195,12 +195,20 @@ export const AiDiagnosisView: React.FC = () => {
   const [plants, setPlants] = useState<PlantDTO[]>([]);
   const [loadingPlants, setLoadingPlants] = useState<boolean>(true);
   const [selectedPlantId, setSelectedPlantId] = useState<number | string>('');
+  const ANGLE_SLOTS = [
+    { key: 'front', label: 'Ảnh 1', hint: 'Gợi ý: mặt trước lá' },
+    { key: 'back', label: 'Ảnh 2', hint: 'Gợi ý: mặt sau lá' },
+    { key: 'stem', label: 'Ảnh 3', hint: 'Gợi ý: thân / góc khác' },
+  ] as const;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
   const [fileName, setFileName] = useState<string>('');
   const [fileSizeText, setFileSizeText] = useState<string>('');
   const [imageSource, setImageSource] = useState<'none' | 'plant' | 'upload'>('none');
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
+  const [angleFiles, setAngleFiles] = useState<(File | null)[]>([null, null, null]);
+  const [anglePreviews, setAnglePreviews] = useState<string[]>(['', '', '']);
+  const [activeAngleSlot, setActiveAngleSlot] = useState<number>(0);
 
   // 2. Scan & Diagnosis State
   const [analyzing, setAnalyzing] = useState(false);
@@ -244,6 +252,7 @@ export const AiDiagnosisView: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoDiagnosedRef = useRef<boolean>(false);
+  const pendingAngleSlotRef = useRef<number>(-1);
 
   // 3 similar diseases
   const similarDiseases: SimilarDisease[] = [
@@ -400,6 +409,7 @@ export const AiDiagnosisView: React.FC = () => {
       setErrorMessage(
         `Cây "${targetPlant.plantName}" chưa có hình ảnh mẫu trong vườn. Vui lòng tải lên ảnh chụp lá cây để bắt đầu chẩn đoán.`
       );
+      pendingAngleSlotRef.current = -1;
       fileInputRef.current?.click();
       return;
     }
@@ -499,79 +509,73 @@ export const AiDiagnosisView: React.FC = () => {
     return plants.find((p) => String(p.id) === String(selectedPlantId)) || null;
   }, [plants, selectedPlantId]);
 
-  // Tự động lấy ảnh từ cây được chọn trong vườn hiển thị lên phần upload (không cần nhấn thủ công "Dùng ảnh cây này")
+  // Liên kết cây: hiện ảnh hồ sơ ở khung upload chính. Không liên kết: để khung trống.
+  // Không tự nhét ảnh hồ sơ vào 3 ô góc (ô góc chỉ do user tải lên).
   useEffect(() => {
     if (!selectedPlantId || selectedPlantId === '0' || selectedPlantId === 0) {
-      if (imageSource === 'plant') {
-        setImagePreviewUrl('');
-        setSelectedFile(null);
-        setFileName('');
-        setFileSizeText('');
-        setImageSource('none');
-        setDiagnosisResult(null);
-        setShowRoiOverlay(false);
-      }
+      setImagePreviewUrl('');
+      setSelectedFile(null);
+      setFileName('');
+      setFileSizeText('');
+      setImageSource('none');
+      setDiagnosisResult(null);
+      setShowRoiOverlay(false);
       return;
     }
 
     const currentPlant = plants.find((p) => String(p.id) === String(selectedPlantId));
     if (!currentPlant) return;
 
-    if (currentPlant.imageUrl && currentPlant.imageUrl.trim()) {
-      const url = normalizeImageUrl(currentPlant.imageUrl.trim());
-      setImagePreviewUrl(url);
-      setFileName(`${currentPlant.plantName || 'anh_cay'}.jpg`);
-      setFileSizeText('Ảnh từ vườn');
-      setImageSource('plant');
-      // CHỈ xóa kết quả nếu cây mới chọn khác với cây đã chẩn đoán
-      setDiagnosisResult((prev) => {
-        if (!prev) return null;
-        if (prev.plantId && Number(prev.plantId) === Number(currentPlant.id)) {
-          return prev;
-        }
-        return null;
-      });
-      setShowRoiOverlay((prev) => {
-        if (!diagnosisResult) return false;
-        if (diagnosisResult.plantId && Number(diagnosisResult.plantId) === Number(currentPlant.id)) {
-          return prev;
-        }
-        return false;
-      });
-      setErrorMessage(null);
-
-      // Preload file ảnh để sẵn sàng cho việc chẩn đoán
-      fetch(url)
-        .then((res) => {
-          if (!res.ok) throw new Error('Fetch failed');
-          return res.blob();
-        })
-        .then((blob) => {
-          const ext = blob.type.includes('png')
-            ? 'png'
-            : blob.type.includes('webp')
-            ? 'webp'
-            : 'jpg';
-          const file = new File([blob], `${currentPlant.plantName || 'leaf'}.${ext}`, {
-            type: blob.type || 'image/jpeg',
-          });
-          setSelectedFile(file);
-        })
-        .catch((err) => {
-          console.warn('Không thể nạp trước tệp ảnh của cây:', err);
-        });
-    } else {
-      // Cây không có ảnh trong vườn
-      if (imageSource === 'plant') {
-        setImagePreviewUrl('');
-        setSelectedFile(null);
-        setFileName('');
-        setFileSizeText('');
-        setImageSource('none');
-        setDiagnosisResult(null);
-        setShowRoiOverlay(false);
+    setDiagnosisResult((prev) => {
+      if (!prev) return null;
+      if (prev.plantId && Number(prev.plantId) === Number(currentPlant.id)) {
+        return prev;
       }
+      return null;
+    });
+    setShowRoiOverlay((prev) => {
+      if (!diagnosisResult) return false;
+      if (diagnosisResult.plantId && Number(diagnosisResult.plantId) === Number(currentPlant.id)) {
+        return prev;
+      }
+      return false;
+    });
+
+    if (!currentPlant.imageUrl || !currentPlant.imageUrl.trim()) {
+      setImagePreviewUrl('');
+      setSelectedFile(null);
+      setFileName('');
+      setFileSizeText('');
+      setImageSource('none');
+      return;
     }
+
+    const url = normalizeImageUrl(currentPlant.imageUrl.trim());
+    setImagePreviewUrl(url);
+    setFileName(`${currentPlant.plantName || 'anh_cay'}.jpg`);
+    setFileSizeText('Ảnh từ vườn');
+    setImageSource('plant');
+    setErrorMessage(null);
+
+    fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error('Fetch failed');
+        return res.blob();
+      })
+      .then((blob) => {
+        const ext = blob.type.includes('png')
+          ? 'png'
+          : blob.type.includes('webp')
+          ? 'webp'
+          : 'jpg';
+        const file = new File([blob], `${currentPlant.plantName || 'leaf'}.${ext}`, {
+          type: blob.type || 'image/jpeg',
+        });
+        setSelectedFile(file);
+      })
+      .catch((err) => {
+        console.warn('Không thể nạp tệp ảnh của cây:', err);
+      });
   }, [selectedPlantId, plants]);
 
   // Kiểm tra tình trạng bệnh từ kết quả AI
@@ -593,20 +597,22 @@ export const AiDiagnosisView: React.FC = () => {
     return score > 1 ? Math.min(100, Math.round(score)) : Math.round(score * 100);
   }, [diagnosisResult]);
 
-  // 2. Xử lý tải ảnh (File input & Drag-and-drop)
-  const processImageFile = (file: File) => {
+  const isValidImageFile = (file: File): boolean => {
     const isImageMime = file.type ? file.type.startsWith('image/') : false;
     const isImageExt = /\.(jpe?g|png|webp|jfif)$/i.test(file.name);
     if (!isImageMime && !isImageExt) {
       setErrorMessage('Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP).');
-      return;
+      return false;
     }
-
     if (file.size > 15 * 1024 * 1024) {
       setErrorMessage('Kích thước ảnh tối đa là 15MB.');
-      return;
+      return false;
     }
+    return true;
+  };
 
+  const processMainImage = (file: File) => {
+    if (!isValidImageFile(file)) return;
     setErrorMessage(null);
     setSelectedFile(file);
     setFileName(file.name);
@@ -616,21 +622,63 @@ export const AiDiagnosisView: React.FC = () => {
     setShowRoiOverlay(false);
     setFeedbackSubmitted(false);
     setFeedback(null);
+    setImagePreviewUrl(URL.createObjectURL(file));
+  };
 
-    // Chỉ chuyển về Chẩn đoán tự do nếu trước đó chưa chọn cây nào trong vườn
-    if (!selectedPlantId || selectedPlantId === '0') {
-      setSelectedPlantId('0');
-    }
-
+  const processImageFileAtSlot = (file: File, slotIndex: number) => {
+    if (!isValidImageFile(file)) return;
+    const slot = Math.min(2, Math.max(0, slotIndex));
+    setErrorMessage(null);
+    setDiagnosisResult(null);
+    setShowRoiOverlay(false);
     const objectUrl = URL.createObjectURL(file);
-    setImagePreviewUrl(objectUrl);
+    setAngleFiles((prev) => {
+      const next = [...prev];
+      next[slot] = file;
+      return next;
+    });
+    setAnglePreviews((prevP) => {
+      const nextP = [...prevP];
+      nextP[slot] = objectUrl;
+      return nextP;
+    });
+    setActiveAngleSlot(slot);
+  };
+
+  const openMainPicker = () => {
+    pendingAngleSlotRef.current = -1;
+    fileInputRef.current?.click();
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      processImageFile(file);
+    const list = e.target.files;
+    if (!list || list.length === 0) return;
+    const files = Array.from(list);
+    const slot = pendingAngleSlotRef.current;
+    if (slot < 0) {
+      processMainImage(files[0]);
+    } else {
+      files.slice(0, 3 - slot).forEach((file, i) => {
+        processImageFileAtSlot(file, Math.min(2, slot + i));
+      });
     }
+    pendingAngleSlotRef.current = -1;
+    e.target.value = '';
+  };
+
+  const clearAngleSlot = (slotIndex: number) => {
+    const slot = Math.min(2, Math.max(0, slotIndex));
+    setAngleFiles((prev) => {
+      const next = [...prev];
+      next[slot] = null;
+      return next;
+    });
+    setAnglePreviews((prevP) => {
+      const nextP = [...prevP];
+      nextP[slot] = '';
+      return nextP;
+    });
+    setErrorMessage(null);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -649,10 +697,9 @@ export const AiDiagnosisView: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      processImageFile(file);
-    }
+    const dropped = e.dataTransfer.files;
+    if (!dropped || dropped.length === 0) return;
+    processMainImage(dropped[0]);
   };
 
   // Nạp ảnh thành File để gửi lên API
@@ -695,6 +742,17 @@ export const AiDiagnosisView: React.FC = () => {
         type: blob.type || 'image/jpeg',
       });
       setSelectedFile(file);
+      setAngleFiles((prev) => {
+        const next = [...prev];
+        next[0] = file;
+        return next;
+      });
+      setAnglePreviews((prev) => {
+        const next = [...prev];
+        next[0] = fullUrl;
+        return next;
+      });
+      setActiveAngleSlot(0);
     } catch (err) {
       console.warn('Không thể chuyển ảnh cây sang file:', err);
     }
@@ -706,7 +764,7 @@ export const AiDiagnosisView: React.FC = () => {
 
     if (!imagePreviewUrl) {
       setErrorMessage('Vui lòng tải lên ảnh lá cây hoặc chọn cây có ảnh trong vườn trước khi chẩn đoán.');
-      fileInputRef.current?.click();
+      openMainPicker();
       return;
     }
 
@@ -725,14 +783,24 @@ export const AiDiagnosisView: React.FC = () => {
         setAnalyzing(false);
         setScanStep(0);
         setErrorMessage('Vui lòng tải lên ảnh lá cây trước khi bắt đầu chẩn đoán.');
-        fileInputRef.current?.click();
+        openMainPicker();
         return;
       }
 
       const plantIdToSend =
         selectedPlantId && Number(selectedPlantId) > 0 ? Number(selectedPlantId) : undefined;
 
-      const res = await gardenApiService.diagnosePlant(fileToUpload, plantIdToSend);
+      const extraFiles = angleFiles.filter((f): f is File => f != null);
+      const filesToSend: File[] = [];
+      if (fileToUpload) filesToSend.push(fileToUpload);
+      extraFiles.forEach((f) => {
+        if (f !== fileToUpload && !filesToSend.includes(f)) {
+          filesToSend.push(f);
+        }
+      });
+      const limited = filesToSend.slice(0, 3);
+
+      const res = await gardenApiService.diagnosePlant(limited, plantIdToSend);
       if (res) {
         const resWithPlant = {
           ...res,
@@ -1197,8 +1265,8 @@ export const AiDiagnosisView: React.FC = () => {
               Thẩm định bệnh bằng AI
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Chọn cây trong vườn hoặc tải ảnh lá cây lên để AI Vision nhận diện mầm bệnh và cung
-              cấp phác đồ điều trị chuẩn khoa học.
+              Chỉ cần 1 ảnh là chẩn đoán được. Thêm tối đa 2 ảnh nữa (cùng một cây) để AI đối chiếu
+              nhiều góc — nhãn ô chỉ là gợi ý, không bắt buộc đúng vị trí.
             </p>
           </div>
 
@@ -1228,8 +1296,68 @@ export const AiDiagnosisView: React.FC = () => {
                   ref={fileInputRef}
                   onChange={handleFileChange}
                   accept="image/jpeg,image/png,image/webp"
+                  multiple
                   className="hidden"
                 />
+
+                <div className="grid grid-cols-3 gap-2">
+                  {ANGLE_SLOTS.map((slot, idx) => {
+                    const preview = anglePreviews[idx];
+                    const filled = !!preview;
+                    return (
+                      <div
+                        key={slot.key}
+                        className={`relative rounded-xl border p-1.5 text-left transition ${
+                          activeAngleSlot === idx
+                            ? 'border-[#00b074] ring-1 ring-[#00b074]/30 bg-emerald-50/50'
+                            : 'border-slate-200 bg-slate-50/70 hover:border-[#00b074]/50'
+                        }`}
+                      >
+                        {filled && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              clearAngleSlot(idx);
+                            }}
+                            className="absolute top-1 right-1 z-10 size-5 rounded-full bg-slate-900/80 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
+                            aria-label={`Xóa ${slot.label}`}
+                            title="Xóa ảnh này"
+                          >
+                            <X size={11} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pendingAngleSlotRef.current = idx;
+                            setActiveAngleSlot(idx);
+                            if (!preview && !analyzing) {
+                              fileInputRef.current?.click();
+                            }
+                          }}
+                          className="w-full text-left cursor-pointer"
+                        >
+                          <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-slate-100 mb-1.5">
+                            {filled ? (
+                              <img src={preview} alt={slot.label} className="h-full w-full object-cover" />
+                            ) : (
+                              <div className="h-full w-full flex items-center justify-center text-slate-400">
+                                <Camera size={16} />
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-[10px] font-bold text-slate-800 leading-tight">{slot.label}</div>
+                          <div className="text-[10px] text-slate-500">{slot.hint}</div>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-slate-500 leading-snug">
+                  Các ô chỉ <strong>khuyến nghị góc chụp</strong>, không kiểm tra bạn đã đặt đúng mặt trước/sau/thân.
+                  Cần ít nhất 1 ảnh; tối đa 3. Ảnh phải của <strong>cùng một cây</strong> — khác loài sẽ bị từ chối hợp nhất.
+                </p>
 
                 {/* Inspection Viewport with Drag-and-Drop & ROI Overlay */}
                 {imagePreviewUrl ? (
@@ -1239,7 +1367,7 @@ export const AiDiagnosisView: React.FC = () => {
                     onDrop={handleDrop}
                     onClick={() => {
                       if (!analyzing) {
-                        fileInputRef.current?.click();
+                        openMainPicker();
                       }
                     }}
                     className={`relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-900 border transition cursor-pointer group ${
@@ -1379,7 +1507,7 @@ export const AiDiagnosisView: React.FC = () => {
                     onDrop={handleDrop}
                     onClick={() => {
                       if (!analyzing) {
-                        fileInputRef.current?.click();
+                        openMainPicker();
                       }
                     }}
                     className={`relative aspect-[4/3] w-full rounded-xl border-2 border-dashed transition cursor-pointer flex flex-col items-center justify-center p-6 text-center group ${
@@ -1416,7 +1544,7 @@ export const AiDiagnosisView: React.FC = () => {
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={() => openMainPicker()}
                         className="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 transition cursor-pointer"
                       >
                         <RefreshCw size={12} />
@@ -1429,7 +1557,7 @@ export const AiDiagnosisView: React.FC = () => {
                     <span className="text-[11px] italic">Chưa chọn ảnh nào</span>
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => openMainPicker()}
                       className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 text-[#00b074] hover:bg-emerald-100 px-3 py-1 text-xs font-semibold transition cursor-pointer"
                     >
                       <UploadCloud size={13} />
@@ -1545,22 +1673,20 @@ export const AiDiagnosisView: React.FC = () => {
                         <div className="pt-1.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
                           <span className="flex items-center gap-1 text-slate-600 font-medium">
                             <CheckCircle2 size={13} className="text-[#00b074] shrink-0" />
-                            <span>Đã tự động lấy ảnh từ vườn</span>
+                            <span>Ảnh hồ sơ đang hiện ở khung chính</span>
                           </span>
-                          {imageSource !== 'plant' && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleUsePlantImage(
-                                  selectedPlant.imageUrl!,
-                                  selectedPlant.plantName
-                                )
-                              }
-                              className="text-[11px] font-semibold text-[#00b074] hover:underline cursor-pointer"
-                            >
-                              Dùng lại ảnh cây này
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUsePlantImage(
+                                selectedPlant.imageUrl!,
+                                selectedPlant.plantName
+                              )
+                            }
+                            className="text-[11px] font-semibold text-[#00b074] hover:underline cursor-pointer"
+                          >
+                            Thêm vào ô góc (tùy chọn)
+                          </button>
                         </div>
                       ) : (
                         <div className="pt-1.5 border-t border-slate-200/60 text-[11px] text-slate-400">
@@ -1647,8 +1773,8 @@ export const AiDiagnosisView: React.FC = () => {
                   <li className="flex items-start gap-2">
                     <CheckCircle2 size={14} className="text-[#ca8a04] shrink-0 mt-0.5" />
                     <span>
-                      <strong className="text-slate-800">Cả 2 mặt lá:</strong> Sâu bọ và ổ nấm
-                      thường tập trung dày đặc ở mặt dưới gân lá.
+                      <strong className="text-slate-800">Nhiều góc (khuyến nghị):</strong> mặt
+                      trước, mặt sau hoặc thân đều được. Sai ô vẫn ổn; chỉ đừng trộn cây khác.
                     </span>
                   </li>
                 </ul>
