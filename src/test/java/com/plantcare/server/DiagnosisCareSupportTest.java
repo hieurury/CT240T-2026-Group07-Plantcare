@@ -104,6 +104,45 @@ class DiagnosisCareSupportTest {
         assertNull(DiagnosisCareSupport.cropWarning(null, true, null));
     }
 
+    @Test
+    void cropWarning_supportedPepperWithMismatchedPrediction_doesNotClaimOutside14Crops() {
+        Plant pepper = Plant.builder().plantName("Cây ớt c").build();
+
+        String warning = DiagnosisCareSupport.cropWarning(pepper, true, false, 42.0f);
+
+        assertNotNull(warning);
+        assertFalse(warning.contains("chưa nằm trong danh mục 14 cây trồng"));
+        assertTrue(warning.contains("danh mục mô hình") || warning.contains("cận"));
+    }
+
+    @Test
+    void cropWarning_weakLeaf_asksForCloserLeafPhoto() {
+        Plant tomato = Plant.builder().plantName("Cà chua").build();
+
+        String warning = DiagnosisCareSupport.cropWarning(tomato, true, 90.0f, true, false, false);
+
+        assertTrue(warning.contains("cận"));
+        assertTrue(warning.contains("lá"));
+    }
+
+    @Test
+    void cropWarning_blurry_warnsButDoesNotReject() {
+        String warning = DiagnosisCareSupport.cropWarning(null, true, 90.0f, false, true, false);
+
+        assertTrue(warning.contains("mờ"));
+        assertTrue(warning.contains("tham khảo") || warning.contains("chụp lại"));
+    }
+
+    @Test
+    void cropWarning_qualityTakesPriorityOverCropMismatch() {
+        Plant kimTien = Plant.builder().plantName("Kim tiền").build();
+
+        String warning = DiagnosisCareSupport.cropWarning(kimTien, false, 10.0f, true, false, true);
+
+        assertTrue(warning.contains("phiến lá") || warning.contains("toàn cây"));
+        assertFalse(warning.contains("14 cây trồng tối ưu"));
+    }
+
     // ---- healthyProtocol ----
 
     @Test

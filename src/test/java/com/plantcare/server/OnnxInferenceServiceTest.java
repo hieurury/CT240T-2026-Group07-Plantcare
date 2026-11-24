@@ -27,15 +27,11 @@ class OnnxInferenceServiceTest {
         g.fillOval(50, 50, 40, 40);
         g.dispose();
 
-        try {
-            OnnxInferenceService.InferenceResult result = onnxInferenceService.infer(sampleImage);
-            assertNotNull(result);
-            assertNotNull(result.topClass);
-            assertTrue(result.confidenceScore > 0);
-            assertFalse(result.topPredictions.isEmpty());
-        } catch (com.plantcare.server.exception.BusinessException e) {
-            assertEquals(com.plantcare.server.exception.ErrorCode.IMAGE_OUT_OF_DISTRIBUTION, e.getErrorCode());
-        }
+        OnnxInferenceService.InferenceResult result = onnxInferenceService.infer(sampleImage);
+        assertNotNull(result);
+        assertNotNull(result.topClass);
+        assertTrue(result.confidenceScore > 0);
+        assertFalse(result.topPredictions.isEmpty());
     }
 
     @Test
@@ -44,6 +40,8 @@ class OnnxInferenceServiceTest {
         assertTrue(OnnxInferenceService.isHostCropMatch("PEPPER", "Pepper"));
         assertTrue(OnnxInferenceService.isHostCropMatch("CORN", "Corn"));
         assertTrue(OnnxInferenceService.isHostCropMatch("Cây Cà Chua", "Tomato"));
+        assertTrue(OnnxInferenceService.isHostCropMatch("Cây ớt c", "Pepper"));
+        assertTrue(OnnxInferenceService.isHostCropMatch("Ớt chuông", "Pepper"));
         assertTrue(OnnxInferenceService.isHostCropMatch("Bắp ngọt", "Corn"));
 
         assertFalse(OnnxInferenceService.isHostCropMatch("TOMATO", "Pepper"));
@@ -162,13 +160,18 @@ class OnnxInferenceServiceTest {
         g.fillOval(50, 50, 40, 40);
         g.dispose();
 
-        try {
-            OnnxInferenceService.InferenceResult result = onnxInferenceService.inferMultiAngle(
-                    java.util.List.of(sampleImage, sampleImage));
-            assertNotNull(result.topClass);
-            assertTrue(result.confidenceScore > 0);
-        } catch (com.plantcare.server.exception.BusinessException e) {
-            assertEquals(com.plantcare.server.exception.ErrorCode.IMAGE_OUT_OF_DISTRIBUTION, e.getErrorCode());
-        }
+        OnnxInferenceService.InferenceResult result = onnxInferenceService.inferMultiAngle(
+                java.util.List.of(sampleImage, sampleImage));
+        assertNotNull(result.topClass);
+        assertTrue(result.confidenceScore > 0);
+    }
+
+    @Test
+    void testCalibrate_LowHostMass_DoesNotThrow() {
+        float[] probs = new float[38];
+        probs[0] = 0.80f; // Apple
+        float[] calibrated = onnxInferenceService.calibrate(probs, "Potato");
+        assertNotNull(calibrated);
+        assertTrue(onnxInferenceService.isDistributionUncertain(probs, "Potato"));
     }
 }

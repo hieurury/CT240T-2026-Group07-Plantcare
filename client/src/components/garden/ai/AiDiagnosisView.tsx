@@ -36,6 +36,7 @@ import { getErrorMessage } from '../../../services/apiClient';
 import ReEvaluation from '../../ai/re-evaluation/ReEvaluation';
 import CarePayloadPanel, { DiagnosisWarningBanner } from './CarePayloadPanel';
 import AiConsultAdviceCard from './AiConsultAdviceCard';
+import { assessImageQuality, mergeQualityHints } from '../../../utils/imageQualityHint';
 
 // Image assets for differential comparison
 import anthracnoseImg from '../../../assets/plant-guide/powdery-mildew.jpg';
@@ -216,6 +217,7 @@ export const AiDiagnosisView: React.FC = () => {
   const [scanStep, setScanStep] = useState<number>(0);
   const [showRoiOverlay, setShowRoiOverlay] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [uploadQualityWarning, setUploadQualityWarning] = useState<string | null>(null);
 
   // 3. Diagnosis Result - Bắt đầu là null
   const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResponseDTO | null>(null);
@@ -518,6 +520,7 @@ export const AiDiagnosisView: React.FC = () => {
       setImageSource('none');
       setDiagnosisResult(null);
       setShowRoiOverlay(false);
+      setUploadQualityWarning(null);
       return;
     }
 
@@ -554,6 +557,7 @@ export const AiDiagnosisView: React.FC = () => {
     setFileSizeText('Ảnh từ vườn');
     setImageSource('plant');
     setErrorMessage(null);
+    setUploadQualityWarning(null);
 
     fetch(url)
       .then((res) => {
@@ -622,6 +626,27 @@ export const AiDiagnosisView: React.FC = () => {
     setFeedback(null);
     setImagePreviewUrl(URL.createObjectURL(file));
   };
+
+  useEffect(() => {
+    const files = [selectedFile, ...angleFiles].filter((f): f is File => f != null);
+    if (files.length === 0) {
+      setUploadQualityWarning(null);
+      return;
+    }
+    let cancelled = false;
+    Promise.all(files.map((f) => assessImageQuality(f)))
+      .then((hints) => {
+        if (!cancelled) {
+          setUploadQualityWarning(mergeQualityHints(hints).message);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setUploadQualityWarning(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFile, angleFiles]);
 
   const processImageFileAtSlot = (file: File, slotIndex: number) => {
     if (!isValidImageFile(file)) return;
@@ -1415,6 +1440,16 @@ export const AiDiagnosisView: React.FC = () => {
                   </div>
                 )}
 
+                {uploadQualityWarning && (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-[#fffbeb] p-3 text-[11px] text-amber-900"
+                  >
+                    <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" />
+                    <p className="leading-snug">{uploadQualityWarning}</p>
+                  </div>
+                )}
+
                 {/* Error banner if any */}
                 {errorMessage && (
                   <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-start gap-2">
@@ -2053,7 +2088,7 @@ export const AiDiagnosisView: React.FC = () => {
                       <span>1. Chuẩn bị ảnh</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
-                      Tự động lấy ảnh cây trong vườn hoặc tải ảnh rõ nét chụp cận cảnh phiến lá.
+                      Tự động lấy ảnh cây trong vườn hoặc tải ảnh rõ nét. Nên chụp cận lá để kết quả tốt nhất.
                     </p>
                   </div>
 

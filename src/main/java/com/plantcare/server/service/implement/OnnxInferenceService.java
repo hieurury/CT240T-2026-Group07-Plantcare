@@ -130,7 +130,8 @@ public class OnnxInferenceService {
         String lower = trimmed.toLowerCase();
         return switch (hostCropEnglish.toLowerCase()) {
             case "tomato" -> lower.contains("cà chua") || lower.contains("tomato");
-            case "pepper" -> lower.contains("ớt") || lower.contains("pepper");
+            case "pepper" -> lower.contains("ớt") || lower.contains("pepper")
+                    || lower.contains("chili") || lower.contains("chilli") || lower.contains("capsicum");
             case "potato" -> lower.contains("khoai tây") || lower.contains("potato");
             case "strawberry" -> lower.contains("dâu tây") || lower.contains("strawberry");
             case "apple" -> lower.contains("táo") || lower.contains("apple");
@@ -208,16 +209,23 @@ public class OnnxInferenceService {
         public final float confidenceScore;
         public final List<PredictionItem> topPredictions;
         public final float[] probabilities;
+        public final boolean distributionUncertain;
 
         public InferenceResult(ClassInfo topClass, float confidenceScore, List<PredictionItem> topPredictions) {
-            this(topClass, confidenceScore, topPredictions, null);
+            this(topClass, confidenceScore, topPredictions, null, false);
         }
 
         public InferenceResult(ClassInfo topClass, float confidenceScore, List<PredictionItem> topPredictions, float[] probabilities) {
+            this(topClass, confidenceScore, topPredictions, probabilities, false);
+        }
+
+        public InferenceResult(ClassInfo topClass, float confidenceScore, List<PredictionItem> topPredictions,
+                               float[] probabilities, boolean distributionUncertain) {
             this.topClass = topClass;
             this.confidenceScore = confidenceScore;
             this.topPredictions = topPredictions;
             this.probabilities = probabilities;
+            this.distributionUncertain = distributionUncertain;
         }
     }
 
@@ -226,7 +234,9 @@ public class OnnxInferenceService {
     }
 
     public InferenceResult infer(BufferedImage originalImage, String expectedHostEnglish) {
-        return resultFromProbabilities(calibrate(computeProbabilities(originalImage), expectedHostEnglish));
+        float[] raw = computeProbabilities(originalImage);
+        boolean uncertain = isDistributionUncertain(raw, expectedHostEnglish);
+        return resultFromProbabilities(calibrate(raw, expectedHostEnglish), uncertain);
     }
 
     /**
@@ -270,7 +280,8 @@ public class OnnxInferenceService {
             avg[i] /= allProbs.size();
         }
 
-        InferenceResult merged = resultFromProbabilities(calibrate(avg, expectedHostEnglish));
+        boolean uncertain = isDistributionUncertain(avg, expectedHostEnglish);
+        InferenceResult merged = resultFromProbabilities(calibrate(avg, expectedHostEnglish), uncertain);
         log.info("Hop nhat {} goc anh, loai chu: {}, ket qua: {} ({}%)",
                 images.size(), tops.get(0).hostCropVietnamese, merged.topClass.code, merged.confidenceScore);
         return merged;
@@ -293,25 +304,34 @@ public class OnnxInferenceService {
                 }
             }
             if (mass < 0.18f) {
-                throw new BusinessException(ErrorCode.IMAGE_OUT_OF_DISTRIBUTION,
-                        "Ảnh không khớp loài đã chọn (" + hostVietnamese(host)
-                                + ") hoặc không phải phiến lá. Chụp cận một lá của đúng cây đó.");
+                log.warn("Xac suat loai {} thap (mass={}) — van chan doan, khong khoa loai", host, mass);
+                return applyHealthyMargin(Arrays.copyOf(probs, probs.length), host);
             }
             for (int i = 0; i < p.length; i++) {
                 p[i] /= mass;
             }
         } else {
             CropMass m = cropMass(p);
-            float max = 0f;
-            for (float v : p) {
-                if (v > max) max = v;
-            }
-            if (max < 0.32f || !m.certain()) {
-                throw new BusinessException(ErrorCode.IMAGE_OUT_OF_DISTRIBUTION);
-            }
             host = m.host;
         }
         return applyHealthyMargin(p, host);
+    }
+
+    public boolean isDistributionUncertain(float[] probs, String expectedHostEnglish) {
+        if (probs == null || probs.length == 0) {
+            return true;
+        }
+        if (expectedHostEnglish != null && !expectedHostEnglish.isBlank()) {
+            float mass = 0f;
+            for (int i = 0; i < probs.length && i < CLASSES.length; i++) {
+                if (expectedHostEnglish.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
+                    mass += probs[i];
+                }
+            }
+            return mass < 0.18f;
+        }
+        CropMass m = cropMass(probs);
+        return maxProb(probs) < 0.32f || !m.certain();
     }
 
     public float[] applyHealthyMargin(float[] p, String host) {
@@ -502,6 +522,10 @@ public class OnnxInferenceService {
     }
 
     private InferenceResult resultFromProbabilities(float[] probs) {
+        return resultFromProbabilities(probs, false);
+    }
+
+    private InferenceResult resultFromProbabilities(float[] probs, boolean distributionUncertain) {
         List<PredictionScore> scores = new ArrayList<>();
         for (int i = 0; i < probs.length; i++) {
             scores.add(new PredictionScore(i, probs[i]));
@@ -527,7 +551,7 @@ public class OnnxInferenceService {
 
         log.info("Ket qua suy luan ONNX: {} ({}) - Do tin cay: {}%",
                 topClass.code, topClass.vietnameseName, topConfidence);
-        return new InferenceResult(topClass, topConfidence, top3, probs);
+        return new InferenceResult(topClass, topConfidence, top3, probs, distributionUncertain);
     }
 
     private float[] computeProbabilities(BufferedImage originalImage) {
