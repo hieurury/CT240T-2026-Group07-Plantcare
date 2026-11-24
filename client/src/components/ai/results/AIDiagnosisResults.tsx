@@ -37,7 +37,6 @@ import type { AdminDiagnosisRow, AdminDiagnosisStatus } from '../../../types/adm
 import { DIAGNOSIS_STATUS_LABELS, buildDiagnosisCsv, buildDiagnosisCsvFilename } from '../../../utils/diagnosisExport';
 import { saveBlob } from '../../../utils/download';
 import { normalizeImageUrl } from '../../../services/gardenService';
-import ExportDiagnosisReportModal from './ExportDiagnosisReportModal';
 
 export interface AIDiagnosisResultsProps {
   className?: string;
@@ -109,7 +108,6 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
 
   const [tab, setTab] = useState<TabKey>('ALL');
   const [keyword, setKeyword] = useState('');
@@ -380,13 +378,6 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
           </Link>
           <button
             type="button"
-            className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-emerald-600 shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-200"
-            onClick={() => setReportOpen(true)}
-          >
-            <span>Xuất ZIP thẩm định</span>
-          </button>
-          <button
-            type="button"
             disabled={exporting}
             className="flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-700 disabled:opacity-60"
             onClick={() => void handleExport()}
@@ -649,8 +640,6 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
           </div>
         )}
       </Modal>
-
-      <ExportDiagnosisReportModal isOpen={reportOpen} onClose={() => setReportOpen(false)} />
     </div>
   );
 }

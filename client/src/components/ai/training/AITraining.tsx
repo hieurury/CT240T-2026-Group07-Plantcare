@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { notification } from 'antd';
 import type { LucideIcon } from 'lucide-react';
 import {
   Download,
@@ -8,19 +7,17 @@ import {
   Flag,
   Percent,
   Database,
-  Loader2,
   Cpu,
 } from 'lucide-react';
 import {
-  exportTrainingDataset,
   fetchAdminDiagnosesPage,
   fetchPendingFeedback,
   type AdminFeedbackRow,
 } from '../../../services/aiFeedbackService';
 import type { AdminDiagnosisRow } from '../../../types/adminDiagnosis';
-import { saveBlob } from '../../../utils/download';
 import DatasetManagement from './DatasetManagement';
 import TrainingHistory from './TrainingHistory';
+import ExportDatasetModal from './ExportDatasetModal';
 
 export interface AITrainingProps {
   defaultTab?: 'datasets' | 'history';
@@ -54,7 +51,7 @@ export default function AITraining({
   const [diagnosisTotal, setDiagnosisTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,30 +89,6 @@ export default function AITraining({
     const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
     return mean > 1 ? mean : mean * 100;
   }, [diagnoses]);
-
-  const handleExport = async () => {
-    if (exporting) return;
-    setExporting(true);
-    try {
-      const result = await exportTrainingDataset();
-      saveBlob(result.blob, result.filename);
-      notification.success({
-        message: 'Đã xuất dataset',
-        description: result.filename,
-        placement: 'topRight',
-        duration: 3,
-      });
-    } catch (e) {
-      notification.error({
-        message: 'Không xuất được tập dữ liệu',
-        description: e instanceof Error ? e.message : 'Vui lòng thử lại.',
-        placement: 'topRight',
-        duration: 4,
-      });
-    } finally {
-      setExporting(false);
-    }
-  };
 
   const kpis: Kpi[] = [
     {
@@ -180,16 +153,11 @@ export default function AITraining({
           </Link>
           <button
             type="button"
-            disabled={exporting}
-            className="flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-700 disabled:opacity-60"
-            onClick={() => void handleExport()}
+            className="flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-700"
+            onClick={() => setExportOpen(true)}
           >
-            {exporting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Download className="h-3.5 w-3.5" />
-            )}
-            <span>{exporting ? 'Đang xuất…' : 'Xuất dataset ZIP'}</span>
+            <Download className="h-3.5 w-3.5" />
+            <span>Xuất dataset ZIP</span>
           </button>
         </div>
       </div>
@@ -236,7 +204,7 @@ export default function AITraining({
             loading={loading}
             activeTab={activeTab}
             onTabChange={setActiveTab}
-            onExport={() => void handleExport()}
+            onExport={() => setExportOpen(true)}
           />
         ) : (
           <TrainingHistory
@@ -248,6 +216,8 @@ export default function AITraining({
           />
         )}
       </div>
+
+      <ExportDatasetModal isOpen={exportOpen} onClose={() => setExportOpen(false)} />
     </div>
   );
 }
