@@ -12,7 +12,6 @@ import {
 import type { TableColumnsType } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { FilterOutlined, SearchOutlined } from '@ant-design/icons';
-import { Download } from 'lucide-react';
 import type { AdminFeedbackRow } from '../../../services/aiFeedbackService';
 import { normalizeImageUrl } from '../../../services/gardenService';
 
@@ -21,7 +20,6 @@ export interface DatasetManagementProps {
   loading?: boolean;
   activeTab?: 'datasets' | 'history';
   onTabChange?: (tab: 'datasets' | 'history') => void;
-  onExport?: () => void;
   className?: string;
 }
 
@@ -45,7 +43,6 @@ export default function DatasetManagement({
   loading = false,
   activeTab = 'datasets',
   onTabChange,
-  onExport,
 }: DatasetManagementProps) {
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
@@ -223,16 +220,6 @@ export default function DatasetManagement({
               disabled={!keyword}
             />
           </Tooltip>
-          {onExport && (
-            <Button
-              type="default"
-              className="ml-auto"
-              icon={<Download className="h-3.5 w-3.5" />}
-              onClick={onExport}
-            >
-              Xuất ZIP
-            </Button>
-          )}
         </div>
 
         <Table<AdminFeedbackRow>

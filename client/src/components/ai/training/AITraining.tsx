@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Download,
   ScanEye,
   Flag,
   Percent,
@@ -17,7 +16,6 @@ import {
 import type { AdminDiagnosisRow } from '../../../types/adminDiagnosis';
 import DatasetManagement from './DatasetManagement';
 import TrainingHistory from './TrainingHistory';
-import ExportDatasetModal from './ExportDatasetModal';
 
 export interface AITrainingProps {
   defaultTab?: 'datasets' | 'history';
@@ -51,7 +49,6 @@ export default function AITraining({
   const [diagnosisTotal, setDiagnosisTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [exportOpen, setExportOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -139,7 +136,7 @@ export default function AITraining({
             Dữ liệu huấn luyện AI
           </h1>
           <p className="text-sm text-slate-600">
-            Thẩm định nhãn từ ca chẩn đoán thật và xuất ZIP để huấn luyện lại mô hình ngoại tuyến.
+            Thẩm định nhãn từ ca chẩn đoán thật để chuẩn bị dữ liệu huấn luyện lại mô hình.
           </p>
         </div>
 
@@ -151,14 +148,6 @@ export default function AITraining({
             <ScanEye className="h-3.5 w-3.5" />
             <span>Kết quả chẩn đoán</span>
           </Link>
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-700"
-            onClick={() => setExportOpen(true)}
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Xuất dataset ZIP</span>
-          </button>
         </div>
       </div>
 
@@ -204,7 +193,6 @@ export default function AITraining({
             loading={loading}
             activeTab={activeTab}
             onTabChange={setActiveTab}
-            onExport={() => setExportOpen(true)}
           />
         ) : (
           <TrainingHistory
@@ -216,8 +204,6 @@ export default function AITraining({
           />
         )}
       </div>
-
-      <ExportDatasetModal isOpen={exportOpen} onClose={() => setExportOpen(false)} />
     </div>
   );
 }

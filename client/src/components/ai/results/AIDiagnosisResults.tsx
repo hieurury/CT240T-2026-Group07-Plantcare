@@ -33,7 +33,7 @@ import {
   fetchAllAdminDiagnoses,
   fetchPendingFeedback,
 } from '../../../services/aiFeedbackService';
-import type { AdminDiagnosisRow, AdminDiagnosisStatus } from '../../../types/adminDiagnosis';
+import type { AdminDiagnosisRow } from '../../../types/adminDiagnosis';
 import { DIAGNOSIS_STATUS_LABELS, buildDiagnosisCsv, buildDiagnosisCsvFilename } from '../../../utils/diagnosisExport';
 import { saveBlob } from '../../../utils/download';
 import { normalizeImageUrl } from '../../../services/gardenService';
@@ -111,7 +111,6 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
 
   const [tab, setTab] = useState<TabKey>('ALL');
   const [keyword, setKeyword] = useState('');
-  const [status, setStatus] = useState<'ALL' | AdminDiagnosisStatus>('ALL');
   const [confidence, setConfidence] = useState<'ALL' | 'LOW' | 'HIGH'>('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -165,7 +164,6 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
       if (tab === 'COMPLETED' && r.diagnosisStatus !== 'COMPLETED') return false;
       if (tab === 'FAILED' && r.diagnosisStatus !== 'FAILED') return false;
       if (tab === 'FEEDBACK' && r.userFeedback !== false) return false;
-      if (status !== 'ALL' && r.diagnosisStatus !== status) return false;
       const pct = confPct(r.confidenceScore);
       if (confidence === 'LOW' && (pct == null || pct >= 70)) return false;
       if (confidence === 'HIGH' && (pct == null || pct < 70)) return false;
@@ -179,7 +177,7 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
       }
       return true;
     });
-  }, [rows, tab, keyword, status, confidence]);
+  }, [rows, tab, keyword, confidence]);
 
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -187,12 +185,11 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
   const start = (currentPage - 1) * pageSize;
   const pageRows = filtered.slice(start, start + pageSize);
 
-  const hasFilter = tab !== 'ALL' || keyword !== '' || status !== 'ALL' || confidence !== 'ALL';
+  const hasFilter = tab !== 'ALL' || keyword !== '' || confidence !== 'ALL';
 
   const resetFilters = () => {
     setTab('ALL');
     setKeyword('');
-    setStatus('ALL');
     setConfidence('ALL');
     setPage(1);
   };
@@ -490,20 +487,6 @@ export default function AIDiagnosisResults({ className = '' }: AIDiagnosisResult
                   setPage(1);
                 }}
                 className="min-w-0 flex-1 sm:max-w-sm"
-              />
-              <Select
-                value={status}
-                className="min-w-[180px]"
-                onChange={(v) => {
-                  setStatus(v);
-                  setPage(1);
-                }}
-                options={[
-                  { value: 'ALL', label: 'Trạng thái: Tất cả' },
-                  { value: 'COMPLETED', label: 'Hoàn tất' },
-                  { value: 'PENDING', label: 'Đang xử lý' },
-                  { value: 'FAILED', label: 'Thất bại' },
-                ]}
               />
               <Select
                 value={confidence}
