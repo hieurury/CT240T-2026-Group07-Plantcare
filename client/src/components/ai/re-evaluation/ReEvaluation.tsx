@@ -15,7 +15,6 @@ import {
   RefreshCw,
   AlertTriangle,
   Camera,
-  Sparkles,
   Clock,
   Info,
   Activity,
@@ -29,10 +28,9 @@ import {
   normalizeImageUrl,
 } from '../../../services/gardenService';
 import { getErrorMessage } from '../../../services/apiClient';
-import { mockReEvaluationData } from '../../../data/mockReEvaluation';
+import CarePayloadPanel from '../../garden/ai/CarePayloadPanel';
 
 export interface ReEvaluationProps {
-  initialData?: typeof mockReEvaluationData;
   plants?: PlantDTO[];
   selectedPlantId?: number | string;
   currentDiagnosis?: DiagnosisResponseDTO | null;
@@ -61,6 +59,9 @@ interface EvaluatedRecord {
   aiConclusion: string;
   recommendedAction: string;
   recommendedPlantStatus: 'HEALTHY' | 'MONITORING' | 'DISEASED';
+  carePayload?: Record<string, unknown> | null;
+  isSupportedCrop?: boolean | null;
+  newDiseaseName?: string;
 }
 
 function formatViDate(dateStr?: string): string {
@@ -113,9 +114,7 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
       ? propSelectedPlantId
       : plantIdParam
       ? Number(plantIdParam)
-      : plants.length > 0
-      ? plants[0].id
-      : ''
+      : '0'
   );
   const selectedPlantId = propSelectedPlantId !== undefined ? propSelectedPlantId : internalPlantId;
 
@@ -368,7 +367,12 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
   const [analyzing, setAnalyzing] = useState<boolean>(false);
   const [scanStep, setScanStep] = useState<number>(0);
   const [evaluatedRecord, setEvaluatedRecord] = useState<EvaluatedRecord | null>(null);
-  const [demoMode, setDemoMode] = useState<boolean>(false);
+  const [careLogStats, setCareLogStats] = useState<{
+    wateringDaysCount: number;
+    targetWateringDays: number;
+    organicSpraysCount: number;
+    complianceScore: number | null;
+  }>({ wateringDaysCount: 0, targetWateringDays: 0, organicSpraysCount: 0, complianceScore: null });
 
   // 5. Status update feedback
   const [statusUpdated, setStatusUpdated] = useState<boolean>(false);
@@ -379,6 +383,71 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
     if (!initialDiagnosisDetail?.createdAt) return 7;
     return getDaysBetween(initialDiagnosisDetail.createdAt);
   }, [initialDiagnosisDetail]);
+
+  useEffect(() => {
+    const plantId = activePlant?.id;
+    if (!plantId) {
+      setCareLogStats({
+        wateringDaysCount: 0,
+        targetWateringDays: Math.max(3, Math.round(daysSinceDiagnosis / 2)),
+        organicSpraysCount: 0,
+        complianceScore: null,
+      });
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const schedules = await gardenApiService.getCareSchedules(Number(plantId));
+        const logsNested = await Promise.all(
+          (schedules || []).map((s) => gardenApiService.getCareLogsBySchedule(s.id).catch(() => []))
+        );
+        if (cancelled) return;
+        const logs = logsNested.flat();
+        const since = initialDiagnosisDetail?.createdAt
+          ? new Date(initialDiagnosisDetail.createdAt).getTime()
+          : 0;
+        const recent = logs.filter((log) => {
+          const t = new Date(log.performedAt || log.createdAt || 0).getTime();
+          return !since || t >= since;
+        });
+        const watering = recent.filter((log) =>
+          /tưới|water/i.test(`${log.healthNote || ''}`)
+        ).length;
+        const sprays = recent.filter((log) =>
+          /phun|spray|thuốc|chế phẩm/i.test(`${log.healthNote || ''}`)
+        ).length;
+        const wateringDaysCount = watering > 0 ? watering : recent.length;
+        const organicSpraysCount = sprays;
+        const targetWateringDays = Math.max(3, Math.round(daysSinceDiagnosis / 2));
+        const targetSprays = Math.max(2, Math.round(daysSinceDiagnosis / 3));
+        const ratio =
+          (Math.min(wateringDaysCount, targetWateringDays) / targetWateringDays +
+            Math.min(organicSpraysCount, targetSprays) / targetSprays) /
+          2;
+        setCareLogStats({
+          wateringDaysCount,
+          targetWateringDays,
+          organicSpraysCount,
+          complianceScore: recent.length === 0 ? null : Math.round(Math.min(100, ratio * 100)),
+        });
+      } catch {
+        if (!cancelled) {
+          setCareLogStats({
+            wateringDaysCount: 0,
+            targetWateringDays: Math.max(3, Math.round(daysSinceDiagnosis / 2)),
+            organicSpraysCount: 0,
+            complianceScore: null,
+          });
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activePlant?.id, daysSinceDiagnosis, initialDiagnosisDetail?.createdAt]);
 
   // Xử lý nạp file ảnh mới từ thiết bị
   const processNewImageFile = (file: File) => {
@@ -399,7 +468,6 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
     setNewFileName(file.name);
     setNewFileSizeText(`${(file.size / (1024 * 1024)).toFixed(1)} MB`);
     setEvaluatedRecord(null);
-    setDemoMode(false);
 
     const objectUrl = URL.createObjectURL(file);
     setNewImagePreview(objectUrl);
@@ -444,7 +512,6 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
       setNewFileName(`${activePlant.plantName}_sau_dieu_tri.jpg`);
       setNewFileSizeText('Ảnh từ vườn');
       setEvaluatedRecord(null);
-      setDemoMode(false);
 
       const response = await fetch(url);
       const blob = await response.blob();
@@ -469,93 +536,108 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
     const isNewHealthy =
       newCode.includes('healthy') ||
       newName.includes('khỏe mạnh') ||
-      newDiag.severityLevel === 'LOW';
+      newName.includes('healthy');
 
-    const plantLabel = activePlant?.plantName || initial.plantName || 'cây trồng';
+    const plantLabel = activePlant?.plantName || initial.plantName || newDiag.plantName || 'cây trồng';
     const diseaseLabel = initial.commonName || 'mầm bệnh ban đầu';
+    const protocol = (newDiag.treatmentProtocol || initial.treatmentProtocol || '').trim();
+    const consultActions = newDiag.aiConsult?.actions?.filter(Boolean).join('. ');
+    const recommendedFromDiag =
+      protocol ||
+      consultActions ||
+      newDiag.aiConsult?.summary ||
+      newDiag.geminiAdvice ||
+      '';
 
-    const targetWatering = Math.max(3, Math.round(daysSinceDiagnosis / 2));
-    const targetSprays = Math.max(2, Math.round(daysSinceDiagnosis / 3));
+    const logs = {
+      wateringDaysCount: careLogStats.wateringDaysCount,
+      targetWateringDays: careLogStats.targetWateringDays || Math.max(3, Math.round(daysSinceDiagnosis / 2)),
+      organicSpraysCount: careLogStats.organicSpraysCount,
+      complianceScore: careLogStats.complianceScore ?? 0,
+    };
 
-    if (isNewHealthy) {
-      const conf = newDiag.confidenceScore != null
+    const confPct =
+      newDiag.confidenceScore != null
         ? newDiag.confidenceScore > 1
           ? Math.round(newDiag.confidenceScore)
           : Math.round(newDiag.confidenceScore * 100)
-        : 94;
+        : 0;
 
-      const reduction = Math.min(96, Math.max(85, Math.round(85 + conf * 0.1)));
-      const overallScore = Math.min(98, Math.max(88, conf));
+    const initSeverity = (initial.severityLevel || 'HIGH').toUpperCase();
+    const curSeverity = (newDiag.severityLevel || (isNewHealthy ? 'LOW' : 'MEDIUM')).toUpperCase();
+    const rank = (s: string) =>
+      s === 'CRITICAL' ? 4 : s === 'HIGH' ? 3 : s === 'MEDIUM' ? 2 : 1;
+    const isReduced = rank(curSeverity) < rank(initSeverity);
 
+    if (isNewHealthy) {
+      const reduction = Math.min(96, Math.max(70, confPct || 80));
       return {
         lesionAreaReductionPct: reduction,
-        overallHealthScore: overallScore,
+        overallHealthScore: Math.min(98, Math.max(80, confPct || 88)),
         recoveryVerdict: 'EXCELLENT_RECOVERY',
         detectedStatus: 'CLEAR_OF_PATHOGEN',
-        previousSeverity: `${initial.severityLevel || 'HIGH'} (Tổn thương diện tích lá)`,
-        currentSeverity: 'LOW (Vết bệnh đã khô sừng hóa, đọt non xanh tốt)',
-        tissueStatus: 'Đã sừng hóa',
-        tissueDesc: 'Tạo màng sáp bảo vệ',
-        careLogCorrelation: {
-          wateringDaysCount: targetWatering,
-          targetWateringDays: targetWatering,
-          organicSpraysCount: targetSprays,
-          complianceScore: 96,
-        },
-        aiConclusion: `Vết bệnh ${diseaseLabel} trên ${plantLabel} đã được khống chế thành công (thu hẹp ~${reduction}% diện tích tổn thương). Bào tử nấm không còn dấu hiệu phát tán sang chồi non mới. Vết sẹo cũ đã khô ráo và sừng hóa an toàn.`,
-        recommendedAction: `Chuyển trạng thái cây sang "Khỏe mạnh" (HEALTHY). Dừng phun chế phẩm đặc trị, chuyển sang bổ sung phân hữu cơ vi sinh bón gốc định kỳ để nuôi dưỡng tán lá.`,
+        previousSeverity: `${initial.severityLevel || 'HIGH'}`,
+        currentSeverity: `${newDiag.severityLevel || 'LOW'} — ${newDiag.commonName || 'Khỏe mạnh'}`,
+        tissueStatus: 'Đã phục hồi',
+        tissueDesc: newDiag.commonName || 'Không còn mầm bệnh nhận diện được',
+        careLogCorrelation: logs,
+        aiConclusion:
+          newDiag.aiConsult?.summary ||
+          `Ca thẩm định lại trên ${plantLabel}: ${newDiag.commonName || 'lá khỏe'}. So với ca trước (${diseaseLabel}), mô hình không còn nhận mầm bệnh.`,
+        recommendedAction:
+          recommendedFromDiag ||
+          'Chuyển hồ sơ cây sang Khỏe mạnh (HEALTHY) và duy trì lịch chăm sóc theo loài.',
         recommendedPlantStatus: 'HEALTHY',
+        carePayload: newDiag.carePayload,
+        isSupportedCrop: newDiag.isSupportedCrop,
+        newDiseaseName: newDiag.commonName,
       };
     }
-
-    // Trường hợp mầm bệnh vẫn còn nhưng giảm nhẹ
-    const initSeverity = (initial.severityLevel || 'HIGH').toUpperCase();
-    const curSeverity = (newDiag.severityLevel || 'MEDIUM').toUpperCase();
-    const isReduced =
-      (initSeverity === 'CRITICAL' && curSeverity !== 'CRITICAL') ||
-      (initSeverity === 'HIGH' && (curSeverity === 'MEDIUM' || curSeverity === 'LOW'));
 
     if (isReduced) {
       return {
-        lesionAreaReductionPct: 58,
-        overallHealthScore: 72,
+        lesionAreaReductionPct: 50,
+        overallHealthScore: Math.min(80, Math.max(55, confPct || 70)),
         recoveryVerdict: 'MODERATE_RECOVERY',
         detectedStatus: 'MINOR_RESIDUAL',
-        previousSeverity: `${initial.severityLevel || 'HIGH'} (Tổn thương diện tích lá)`,
-        currentSeverity: `${newDiag.severityLevel || 'MEDIUM'} (Vết bệnh thu hẹp, còn vết mờ nhẹ)`,
+        previousSeverity: `${initial.severityLevel || 'HIGH'} — ${diseaseLabel}`,
+        currentSeverity: `${newDiag.severityLevel || 'MEDIUM'} — ${newDiag.commonName || diseaseLabel}`,
         tissueStatus: 'Đang liền sẹo',
-        tissueDesc: 'Giảm tiết dịch nhớt',
-        careLogCorrelation: {
-          wateringDaysCount: Math.max(2, targetWatering - 1),
-          targetWateringDays: targetWatering,
-          organicSpraysCount: targetSprays,
-          complianceScore: 84,
-        },
-        aiConclusion: `Vết bệnh ${diseaseLabel} trên ${plantLabel} có dấu hiệu thuyên giảm rõ rệt so với ban đầu. Tuy nhiên, mô lá vẫn còn dấu vết vi sinh vật hoạt động ở mật độ thấp, cần tiếp tục phác đồ điều trị.`,
-        recommendedAction: `Chuyển trạng thái cây sang "Cần chú ý" (MONITORING). Tiếp tục phun chế phẩm sinh học thêm 5 - 7 ngày, giữ tán lá luôn khô thoáng và hạn chế tưới đẫm vào chiều muộn.`,
+        tissueDesc: newDiag.commonName || 'Còn dấu vết bệnh nhẹ',
+        careLogCorrelation: logs,
+        aiConclusion:
+          newDiag.aiConsult?.summary ||
+          `Vết bệnh ${diseaseLabel} trên ${plantLabel} thuyên giảm (${initSeverity} → ${curSeverity}). Kết quả mới: ${newDiag.commonName || 'còn tổn thương nhẹ'}.`,
+        recommendedAction:
+          recommendedFromDiag ||
+          'Giữ trạng thái Cần chú ý (MONITORING) và tiếp tục phác đồ điều trị hiện tại.',
         recommendedPlantStatus: 'MONITORING',
+        carePayload: newDiag.carePayload,
+        isSupportedCrop: newDiag.isSupportedCrop,
+        newDiseaseName: newDiag.commonName,
       };
     }
 
-    // Trường hợp mầm bệnh vẫn còn hoạt động mạnh
     return {
-      lesionAreaReductionPct: 15,
-      overallHealthScore: 45,
+      lesionAreaReductionPct: 10,
+      overallHealthScore: Math.min(55, Math.max(30, confPct || 45)),
       recoveryVerdict: 'ACTIVE_INFECTION',
       detectedStatus: 'ACTIVE_INFECTION',
-      previousSeverity: `${initial.severityLevel || 'HIGH'} (Tổn thương diện tích lá)`,
-      currentSeverity: `${newDiag.severityLevel || 'HIGH'} (Mầm bệnh vẫn còn hoạt động)`,
-      tissueStatus: 'Chưa sừng hóa',
-      tissueDesc: 'Còn ổ nấm hoạt tính',
-      careLogCorrelation: {
-        wateringDaysCount: Math.max(1, targetWatering - 2),
-        targetWateringDays: targetWatering,
-        organicSpraysCount: Math.max(1, targetSprays - 1),
-        complianceScore: 65,
-      },
-      aiConclusion: `Mô hình nhận diện mầm bệnh ${newDiag.commonName || diseaseLabel} vẫn đang phát triển trên phiến lá. Phác đồ điều trị vừa qua chưa đạt hiệu quả tối ưu.`,
-      recommendedAction: `Duy trì trạng thái "Nhiễm bệnh" (DISEASED). Cần cách ly cây ngay để tránh lây chéo, cắt tỉa toàn bộ lá bệnh nặng và tham khảo ý kiến chuyên gia để đổi hoạt chất đặc trị.`,
+      previousSeverity: `${initial.severityLevel || 'HIGH'} — ${diseaseLabel}`,
+      currentSeverity: `${newDiag.severityLevel || 'HIGH'} — ${newDiag.commonName || diseaseLabel}`,
+      tissueStatus: 'Còn hoạt tính',
+      tissueDesc: newDiag.commonName || 'Mầm bệnh vẫn nhận diện được',
+      careLogCorrelation: logs,
+      aiConclusion:
+        newDiag.aiConsult?.summary ||
+        `Thẩm định lại trên ${plantLabel} vẫn nhận ${newDiag.commonName || diseaseLabel}. Phác đồ trước chưa đủ để khống chế.`,
+      recommendedAction:
+        recommendedFromDiag ||
+        'Giữ trạng thái Nhiễm bệnh (DISEASED) và áp dụng phác đồ điều trị từ kết quả chẩn đoán mới.',
       recommendedPlantStatus: 'DISEASED',
+      carePayload: newDiag.carePayload,
+      isSupportedCrop: newDiag.isSupportedCrop,
+      newDiseaseName: newDiag.commonName,
     };
   };
 
@@ -600,12 +682,12 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
       const plantIdToSend =
         activePlant?.id ||
         (initialDiagnosisDetail?.plantId ? Number(initialDiagnosisDetail.plantId) : undefined);
+      const linked = Boolean(plantIdToSend && Number(plantIdToSend) > 0);
 
-      const res = await gardenApiService.diagnosePlant(fileToUpload, plantIdToSend);
+      const res = await gardenApiService.diagnosePlant(fileToUpload, plantIdToSend, linked);
       if (res) {
         const evaluation = computeEvaluation(initialDiagnosisDetail, res);
         setEvaluatedRecord(evaluation);
-        setDemoMode(false);
 
         // Scroll tới phần báo cáo kết quả
         setTimeout(() => {
@@ -624,51 +706,6 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
       clearTimeout(timer2);
       setAnalyzing(false);
       setScanStep(0);
-    }
-  };
-
-  // Nạp dữ liệu mẫu demo để người dùng/thầy cô có thể kiểm thử toàn bộ giao diện mà không cần chụp ảnh
-  const handleLoadDemoData = () => {
-    setDemoMode(true);
-    setErrorMessage(null);
-    setNewImagePreview(mockReEvaluationData.newImageUrl);
-    setNewFileName('Anh_mau_sau_dieu_tri.jpg');
-    setNewFileSizeText('Ảnh mẫu kiểm định');
-
-    setEvaluatedRecord({
-      lesionAreaReductionPct: mockReEvaluationData.lesionAreaReductionPct,
-      overallHealthScore: mockReEvaluationData.overallHealthScore,
-      recoveryVerdict: 'EXCELLENT_RECOVERY',
-      detectedStatus: 'CLEAR_OF_PATHOGEN',
-      previousSeverity: mockReEvaluationData.previousSeverity,
-      currentSeverity: mockReEvaluationData.currentSeverity,
-      tissueStatus: 'Đã sừng hóa',
-      tissueDesc: 'Tạo màng sáp bảo vệ',
-      careLogCorrelation: {
-        wateringDaysCount: mockReEvaluationData.careLogCorrelation.wateringDaysCount,
-        targetWateringDays: mockReEvaluationData.careLogCorrelation.targetWateringDays,
-        organicSpraysCount: mockReEvaluationData.careLogCorrelation.organicSpraysCount,
-        complianceScore: mockReEvaluationData.careLogCorrelation.complianceScore,
-      },
-      aiConclusion: mockReEvaluationData.aiConclusion,
-      recommendedAction: mockReEvaluationData.recommendedAction,
-      recommendedPlantStatus: 'HEALTHY',
-    });
-
-    if (!initialDiagnosisDetail) {
-      setCustomSelectedDetail({
-        historyId: 10492,
-        originalImageUrl: mockReEvaluationData.initialDiagnosis.imageUrl,
-        thumbnailUrl: mockReEvaluationData.initialDiagnosis.imageUrl,
-        commonName: mockReEvaluationData.initialDiagnosis.disease.commonName,
-        scientificName: mockReEvaluationData.initialDiagnosis.disease.scientificName,
-        severityLevel: mockReEvaluationData.initialDiagnosis.disease.severityLevel,
-        confidenceScore: mockReEvaluationData.initialDiagnosis.confidenceScore,
-        createdAt: '2026-09-30T14:30:00',
-        plantName: mockReEvaluationData.plantName,
-        symptoms: mockReEvaluationData.initialDiagnosis.disease.symptoms,
-      });
-      setUserSelectedHistoryId(10492);
     }
   };
 
@@ -743,16 +780,6 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
           </p>
         </div>
 
-        {/* Action Button: Dùng thử dữ liệu mẫu demo nếu cần */}
-        <button
-          type="button"
-          onClick={handleLoadDemoData}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
-          title="Nạp nhanh ca kiểm định mẫu với đầy đủ hình ảnh và chỉ số phục hồi"
-        >
-          <Sparkles size={13} className="text-[#00b074]" />
-          <span>{demoMode ? 'Đang xem dữ liệu mẫu' : 'Xem ca thẩm định mẫu'}</span>
-        </button>
       </div>
 
       {/* Selector: Chọn cây trong vườn & Ca chẩn đoán ban đầu */}
@@ -766,36 +793,32 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
             >
               <span className="flex items-center gap-1.5">
                 <Sprout size={14} className="text-[#00b074]" />
-                <span>Cây cần thẩm định lại trong vườn:</span>
+                <span>Liên kết cây trong vườn của bạn</span>
               </span>
               <span className="text-[11px] text-slate-400 font-normal">
                 {plants.length} cây có sẵn
               </span>
             </label>
 
-            {plants.length > 0 ? (
-              <select
-                id="select-plant-reeval"
-                value={selectedPlantId}
-                onChange={(e) => handleSelectPlant(e.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00b074]/30 cursor-pointer"
-              >
-                {plants.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.plantName} {p.location ? `(${p.location})` : ''} - Trạng thái:{' '}
-                    {p.healthStatus === 'DISEASED'
-                      ? 'Nhiễm bệnh'
-                      : p.healthStatus === 'MONITORING'
-                      ? 'Cần chú ý'
-                      : 'Khỏe mạnh'}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div className="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center text-xs text-slate-500">
-                Chưa có cây trong Vườn cây của tôi
-              </div>
-            )}
+            <select
+              id="select-plant-reeval"
+              value={selectedPlantId === undefined || selectedPlantId === null ? '0' : String(selectedPlantId)}
+              onChange={(e) => handleSelectPlant(e.target.value)}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00b074]/30 cursor-pointer"
+            >
+              {plants.length > 0 ? (
+                <>
+                  <option value="0">-- Không liên kết (Thẩm định tự do) --</option>
+                  {plants.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.plantName} {p.location ? `(${p.location})` : ''}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <option value="0">-- Chưa có cây trong Vườn cây của tôi --</option>
+              )}
+            </select>
           </div>
 
           {/* Cột chọn ca chẩn đoán ban đầu (Trước điều trị) */}
@@ -861,17 +884,27 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
           </div>
         </div>
 
-        {/* Selected Plant Mini Info Bar */}
-        {activePlant && (
+        {activePlant ? (
           <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-slate-600">
-              <span className="font-semibold text-slate-800">{activePlant.plantName}</span>
-              <span>&bull;</span>
-              <span>{activePlant.location || 'Trong vườn'}</span>
-              <span>&bull;</span>
-              <span className="text-slate-400">
-                {activePlant.plantingDate ? `Trồng ngày: ${activePlant.plantingDate}` : 'Đang theo dõi'}
-              </span>
+            <div className="flex items-center gap-2.5 min-w-0 text-slate-600">
+              {activePlant.imageUrl ? (
+                <img
+                  src={normalizeImageUrl(activePlant.imageUrl)}
+                  alt={activePlant.plantName}
+                  className="size-10 rounded-lg object-cover border border-slate-200 shrink-0"
+                />
+              ) : (
+                <div className="size-10 rounded-lg bg-emerald-100 text-[#00b074] flex items-center justify-center shrink-0">
+                  <Sprout size={18} />
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="font-semibold text-slate-800 truncate">{activePlant.plantName}</div>
+                <div className="text-[11px] text-slate-500 truncate">
+                  {activePlant.location || 'Trong vườn'}
+                  {activePlant.plantingDate ? ` • Trồng: ${activePlant.plantingDate}` : ''}
+                </div>
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
@@ -895,6 +928,10 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
               </span>
             </div>
           </div>
+        ) : (
+          <p className="pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+            Không liên kết cây: thẩm định tự do, không ghi vào hồ sơ vườn.
+          </p>
         )}
       </div>
 
@@ -979,7 +1016,7 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                           : 'Chưa có dữ liệu chẩn đoán ban đầu'}
                       </p>
                       <p className="text-[11px] text-rose-600/90 mt-0.5 max-w-[280px]">
-                        Hãy quét và nhấn &ldquo;Lưu vào hồ sơ&rdquo; tại &ldquo;Thẩm định bệnh bằng AI&rdquo; để thiết lập mốc so sánh trước điều trị.
+                        Chọn cây trong vườn rồi chạy thẩm định AI (ảnh các góc thuộc cây đó) để có mốc so sánh trước điều trị.
                       </p>
                     </div>
                     {onNavigateToDiagnose && (
@@ -1296,7 +1333,9 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                     <span>Tuân thủ phác đồ</span>
                   </div>
                   <div className="text-xs font-bold text-slate-900">
-                    {evaluatedRecord.careLogCorrelation.complianceScore}% (Rất tốt)
+                    {evaluatedRecord.careLogCorrelation.complianceScore > 0
+                      ? `${evaluatedRecord.careLogCorrelation.complianceScore}%`
+                      : 'Chưa có nhật ký'}
                   </div>
                   <div className="text-[10px] text-slate-500">
                     Tưới {evaluatedRecord.careLogCorrelation.wateringDaysCount}/
@@ -1356,6 +1395,15 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                   <strong className="text-slate-800">Khuyến nghị chăm sóc tiếp theo: </strong>
                   {evaluatedRecord.recommendedAction}
                 </div>
+                {evaluatedRecord.carePayload && (
+                  <div className="pt-2">
+                    <CarePayloadPanel
+                      carePayload={evaluatedRecord.carePayload}
+                      isSupportedCrop={evaluatedRecord.isSupportedCrop}
+                      compact
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Bottom Action Bar */}
@@ -1363,10 +1411,11 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                 <div className="text-xs text-slate-500">
                   {activePlant ? (
                     <span>
-                      Áp dụng cho cây: <strong>{activePlant.plantName}</strong>
+                      Thẩm định chưa đổi hồ sơ. Bấm để lưu trạng thái cho{' '}
+                      <strong>{activePlant.plantName}</strong>.
                     </span>
                   ) : (
-                    <span>Cập nhật cho hồ sơ cá nhân</span>
+                    <span>Chưa liên kết cây — không lưu trạng thái vào vườn.</span>
                   )}
                 </div>
 
@@ -1383,7 +1432,7 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
 
                   <button
                     type="button"
-                    disabled={isUpdatingStatus}
+                    disabled={isUpdatingStatus || !activePlant}
                     onClick={() => handleUpdateStatus(evaluatedRecord.recommendedPlantStatus)}
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#0e3a2f] hover:bg-[#134e3f] active:scale-98 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
                   >
@@ -1394,10 +1443,10 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                     )}
                     <span>
                       {evaluatedRecord.recommendedPlantStatus === 'HEALTHY'
-                        ? 'Xác nhận cây đã Khỏe mạnh (HEALTHY)'
+                        ? 'Lưu vào vườn: Khỏe mạnh'
                         : evaluatedRecord.recommendedPlantStatus === 'MONITORING'
-                        ? 'Cập nhật Cần chăm sóc (MONITORING)'
-                        : 'Giữ trạng thái Nhiễm bệnh (DISEASED)'}
+                        ? 'Lưu vào vườn: Cần chú ý'
+                        : 'Lưu vào vườn: Nhiễm bệnh'}
                     </span>
                   </button>
                 </div>
@@ -1417,7 +1466,7 @@ export const ReEvaluation: React.FC<ReEvaluationProps> = ({
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
                   {newImagePreview
                     ? 'Ảnh lá cây sau điều trị đã được nạp sẵn sàng. Nhấn nút "Thẩm định tiến độ phục hồi bằng AI →" ở cột bên trái để AI phân tích mức độ liền sẹo và phục hồi.'
-                    : 'Tải lên ảnh chụp cận cảnh phiến lá sau thời gian điều trị hoặc nhấn "Xem ca thẩm định mẫu" ở trên để kiểm tra kết quả thẩm định phục hồi.'}
+                    : 'Tải lên ảnh chụp cận cảnh phiến lá sau thời gian điều trị, chọn cây trong vườn nếu muốn ghi vào hồ sơ, rồi nhấn thẩm định.'}
                 </p>
               </div>
 

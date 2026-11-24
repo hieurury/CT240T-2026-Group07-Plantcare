@@ -239,9 +239,8 @@ class AIDiagnosisControllerTest {
         mockMvc.perform(multipart("/ai/diagnose")
                         .file(file)
                         .param("plantId", String.valueOf(caChua.getId())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.plantName").value("Bé Cà Chua Ban Công"))
-                .andExpect(jsonPath("$.carePayload").isNotEmpty());
+                // Ảnh synthetic không phải lá cà chua thật → từ chối OOD thay vì gán bệnh sai
+                .andExpect(status().isBadRequest());
     }
 
     @Test

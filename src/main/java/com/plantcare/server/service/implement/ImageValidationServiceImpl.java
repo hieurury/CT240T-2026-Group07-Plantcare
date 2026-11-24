@@ -114,10 +114,11 @@ public class ImageValidationServiceImpl implements ImageValidationService {
                 int b = rgb & 0xFF;
 
                 // Mau xanh cay (greenish) hoac vang/nau benh cay (yellow/brown)
-                boolean isGreenish = (g > r && g > b) || (g >= 50 && (float) g / (r + b + 1) > 0.4f);
-                boolean isYellowBrown = (r > 60 && g > 50 && b < 120 && Math.abs(r - g) < 60);
+                // Chỉ tính xanh lá; vàng/nâu củ khoai, đất, tường dễ vượt ngưỡng cũ.
+                boolean isGreenish = (g > r + 8 && g > b + 8 && g >= 45)
+                        || (g >= 70 && g >= r && (float) g / (r + b + 1) > 0.48f);
 
-                if (isGreenish || isYellowBrown) {
+                if (isGreenish) {
                     plantColorPixels++;
                 }
             }
@@ -127,8 +128,7 @@ public class ImageValidationServiceImpl implements ImageValidationService {
         double plantRatio = (double) plantColorPixels / totalPixels;
         log.info("Ty le mau thuc vat trong anh: {}%", Math.round(plantRatio * 100));
 
-        // Neu ty le mau thuc vat > 15% thi xem nhu co chua vung la
-        return plantRatio >= 0.15;
+        return plantRatio >= 0.12;
     }
 
     private boolean hasAllowedExtension(String filename) {

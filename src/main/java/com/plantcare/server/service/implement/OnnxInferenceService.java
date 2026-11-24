@@ -222,7 +222,11 @@ public class OnnxInferenceService {
     }
 
     public InferenceResult infer(BufferedImage originalImage) {
-        return resultFromProbabilities(computeProbabilities(originalImage));
+        return infer(originalImage, null);
+    }
+
+    public InferenceResult infer(BufferedImage originalImage, String expectedHostEnglish) {
+        return resultFromProbabilities(calibrate(computeProbabilities(originalImage), expectedHostEnglish));
     }
 
     /**
@@ -240,7 +244,7 @@ public class OnnxInferenceService {
             throw new BusinessException(ErrorCode.TOO_MANY_DIAGNOSIS_IMAGES);
         }
         if (images.size() == 1) {
-            return infer(images.get(0));
+            return infer(images.get(0), expectedHostEnglish);
         }
 
         // OrtSession không an toàn khi run() song song trên thread pool; suy luận lần lượt trên request thread.
@@ -266,10 +270,84 @@ public class OnnxInferenceService {
             avg[i] /= allProbs.size();
         }
 
-        InferenceResult merged = resultFromProbabilities(avg);
+        InferenceResult merged = resultFromProbabilities(calibrate(avg, expectedHostEnglish));
         log.info("Hop nhat {} goc anh, loai chu: {}, ket qua: {} ({}%)",
                 images.size(), tops.get(0).hostCropVietnamese, merged.topClass.code, merged.confidenceScore);
         return merged;
+    }
+
+    /**
+     * Giới hạn xác suất theo loài đã chọn (nếu có) và thiên vị lớp healthy khi bệnh không rõ.
+     * Softmax 38 lớp luôn chọn một bệnh — ảnh củ/OOD và cây khỏe dễ bị gán Tomato/Apple bệnh.
+     */
+    public float[] calibrate(float[] probs, String expectedHostEnglish) {
+        float[] p = Arrays.copyOf(probs, probs.length);
+        String host = expectedHostEnglish;
+        if (host != null && !host.isBlank()) {
+            float mass = 0f;
+            for (int i = 0; i < p.length && i < CLASSES.length; i++) {
+                if (host.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
+                    mass += p[i];
+                } else {
+                    p[i] = 0f;
+                }
+            }
+            if (mass < 0.18f) {
+                throw new BusinessException(ErrorCode.IMAGE_OUT_OF_DISTRIBUTION,
+                        "Ảnh không khớp loài đã chọn (" + hostVietnamese(host)
+                                + ") hoặc không phải phiến lá. Chụp cận một lá của đúng cây đó.");
+            }
+            for (int i = 0; i < p.length; i++) {
+                p[i] /= mass;
+            }
+        } else {
+            CropMass m = cropMass(p);
+            float max = 0f;
+            for (float v : p) {
+                if (v > max) max = v;
+            }
+            if (max < 0.32f || !m.certain()) {
+                throw new BusinessException(ErrorCode.IMAGE_OUT_OF_DISTRIBUTION);
+            }
+            host = m.host;
+        }
+        return applyHealthyMargin(p, host);
+    }
+
+    public float[] applyHealthyMargin(float[] p, String host) {
+        if (host == null || host.isBlank()) {
+            return p;
+        }
+        int healthyIdx = -1;
+        float diseaseBest = -1f;
+        for (int i = 0; i < CLASSES.length && i < p.length; i++) {
+            if (!host.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
+                continue;
+            }
+            if (CLASSES[i].healthy) {
+                healthyIdx = i;
+            } else if (p[i] > diseaseBest) {
+                diseaseBest = p[i];
+            }
+        }
+        if (healthyIdx < 0) {
+            return p;
+        }
+        float h = p[healthyIdx];
+        // PlantVillage lệch bệnh (nhiều lớp bệnh / 1 lớp khỏe): chỉ kết luận bệnh khi vượt healthy rõ.
+        if (diseaseBest < 0.50f || diseaseBest - h < 0.18f) {
+            p[healthyIdx] = Math.max(h, diseaseBest + 0.08f);
+            float sum = 0f;
+            for (float v : p) {
+                sum += v;
+            }
+            if (sum > 0f) {
+                for (int i = 0; i < p.length; i++) {
+                    p[i] /= sum;
+                }
+            }
+        }
+        return p;
     }
 
     /**
@@ -292,12 +370,12 @@ public class OnnxInferenceService {
         }
 
         boolean certain() {
-            return top >= 0.35f && (top - second) >= 0.10f;
+            return top >= 0.45f && (top - second) >= 0.15f;
         }
 
-        /** Đủ rõ loài để so sánh giữa các ảnh (thấp hơn certain, bắt nho vs táo). */
+        /** Đủ rõ loài để so sánh giữa các ảnh. Ngưỡng thấp khiến ảnh OOD (củ khoai) bị gán cà chua vs táo. */
         boolean distinct() {
-            return top >= 0.22f && (top - second) >= 0.06f;
+            return top >= 0.40f && (top - second) >= 0.12f;
         }
     }
 
@@ -324,25 +402,46 @@ public class OnnxInferenceService {
         return new CropMass(topHost, top, second);
     }
 
+    /** Ngưỡng tin cậy top-1 mới kết luận loài để so sánh giữa các ảnh. */
+    static final float MIXED_TOP1_CONF = 0.40f;
+
+    private static float maxProb(float[] p) {
+        float m = 0f;
+        for (float v : p) {
+            if (v > m) m = v;
+        }
+        return m;
+    }
+
     private void assertSameHostCrop(List<float[]> allProbs, List<ClassInfo> tops, String expectedHostEnglish) {
-        List<CropMass> masses = allProbs.stream().map(this::cropMass).toList();
+        // Dùng top-1 (loài mô hình vừa nhận), không dùng crop-mass:
+        // cà chua có 10 lớp bệnh nên mass dễ thắng dù top-1 đúng là khoai/táo.
         Set<String> distinctHosts = new LinkedHashSet<>();
-        for (CropMass m : masses) {
-            if (m.distinct()) {
-                distinctHosts.add(m.host.trim().toLowerCase());
+        for (int i = 0; i < tops.size(); i++) {
+            if (maxProb(allProbs.get(i)) >= MIXED_TOP1_CONF && tops.get(i).hostCropEnglish != null) {
+                distinctHosts.add(tops.get(i).hostCropEnglish.trim().toLowerCase());
             }
         }
 
         String expected = expectedHostEnglish == null ? null : expectedHostEnglish.trim().toLowerCase();
         boolean mixed;
         if (expected != null && !expected.isBlank()) {
-            long foreign = masses.stream()
-                    .filter(m -> m.distinct() && !m.host.trim().equalsIgnoreCase(expected))
-                    .count();
-            long matching = masses.stream()
-                    .filter(m -> m.host.trim().equalsIgnoreCase(expected) && m.top >= 0.18f)
-                    .count();
-            mixed = (foreign >= 1 && matching >= 1) || distinctHosts.size() > 1;
+            // Cây vườn đã khóa loài: chỉ báo mixed khi CÓ ảnh đúng loài lẫn ảnh loài khác.
+            // Hai ảnh OOD (củ khoai → cà chua vs táo) không được gọi là "nhiều loài".
+            long foreign = 0;
+            long matching = 0;
+            for (int i = 0; i < tops.size(); i++) {
+                if (maxProb(allProbs.get(i)) < MIXED_TOP1_CONF) {
+                    continue;
+                }
+                String h = tops.get(i).hostCropEnglish;
+                if (h != null && h.equalsIgnoreCase(expected)) {
+                    matching++;
+                } else {
+                    foreign++;
+                }
+            }
+            mixed = foreign >= 1 && matching >= 1;
         } else {
             mixed = distinctHosts.size() > 1;
         }
@@ -350,14 +449,32 @@ public class OnnxInferenceService {
             return;
         }
         List<String> parts = new ArrayList<>();
-        for (int i = 0; i < masses.size(); i++) {
-            CropMass m = masses.get(i);
-            parts.add("ảnh " + (i + 1) + ": " + hostVietnamese(m.host)
-                    + (m.distinct() ? "" : " (không chắc)"));
+        for (int i = 0; i < tops.size(); i++) {
+            float conf = maxProb(allProbs.get(i));
+            String name = tops.get(i).hostCropVietnamese;
+            if (conf < MIXED_TOP1_CONF) {
+                parts.add("ảnh " + (i + 1) + ": chưa rõ loài");
+            } else {
+                parts.add("ảnh " + (i + 1) + ": " + name);
+            }
         }
         throw new BusinessException(ErrorCode.MIXED_HOST_CROPS,
                 "Phát hiện nhiều loài cây khác nhau trong bộ ảnh (" + String.join("; ", parts)
                         + "). Chỉ gửi 2–3 góc của cùng một cây — không chẩn đoán khi ảnh thuộc cây khác nhau.");
+    }
+
+    /** Dùng trong test: true nếu bộ xác suất bị từ chối vì khác loài. */
+    public boolean hasMixedHostCrops(List<float[]> allProbs, String expectedHostEnglish) {
+        List<ClassInfo> tops = allProbs.stream().map(this::topClassFromProbs).toList();
+        try {
+            assertSameHostCrop(allProbs, tops, expectedHostEnglish);
+            return false;
+        } catch (BusinessException e) {
+            if (e.getErrorCode() == ErrorCode.MIXED_HOST_CROPS) {
+                return true;
+            }
+            throw e;
+        }
     }
 
     private static String hostVietnamese(String hostEn) {

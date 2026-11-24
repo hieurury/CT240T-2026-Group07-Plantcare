@@ -95,12 +95,15 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         }
 
         List<BufferedImage> bufferedImages = new ArrayList<>();
-        boolean leafDetected = false;
+        boolean leafDetected = true;
         for (MultipartFile file : files) {
             BufferedImage bufferedImage = imageValidationService.validateAndRead(file);
             bufferedImages.add(bufferedImage);
-            if (imageValidationService.isLeafDetected(bufferedImage)) {
-                leafDetected = true;
+            if (!imageValidationService.isLeafDetected(bufferedImage)) {
+                leafDetected = false;
+                throw new BusinessException(ErrorCode.LEAF_NOT_DETECTED,
+                        "Ảnh không giống phiến lá cây. Mô hình PlantVillage chỉ nhận diện bệnh trên lá — "
+                                + "không dùng ảnh củ (khoai tây), quả, thân cắt hoặc toàn cảnh vườn.");
             }
         }
 
@@ -317,8 +320,26 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
                 String titled = code.substring(0, 1).toUpperCase() + code.substring(1).toLowerCase();
                 return titled;
             }
+            if (pt != null) {
+                String fromType = hostFromName(pt.getCommonName());
+                if (fromType != null) {
+                    return fromType;
+                }
+            }
         } catch (Exception e) {
             log.warn("Không đọc được plantType để đối chiếu loài: {}", e.getMessage());
+        }
+        return hostFromName(plant.getPlantName());
+    }
+
+    private String hostFromName(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        for (OnnxInferenceService.ClassInfo ci : onnxInferenceService.getAllClasses()) {
+            if (OnnxInferenceService.isHostCropMatch(name, ci.hostCropEnglish)) {
+                return ci.hostCropEnglish;
+            }
         }
         return null;
     }
