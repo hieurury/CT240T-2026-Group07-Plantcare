@@ -1,202 +1,249 @@
-import { useState } from 'react';
-import {
-  Clock,
-  Layers,
-  ArrowUpDown,
-  Download,
-} from 'lucide-react';
-import {
-  mockTrainingRuns,
-  mockModelVersions,
-} from '../../../data/mockTrainingData';
-import type { TrainingSession, ModelVersion } from '../../../types/ai-training';
-import RunDetailModal from './RunDetailModal';
+import { useMemo, useState } from 'react';
+import { Card, ConfigProvider, Input, Pagination, Segmented, Table } from 'antd';
+import type { TableColumnsType } from 'antd';
+import viVN from 'antd/locale/vi_VN';
+import { SearchOutlined } from '@ant-design/icons';
+import type { AdminDiagnosisRow } from '../../../types/adminDiagnosis';
 
 export interface TrainingHistoryProps {
-  initialRuns?: TrainingSession[];
-  initialModelVersions?: ModelVersion[];
+  diagnoses?: AdminDiagnosisRow[];
+  total?: number;
+  loading?: boolean;
+  activeTab?: 'datasets' | 'history';
+  onTabChange?: (tab: 'datasets' | 'history') => void;
   className?: string;
 }
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50].map((n) => ({ value: n, label: String(n) }));
+
+const formatWhen = (iso?: string | null): string => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('vi-VN');
+};
+
+const formatConfidence = (score: number | null | undefined): string => {
+  if (score == null || Number.isNaN(score)) return '—';
+  const pct = score > 1 ? score : score * 100;
+  return `${Math.round(pct)}%`;
+};
+
 export default function TrainingHistory({
-  initialRuns = mockTrainingRuns,
-  initialModelVersions = mockModelVersions,
-  className = '',
+  diagnoses = [],
+  total = 0,
+  loading = false,
+  activeTab = 'history',
+  onTabChange,
 }: TrainingHistoryProps) {
-  const [selectedRunDetail, setSelectedRunDetail] = useState<TrainingSession | null>(null);
+  const [keyword, setKeyword] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const filtered = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    if (!q) return diagnoses;
+    return diagnoses.filter((row) =>
+      [row.userFullName, row.plantName, row.diseaseName, String(row.id)]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [diagnoses, keyword]);
+
+  const shown = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(shown / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * pageSize;
+  const rows = filtered.slice(start, start + pageSize);
+
+  const columns: TableColumnsType<AdminDiagnosisRow> = [
+    {
+      title: 'Ca',
+      key: 'id',
+      render: (_, row) => <span className="font-medium text-slate-900">#{row.id}</span>,
+    },
+    {
+      title: 'Người dùng',
+      key: 'user',
+      render: (_, row) => (
+        <div>
+          <span className="block font-medium text-slate-900">{row.userFullName || 'Khách'}</span>
+          <span className="block text-xs text-slate-500">{row.userEmail || '—'}</span>
+        </div>
+      ),
+    },
+    {
+      title: 'Cây',
+      key: 'plant',
+      responsive: ['md'],
+      render: (_, row) => <span className="text-slate-600">{row.plantName || 'Chưa gán'}</span>,
+    },
+    {
+      title: 'Bệnh',
+      key: 'disease',
+      render: (_, row) => <span className="font-medium text-slate-800">{row.diseaseName || '—'}</span>,
+    },
+    {
+      title: 'Tin cậy',
+      key: 'conf',
+      align: 'right',
+      render: (_, row) => (
+        <span className="font-semibold text-emerald-700">{formatConfidence(row.confidenceScore)}</span>
+      ),
+    },
+    {
+      title: 'Phản hồi',
+      key: 'fb',
+      render: (_, row) => {
+        const label =
+          row.userFeedback === true ? 'Đúng' : row.userFeedback === false ? 'Báo sai' : 'Chưa';
+        const cls =
+          row.userFeedback === true
+            ? 'bg-emerald-50 text-emerald-600'
+            : row.userFeedback === false
+              ? 'bg-red-50 text-red-500'
+              : 'bg-slate-100 text-slate-600';
+        return (
+          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${cls}`}>
+            {label}
+          </span>
+        );
+      },
+    },
+    {
+      title: 'Thời điểm',
+      key: 'when',
+      responsive: ['md'],
+      render: (_, row) => (
+        <span className="whitespace-nowrap text-slate-500">{formatWhen(row.createdAt)}</span>
+      ),
+    },
+  ];
 
   return (
-    <div className={`space-y-8 ${className}`}>
-      {/* SECTION 1: TRAINING RUNS TABLE (TASK 3.4.2) */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <Clock className="w-5 h-5 text-emerald-600" />
-              <span>3.4.2 Lịch sử các phiên huấn luyện AI (Training Runs)</span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Xem lại toàn bộ lịch sử các lần chạy training, so sánh độ chính xác và tải checkpoint mô hình
-            </p>
+    <ConfigProvider
+      locale={viVN}
+      theme={{
+        token: {
+          colorPrimary: '#059669',
+          borderRadius: 10,
+          fontFamily: 'inherit',
+          fontSize: 14,
+        },
+        components: {
+          Table: {
+            headerBg: '#f0f8f4',
+            headerColor: '#64748b',
+            headerSplitColor: 'transparent',
+            rowHoverBg: '#f8fafc',
+            borderColor: '#eef2f0',
+            cellPaddingBlock: 14,
+            cellPaddingInline: 16,
+          },
+          Segmented: {
+            trackBg: '#f1f5f9',
+            itemSelectedBg: '#ffffff',
+            itemSelectedColor: '#0f172a',
+            itemColor: '#64748b',
+          },
+          Pagination: {
+            itemActiveBg: '#059669',
+            itemActiveColor: '#ffffff',
+          },
+        },
+      }}
+    >
+      <Card
+        variant="borderless"
+        styles={{ body: { padding: 0 } }}
+        className="overflow-hidden rounded-3xl border border-slate-200/80 shadow-sm"
+      >
+        <div className="border-b border-slate-100 px-4 py-3">
+          <Segmented
+            value={activeTab}
+            onChange={(v) => onTabChange?.(v as 'datasets' | 'history')}
+            options={[
+              {
+                value: 'datasets',
+                label: <span className="flex items-center gap-2 px-1 py-0.5 text-sm">Hàng đợi thẩm định</span>,
+              },
+              {
+                value: 'history',
+                label: (
+                  <span className="flex items-center gap-2 px-1 py-0.5 text-sm">
+                    Ca nguồn
+                    <span className="rounded-md bg-emerald-100 px-1.5 text-xs font-semibold tabular-nums text-emerald-700">
+                      {total.toLocaleString('vi-VN')}
+                    </span>
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3">
+          <Input
+            allowClear
+            prefix={<SearchOutlined className="text-slate-400" />}
+            placeholder="Tìm theo ca, người dùng, cây, bệnh"
+            value={keyword}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              setPage(1);
+            }}
+            className="min-w-0 flex-1 sm:max-w-sm"
+          />
+        </div>
+
+        <Table<AdminDiagnosisRow>
+          rowKey="id"
+          columns={columns}
+          dataSource={rows}
+          loading={loading}
+          pagination={false}
+          scroll={{ x: 800 }}
+          locale={{ emptyText: 'Chưa có ca chẩn đoán' }}
+        />
+
+        <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-slate-500">
+            Hiển thị{' '}
+            <b className="text-slate-700">
+              {shown ? start + 1 : 0}–{start + rows.length}
+            </b>{' '}
+            trên <b className="text-slate-700">{shown.toLocaleString('vi-VN')}</b> ca (tổng hệ thống{' '}
+            {total.toLocaleString('vi-VN')})
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              Số dòng
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700"
+              >
+                {PAGE_SIZE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Pagination
+              current={currentPage}
+              pageSize={pageSize}
+              total={shown}
+              showSizeChanger={false}
+              onChange={(p) => setPage(p)}
+            />
           </div>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-100 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-                <th className="py-3 px-3">PHIÊN (RUN ID)</th>
-                <th className="py-3 px-3">MÔ HÌNH &amp; KIẾN TRÚC</th>
-                <th className="py-3 px-3">THỜI GIAN &bull; THỜI LƯỢNG</th>
-                <th className="py-3 px-3 text-center">EPOCHS</th>
-                <th className="py-3 px-3 text-right">ACCURACY</th>
-                <th className="py-3 px-3 text-right">F1-SCORE</th>
-                <th className="py-3 px-3">TRẠNG THÁI</th>
-                <th className="py-3 px-3 text-right">THAO TÁC</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {initialRuns.map((run) => (
-                <tr key={run.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="py-3.5 px-3 font-mono font-bold text-slate-900">
-                    {run.runId}
-                  </td>
-                  <td className="py-3.5 px-3">
-                    <div className="font-bold text-slate-900">{run.modelName}</div>
-                    <div className="text-[11px] text-slate-500">{run.architecture}</div>
-                  </td>
-                  <td className="py-3.5 px-3">
-                    <div className="font-medium text-slate-800">{run.startedAt}</div>
-                    <div className="text-[11px] text-slate-500">{run.duration}</div>
-                  </td>
-                  <td className="py-3.5 px-3 text-center font-bold text-slate-800">
-                    {run.currentEpoch} / {run.totalEpochs}
-                  </td>
-                  <td className="py-3.5 px-3 text-right font-black text-emerald-600">
-                    {run.bestValAccuracy}%
-                  </td>
-                  <td className="py-3.5 px-3 text-right font-bold text-slate-900">
-                    {run.f1Score}
-                  </td>
-                  <td className="py-3.5 px-3">
-                    {run.status === 'RUNNING' ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                        Đang chạy
-                      </span>
-                    ) : run.status === 'COMPLETED' ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">
-                        Hoàn thành
-                      </span>
-                    ) : (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
-                        Đã dừng
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3.5 px-3 text-right">
-                    <button
-                      onClick={() => setSelectedRunDetail(run)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors"
-                    >
-                      Xem chi tiết
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* SECTION 2: MODEL REGISTRY (PHIÊN BẢN MÔ HÌNH) */}
-      <div className="bg-white rounded-3xl p-6 md:p-8 border border-slate-200/80 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-emerald-600" />
-              <span>Phiên bản mô hình (Model Registry)</span>
-            </h3>
-            <p className="text-xs text-slate-500">
-              Theo dõi hiệu suất và triển khai / khôi phục phiên bản mô hình AI chẩn đoán
-            </p>
-          </div>
-          <button
-            onClick={() => alert('Chức năng so sánh ma trận nhầm lẫn (Confusion Matrix) giữa các phiên bản mô hình.')}
-            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs flex items-center gap-1.5 shadow-2xs"
-          >
-            <ArrowUpDown className="w-3.5 h-3.5" />
-            <span>So sánh phiên bản</span>
-          </button>
-        </div>
-
-        {/* Model registry table matching Figma */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-100 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-                <th className="py-3 px-3">PHIÊN BẢN</th>
-                <th className="py-3 px-3">KIẾN TRÚC</th>
-                <th className="py-3 px-3 text-right">SỐ ẢNH</th>
-                <th className="py-3 px-3 text-right">ACCURACY</th>
-                <th className="py-3 px-3 text-right">F1-SCORE</th>
-                <th className="py-3 px-3">NGÀY TẠO</th>
-                <th className="py-3 px-3">TRẠNG THÁI</th>
-                <th className="py-3 px-3 text-right">THAO TÁC</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {initialModelVersions.map((ver) => (
-                <tr key={ver.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="py-3.5 px-3 font-bold text-slate-900">{ver.versionName}</td>
-                  <td className="py-3.5 px-3 text-slate-600 font-medium">{ver.architecture}</td>
-                  <td className="py-3.5 px-3 text-right font-semibold text-slate-800">
-                    {ver.totalImages.toLocaleString()}
-                  </td>
-                  <td className="py-3.5 px-3 text-right font-black text-emerald-600">
-                    {ver.accuracy ? `${ver.accuracy}%` : '—'}
-                  </td>
-                  <td className="py-3.5 px-3 text-right font-bold text-slate-900">
-                    {ver.f1Score ?? '—'}
-                  </td>
-                  <td className="py-3.5 px-3 text-slate-500 font-medium">{ver.createdAt}</td>
-                  <td className="py-3.5 px-3">
-                    {ver.status === 'DEPLOYED' && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                        Đang phục vụ
-                      </span>
-                    )}
-                    {ver.status === 'TRAINING' && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
-                        Đang huấn luyện
-                      </span>
-                    )}
-                    {ver.status === 'ARCHIVED' && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
-                        Lưu trữ
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3.5 px-3 text-right">
-                    <button
-                      onClick={() => alert(`Đang tải tệp trọng số mô hình ${ver.versionName} (.onnx / .pt)`)}
-                      className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 font-medium text-slate-700 inline-flex items-center gap-1"
-                    >
-                      <Download className="w-3 h-3" />
-                      <span>Tải về</span>
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Run Detail Modal */}
-      <RunDetailModal
-        session={selectedRunDetail}
-        onClose={() => setSelectedRunDetail(null)}
-      />
-    </div>
+      </Card>
+    </ConfigProvider>
   );
 }

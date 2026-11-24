@@ -1,239 +1,286 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  UploadCloud,
-  Search,
-  CheckCircle2,
-  FileArchive,
-  Download,
-} from 'lucide-react';
-import { mockDatasetFiles } from '../../../data/mockTrainingData';
-import type { DatasetFile } from '../../../types/ai-training';
-import FileDetailDrawer from './FileDetailDrawer';
-import UploadModal from './UploadModal';
+  Button,
+  Card,
+  ConfigProvider,
+  Input,
+  Pagination,
+  Segmented,
+  Table,
+  Tooltip,
+} from 'antd';
+import type { TableColumnsType } from 'antd';
+import viVN from 'antd/locale/vi_VN';
+import { FilterOutlined, SearchOutlined } from '@ant-design/icons';
+import { Download } from 'lucide-react';
+import type { AdminFeedbackRow } from '../../../services/aiFeedbackService';
+import { normalizeImageUrl } from '../../../services/gardenService';
 
 export interface DatasetManagementProps {
-  initialDatasets?: DatasetFile[];
-  onFileSelect?: (file: DatasetFile) => void;
+  items?: AdminFeedbackRow[];
+  loading?: boolean;
+  activeTab?: 'datasets' | 'history';
+  onTabChange?: (tab: 'datasets' | 'history') => void;
+  onExport?: () => void;
   className?: string;
 }
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50].map((n) => ({ value: n, label: String(n) }));
+
+const formatWhen = (iso?: string | null): string => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('vi-VN');
+};
+
+const formatConfidence = (score: number | null | undefined): string => {
+  if (score == null || Number.isNaN(score)) return '—';
+  const pct = score > 1 ? score : score * 100;
+  return `${Math.round(pct)}%`;
+};
+
 export default function DatasetManagement({
-  initialDatasets = mockDatasetFiles,
-  onFileSelect,
-  className = '',
+  items = [],
+  loading = false,
+  activeTab = 'datasets',
+  onTabChange,
+  onExport,
 }: DatasetManagementProps) {
-  const [datasetList, setDatasetList] = useState<DatasetFile[]>(initialDatasets);
-  const [selectedFile, setSelectedFile] = useState<DatasetFile | null>(initialDatasets[0] || null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [plantTypeFilter, setPlantTypeFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState('ALL');
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [keyword, setKeyword] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  // Filter datasets
-  const filteredDatasets = datasetList.filter((f) => {
-    const matchesSearch =
-      f.fileName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      f.diseaseName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      f.plantType.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesPlant = plantTypeFilter === 'ALL' || f.plantType === plantTypeFilter;
-    const matchesStatus = statusFilter === 'ALL' || f.status === statusFilter;
-    return matchesSearch && matchesPlant && matchesStatus;
-  });
+  const filtered = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((row) =>
+      [
+        row.originalPredictedName,
+        row.originalPredictedCode,
+        row.userComment,
+        row.diagnosisHistoryId != null ? String(row.diagnosisHistoryId) : '',
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [items, keyword]);
 
-  const handleSelectFile = (file: DatasetFile) => {
-    setSelectedFile(file);
-    if (onFileSelect) onFileSelect(file);
-  };
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * pageSize;
+  const rows = filtered.slice(start, start + pageSize);
 
-  const handleUploadSuccess = (newFile: DatasetFile) => {
-    setDatasetList((prev) => [newFile, ...prev]);
-    setSelectedFile(newFile);
-  };
+  const columns: TableColumnsType<AdminFeedbackRow> = [
+    {
+      title: 'Ảnh',
+      key: 'image',
+      width: 72,
+      render: (_, row) => {
+        const img = normalizeImageUrl(row.imageUrl);
+        return img ? (
+          <img
+            src={img}
+            alt=""
+            className="h-9 w-9 rounded-lg object-cover border border-slate-100"
+          />
+        ) : (
+          <div className="h-9 w-9 rounded-lg bg-slate-100" />
+        );
+      },
+    },
+    {
+      title: 'Ca',
+      key: 'case',
+      render: (_, row) => (
+        <span className="font-medium text-slate-900">#{row.diagnosisHistoryId ?? '—'}</span>
+      ),
+    },
+    {
+      title: 'Nhãn AI',
+      key: 'label',
+      render: (_, row) => (
+        <div>
+          <span className="block font-medium text-slate-900">
+            {row.originalPredictedName || '—'}
+          </span>
+          <span className="block text-xs text-slate-500">
+            {formatConfidence(row.confidenceScore)}
+          </span>
+        </div>
+      ),
+    },
+    {
+      title: 'Ghi chú',
+      key: 'comment',
+      responsive: ['md'],
+      ellipsis: true,
+      render: (_, row) => <span className="text-slate-600">{row.userComment || '—'}</span>,
+    },
+    {
+      title: 'Thời điểm',
+      key: 'when',
+      responsive: ['md'],
+      render: (_, row) => (
+        <span className="whitespace-nowrap text-slate-500">{formatWhen(row.createdAt)}</span>
+      ),
+    },
+  ];
 
   return (
-    <div className={`space-y-6 ${className}`}>
-      {/* SECTION HEADER & QUICK ACTION */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <FileArchive className="w-5 h-5 text-emerald-600" />
-            <span>3.4.1 Quản lý tập tin dữ liệu huấn luyện (Datasets)</span>
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Tải lên, kiểm tra chất lượng và phân chia tập train/val/test các tập tin ảnh lá cây (.zip)
-          </p>
-        </div>
-
-        <button
-          onClick={() => setIsUploadOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-200 transition-all self-start sm:self-auto"
-        >
-          <UploadCloud className="w-4 h-4" />
-          <span>Tải lên tập dữ liệu mới</span>
-        </button>
-      </div>
-
-      {/* MAIN CONTENT: TABLE + DETAIL DRAWER */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Table Area (8 Cols) */}
-        <div className="lg:col-span-8 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-          {/* Search & Filters */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên tập tin, nhãn bệnh..."
-                className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 text-xs">
-              <select
-                value={plantTypeFilter}
-                onChange={(e) => setPlantTypeFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700"
-              >
-                <option value="ALL">Loại cây: Tất cả</option>
-                <option value="Lúa">Lúa</option>
-                <option value="Xoài">Xoài</option>
-                <option value="Cà chua">Cà chua</option>
-                <option value="Bưởi">Bưởi</option>
-                <option value="Cà phê vối">Cà phê vối</option>
-                <option value="Lan Ý">Lan Ý</option>
-              </select>
-
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700"
-              >
-                <option value="ALL">Trạng thái: Tất cả</option>
-                <option value="VERIFIED">Đã xác thực</option>
-                <option value="PROCESSING">Đang xử lý</option>
-                <option value="LABEL_ERROR">Lỗi nhãn</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Datasets Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-3">TẬP TIN</th>
-                  <th className="py-3 px-3">NHÃN / LOẠI CÂY</th>
-                  <th className="py-3 px-3 text-right">SỐ ẢNH</th>
-                  <th className="py-3 px-3">TRẠNG THÁI</th>
-                  <th className="py-3 px-3 text-right">THAO TÁC</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredDatasets.map((file) => {
-                  const isSelected = selectedFile?.id === file.id;
-                  return (
-                    <tr
-                      key={file.id}
-                      onClick={() => handleSelectFile(file)}
-                      className={`cursor-pointer transition-colors ${
-                        isSelected ? 'bg-emerald-50/60 font-medium' : 'hover:bg-slate-50/80'
+    <ConfigProvider
+      locale={viVN}
+      theme={{
+        token: {
+          colorPrimary: '#059669',
+          borderRadius: 10,
+          fontFamily: 'inherit',
+        },
+        components: {
+          Table: {
+            headerBg: '#f0f8f4',
+            headerColor: '#64748b',
+            headerSplitColor: 'transparent',
+            headerSortActiveBg: '#e6f4ec',
+            rowHoverBg: '#f8fafc',
+            borderColor: '#eef2f0',
+            cellPaddingBlock: 14,
+            cellPaddingInline: 16,
+          },
+          Segmented: {
+            trackBg: '#f1f5f9',
+            itemSelectedBg: '#ffffff',
+            itemSelectedColor: '#0f172a',
+            itemColor: '#64748b',
+          },
+          Pagination: {
+            itemActiveBg: '#059669',
+            itemActiveColor: '#ffffff',
+          },
+        },
+      }}
+    >
+      <Card
+        variant="borderless"
+        styles={{ body: { padding: 0 } }}
+        className="overflow-hidden rounded-3xl border border-slate-200/80 shadow-sm"
+      >
+        <div className="border-b border-slate-100 px-4 py-3">
+          <Segmented
+            value={activeTab}
+            onChange={(v) => onTabChange?.(v as 'datasets' | 'history')}
+            options={[
+              {
+                value: 'datasets',
+                label: (
+                  <span className="flex items-center gap-2 px-1 py-0.5 text-sm">
+                    Hàng đợi thẩm định
+                    <span
+                      className={`rounded-md px-1.5 text-xs font-semibold tabular-nums ${
+                        activeTab === 'datasets'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-slate-200/70 text-slate-500'
                       }`}
                     >
-                      {/* File info */}
-                      <td className="py-3.5 px-3">
-                        <div className="flex items-center gap-2.5">
-                          <FileArchive
-                            className={`w-4 h-4 shrink-0 ${
-                              isSelected ? 'text-emerald-600' : 'text-slate-400'
-                            }`}
-                          />
-                          <div>
-                            <div className="font-bold text-slate-900">{file.fileName}</div>
-                            <div className="text-[11px] text-slate-500">
-                              {file.fileSize} &bull; {file.uploadedAt}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Label / Plant */}
-                      <td className="py-3.5 px-3">
-                        <div className="font-semibold text-slate-800">{file.diseaseName}</div>
-                        <div className="text-[11px] text-slate-500">{file.plantType}</div>
-                      </td>
-
-                      {/* Image count */}
-                      <td className="py-3.5 px-3 text-right font-bold text-slate-800">
-                        {file.totalImages > 0 ? file.totalImages.toLocaleString() : '—'}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3.5 px-3">
-                        {file.status === 'VERIFIED' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            Đã xác thực
-                          </span>
-                        )}
-                        {file.status === 'PROCESSING' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/60">
-                            <span className="w-2 h-2 rounded-full bg-amber-500 animate-spin" />
-                            Đang xử lý {file.progress}%
-                          </span>
-                        )}
-                        {file.status === 'LABEL_ERROR' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/60">
-                            Lỗi nhãn dữ liệu
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-3.5 px-3 text-right">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            alert(`Đang tải xuống tệp dữ liệu ${file.fileName}`);
-                          }}
-                          className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors"
-                          title="Tải xuống tệp .zip"
-                        >
-                          <Download className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination note */}
-          <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
-            <div>
-              Hiển thị <strong>{filteredDatasets.length}</strong> trên{' '}
-              <strong>{datasetList.length}</strong> tập tin
-            </div>
-          </div>
-        </div>
-
-        {/* Right Side Drawer (4 Cols) */}
-        <div className="lg:col-span-4">
-          <FileDetailDrawer
-            file={selectedFile}
-            onClose={() => setSelectedFile(null)}
+                      {items.length.toLocaleString('vi-VN')}
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                value: 'history',
+                label: (
+                  <span className="flex items-center gap-2 px-1 py-0.5 text-sm">
+                    Ca nguồn
+                  </span>
+                ),
+              },
+            ]}
           />
         </div>
-      </div>
 
-      {/* Upload Modal (Task 3.4.1) */}
-      <UploadModal
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
-        onSuccess={handleUploadSuccess}
-      />
-    </div>
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3">
+          <Input
+            allowClear
+            prefix={<SearchOutlined className="text-slate-400" />}
+            placeholder="Tìm theo mã ca, nhãn bệnh, ghi chú"
+            value={keyword}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              setPage(1);
+            }}
+            className="min-w-0 flex-1 sm:max-w-sm"
+          />
+          <Tooltip title="Xóa bộ lọc">
+            <Button
+              icon={<FilterOutlined />}
+              onClick={() => {
+                setKeyword('');
+                setPage(1);
+              }}
+              disabled={!keyword}
+            />
+          </Tooltip>
+          {onExport && (
+            <Button
+              type="default"
+              className="ml-auto"
+              icon={<Download className="h-3.5 w-3.5" />}
+              onClick={onExport}
+            >
+              Xuất ZIP
+            </Button>
+          )}
+        </div>
+
+        <Table<AdminFeedbackRow>
+          rowKey="id"
+          columns={columns}
+          dataSource={rows}
+          loading={loading}
+          pagination={false}
+          scroll={{ x: 800 }}
+          locale={{ emptyText: 'Chưa có phản hồi chờ thẩm định' }}
+        />
+
+        <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-slate-500">
+            Hiển thị{' '}
+            <b className="text-slate-700">
+              {total ? start + 1 : 0}–{start + rows.length}
+            </b>{' '}
+            trên <b className="text-slate-700">{total.toLocaleString('vi-VN')}</b> phản hồi
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              Số dòng
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700"
+              >
+                {PAGE_SIZE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Pagination
+              current={currentPage}
+              pageSize={pageSize}
+              total={total}
+              showSizeChanger={false}
+              onChange={(p) => setPage(p)}
+            />
+          </div>
+        </div>
+      </Card>
+    </ConfigProvider>
   );
 }
