@@ -6,11 +6,15 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 public interface AIDiagnosisService {
 
     DiagnosisResponse diagnose(MultipartFile imageFile, Integer plantId);
 
     DiagnosisResponse diagnose(MultipartFile imageFile, Integer plantId, Boolean saveToProfile);
+
+    DiagnosisResponse diagnose(List<MultipartFile> imageFiles, Integer plantId, Boolean saveToProfile);
 
     Page<AIDiagnosisHistoryResponse> getUserHistory(Pageable pageable);
 

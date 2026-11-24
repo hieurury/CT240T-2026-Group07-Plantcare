@@ -6,6 +6,8 @@ interface CarePayloadPanelProps {
   carePayload?: Record<string, unknown> | null;
   /** false khi cây ngoài 14 loại của mô hình: ẩn tab chăm sóc, chỉ hiện cảnh báo */
   isSupportedCrop?: boolean | null;
+  /** Chỉ 4 thông số nhanh — lịch/vấn đề/an toàn để Bác sĩ AI viết theo ca bệnh */
+  compact?: boolean;
 }
 
 const hasText = (value: unknown): value is string =>
@@ -33,7 +35,7 @@ export function DiagnosisWarningBanner({ message }: { message?: string | null })
  * Tab "Lưu ý chăm sóc cho loài cây này": thông số nhanh, lịch chăm sóc, vấn đề thường gặp và lưu ý
  * an toàn lấy từ payload của loại cây (cùng nguồn với Cẩm nang). Không render gì nếu không có payload.
  */
-export default function CarePayloadPanel({ carePayload, isSupportedCrop }: CarePayloadPanelProps) {
+export default function CarePayloadPanel({ carePayload, isSupportedCrop, compact = false }: CarePayloadPanelProps) {
   if (isSupportedCrop === false || !carePayload) return null;
 
   const payload = carePayload as PlantTypePayload;
@@ -44,9 +46,9 @@ export default function CarePayloadPanel({ carePayload, isSupportedCrop }: CareP
     { key: 'soil', label: 'Đất trồng', value: quick.soil, Icon: Sprout },
     { key: 'temperature', label: 'Nhiệt độ', value: quick.temperature, Icon: Gauge },
   ].filter((param) => hasText(param.value));
-  const schedule = textList(payload.careSchedule);
-  const issues = textList(payload.commonIssues);
-  const safety = textList(payload.safetyNotes);
+  const schedule = compact ? [] : textList(payload.careSchedule);
+  const issues = compact ? [] : textList(payload.commonIssues);
+  const safety = compact ? [] : textList(payload.safetyNotes);
 
   if (params.length === 0 && schedule.length === 0 && issues.length === 0 && safety.length === 0) {
     return null;
@@ -54,12 +56,12 @@ export default function CarePayloadPanel({ carePayload, isSupportedCrop }: CareP
 
   return (
     <section
-      aria-label="Lưu ý chăm sóc cho loài cây này"
+      aria-label={compact ? 'Thông số loài cây' : 'Lưu ý chăm sóc cho loài cây này'}
       className="space-y-3 rounded-xl border border-emerald-200 bg-[#f4faf8] p-4"
     >
       <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
         <ShieldCheck size={14} />
-        <span>Lưu ý chăm sóc cho loài cây này</span>
+        <span>{compact ? 'Thông số loài cây' : 'Lưu ý chăm sóc cho loài cây này'}</span>
       </div>
 
       {params.length > 0 && (

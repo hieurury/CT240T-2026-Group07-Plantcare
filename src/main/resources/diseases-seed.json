@@ -1575,5 +1575,43 @@
       ],
       "relatedIds": []
     }
+  },
+  {
+    "diseaseCode": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+    "commonName": "Bệnh virus xoăn vàng lá cà chua",
+    "scientificName": "Tomato Yellow Leaf Curl Virus",
+    "pathogenType": "VIRUS",
+    "severityLevel": "HIGH",
+    "showInGuide": false,
+    "sampleImageUrl": "https://bqkurddcpedlfgndwczi.supabase.co/storage/v1/object/public/avatars/diseases/Tomato___Tomato_Yellow_Leaf_Curl_Virus.jpg",
+    "symptoms": "Lá non xoăn lại, mép lá cuốn lên, phiến lá vàng nhạt, cây còi cọc, ra hoa kém.",
+    "treatmentProtocol": "Bước 1: Cách ly cây bệnh, tiêu hủy cây nhiễm nặng.\nBước 2: Kiểm soát bọ phấn trắng (vector).\nBước 3: Trồng giống kháng virus, phủ nilon bạc phản quang.",
+    "detail": {
+      "quickFacts": [
+        {
+          "label": "Tác nhân",
+          "value": "Tomato Yellow Leaf Curl Virus"
+        },
+        {
+          "label": "Cây ảnh hưởng",
+          "value": "Cà chua"
+        }
+      ],
+      "symptoms": [
+        "Lá non xoăn, mép cuốn, vàng nhạt"
+      ],
+      "causes": [
+        "Virus lây qua bọ phấn trắng"
+      ],
+      "prevention": [
+        "Diệt vector, dùng lưới chống côn trùng"
+      ],
+      "affectedPlants": [
+        "Cây Cà Chua"
+      ],
+      "relatedIds": [
+        "Tomato___Tomato_mosaic_virus"
+      ]
+    }
   }
 ]

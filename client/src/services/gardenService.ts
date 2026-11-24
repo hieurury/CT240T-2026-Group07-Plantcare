@@ -118,6 +118,15 @@ export interface DiagnosisResponseDTO {
     probability?: number;
   }>;
   geminiAdvice?: string;
+  consultError?: string;
+  aiConsult?: {
+    summary?: string;
+    actions?: string[];
+    watering?: string;
+    light?: string;
+    fertilizer?: string;
+    caution?: string;
+  };
   plantId?: number;
   plantName?: string;
   isSupportedCrop?: boolean;
@@ -354,19 +363,25 @@ export const gardenApiService = {
    * Chẩn đoán bệnh cây qua AI Vision
    */
   diagnosePlant: async (
-    imageFile: File,
+    imageFile: File | File[],
     plantId?: number,
     saveToProfile = false
   ): Promise<DiagnosisResponseDTO> => {
     const formData = new FormData();
-    formData.append('imageFile', imageFile);
+    const files = Array.isArray(imageFile) ? imageFile.filter(Boolean) : [imageFile];
+    files.forEach((file) => formData.append('imageFiles', file));
+    if (files[0]) {
+      formData.append('imageFile', files[0]);
+    }
     if (plantId && Number(plantId) > 0) {
       formData.append('plantId', String(plantId));
     }
     if (saveToProfile) {
       formData.append('saveToProfile', 'true');
     }
-    const response = await apiClient.post<DiagnosisResponseDTO>('/ai/diagnose', formData);
+    const response = await apiClient.post<DiagnosisResponseDTO>('/ai/diagnose', formData, {
+      timeout: 60000,
+    });
     return response.data;
   },
 
@@ -381,7 +396,7 @@ export const gardenApiService = {
   },
 
   /**
-   * Tham vấn ý kiến chuyên sâu từ Gemini AI cho ca bệnh
+   * Tham vấn Bác sĩ AI (Groq) cho ca bệnh
    */
   consultGemini: async (historyId: number): Promise<DiagnosisResponseDTO> => {
     const response = await apiClient.post<DiagnosisResponseDTO>(`/ai/history/${historyId}/consult-gemini`);

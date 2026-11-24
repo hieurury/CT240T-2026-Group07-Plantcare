@@ -16,6 +16,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -51,7 +53,13 @@ class AIFeedbackServiceTest {
                 .severityLevel(SeverityLevel.HIGH)
                 .build());
 
-        // 2. Tao lich su chan doan gia lap
+        Path imageDir = Path.of("uploads/ai");
+        Files.createDirectories(imageDir);
+        Path imageFile = imageDir.resolve("test.jpg");
+        Files.write(imageFile, new byte[] {
+                (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9
+        });
+
         AIDiagnosisHistory history = diagnosisHistoryRepository.save(AIDiagnosisHistory.builder()
                 .originalImageUrl("/uploads/ai/test.jpg")
                 .thumbnailUrl("/uploads/ai/test.jpg")
@@ -100,5 +108,8 @@ class AIFeedbackServiceTest {
 
         assertTrue(entryNames.contains("dataset_annotations.json"));
         assertTrue(entryNames.contains("README_RETRAIN.md"));
+        assertTrue(entryNames.contains("class_index.json"));
+        assertTrue(entryNames.contains("train.py"));
+        assertTrue(entryNames.stream().anyMatch(name -> name.startsWith("images/Test_Disease_B/")));
     }
 }

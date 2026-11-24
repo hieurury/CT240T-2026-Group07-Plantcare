@@ -7,6 +7,24 @@ export interface DatasetExportResult {
   filename: string;
 }
 
+/** dto.response.AIFeedbackResponse — GET /admin/ai-feedback/pending */
+export interface AdminFeedbackRow {
+  id: number;
+  diagnosisHistoryId: number | null;
+  imageUrl: string | null;
+  originalPredictedCode: string | null;
+  originalPredictedName: string | null;
+  confidenceScore: number | null;
+  feedbackType: string | null;
+  userComment: string | null;
+  adminNote: string | null;
+  correctedDiseaseId: number | null;
+  correctedDiseaseName: string | null;
+  isExported: boolean | null;
+  createdAt: string | null;
+  exportedAt: string | null;
+}
+
 // Backend tạo ZIP gồm ảnh + file annotation nên có thể lâu hơn timeout mặc định (15s)
 const EXPORT_TIMEOUT_MS = 120_000;
 
@@ -74,6 +92,34 @@ export const fetchAllAdminDiagnoses = async (): Promise<AdminDiagnosisRow[]> => 
     throw new Error(await readErrorMessage(error), { cause: error });
   }
   return rows;
+};
+
+export const fetchAdminDiagnosesPage = async (
+  page = 0,
+  size = 20,
+): Promise<SpringPage<AdminDiagnosisRow>> => {
+  try {
+    const response = await apiClient.get<SpringPage<AdminDiagnosisRow>>('/admin/ai-diagnoses', {
+      params: { page, size },
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(await readErrorMessage(error), { cause: error });
+  }
+};
+
+export const fetchPendingFeedback = async (
+  page = 0,
+  size = 20,
+): Promise<SpringPage<AdminFeedbackRow>> => {
+  try {
+    const response = await apiClient.get<SpringPage<AdminFeedbackRow>>('/admin/ai-feedback/pending', {
+      params: { page, size },
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(await readErrorMessage(error), { cause: error });
+  }
 };
 
 /**

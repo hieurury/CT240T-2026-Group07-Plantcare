@@ -115,6 +115,7 @@ class AdminAIDiagnosisControllerTest {
                 .andExpect(jsonPath(row(guestHistory) + ".userEmail").value(contains((Object) null)))
                 .andExpect(jsonPath(row(guestHistory) + ".plantLocation").value(contains((Object) null)))
                 .andExpect(jsonPath(row(guestHistory) + ".diseaseName").value(contains("Benh kiem thu danh sach admin")))
+                .andExpect(jsonPath(row(guestHistory) + ".originalImageUrl").value(contains("/uploads/ai/guest.jpg")))
                 // Chan doan day du: user + cay + khu vuc
                 .andExpect(jsonPath(row(userHistory) + ".userFullName").value(contains("Chu Cay Kiem Thu")))
                 .andExpect(jsonPath(row(userHistory) + ".userEmail").value(contains("admin-list-owner@plantcare.com")))

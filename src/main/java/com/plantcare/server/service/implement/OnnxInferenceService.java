@@ -161,6 +161,14 @@ public class OnnxInferenceService {
         return CLASSES;
     }
 
+    public static List<String> classCodesInModelOrder() {
+        List<String> codes = new ArrayList<>(CLASSES.length);
+        for (ClassInfo ci : CLASSES) {
+            codes.add(ci.code);
+        }
+        return codes;
+    }
+
     @PostConstruct
     public void init() {
         try {
@@ -199,29 +207,224 @@ public class OnnxInferenceService {
         public final ClassInfo topClass;
         public final float confidenceScore;
         public final List<PredictionItem> topPredictions;
+        public final float[] probabilities;
 
         public InferenceResult(ClassInfo topClass, float confidenceScore, List<PredictionItem> topPredictions) {
+            this(topClass, confidenceScore, topPredictions, null);
+        }
+
+        public InferenceResult(ClassInfo topClass, float confidenceScore, List<PredictionItem> topPredictions, float[] probabilities) {
             this.topClass = topClass;
             this.confidenceScore = confidenceScore;
             this.topPredictions = topPredictions;
+            this.probabilities = probabilities;
         }
     }
 
     public InferenceResult infer(BufferedImage originalImage) {
+        return resultFromProbabilities(computeProbabilities(originalImage));
+    }
+
+    /**
+     * Phân tích song song 1–3 góc ảnh cùng một cây, kiểm tra loài chủ rồi trung bình softmax.
+     */
+    public InferenceResult inferMultiAngle(List<BufferedImage> images) {
+        return inferMultiAngle(images, null);
+    }
+
+    public InferenceResult inferMultiAngle(List<BufferedImage> images, String expectedHostEnglish) {
+        if (images == null || images.isEmpty()) {
+            throw new BusinessException(ErrorCode.IMAGE_EMPTY);
+        }
+        if (images.size() > 3) {
+            throw new BusinessException(ErrorCode.TOO_MANY_DIAGNOSIS_IMAGES);
+        }
+        if (images.size() == 1) {
+            return infer(images.get(0));
+        }
+
+        // OrtSession không an toàn khi run() song song trên thread pool; suy luận lần lượt trên request thread.
+        List<float[]> allProbs = new ArrayList<>();
+        for (BufferedImage img : images) {
+            allProbs.add(computeProbabilities(img));
+        }
+
+        List<ClassInfo> tops = allProbs.stream()
+                .map(this::topClassFromProbs)
+                .toList();
+
+        assertSameHostCrop(allProbs, tops, expectedHostEnglish);
+
+        int n = allProbs.get(0).length;
+        float[] avg = new float[n];
+        for (float[] p : allProbs) {
+            for (int i = 0; i < n && i < p.length; i++) {
+                avg[i] += p[i];
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            avg[i] /= allProbs.size();
+        }
+
+        InferenceResult merged = resultFromProbabilities(avg);
+        log.info("Hop nhat {} goc anh, loai chu: {}, ket qua: {} ({}%)",
+                images.size(), tops.get(0).hostCropVietnamese, merged.topClass.code, merged.confidenceScore);
+        return merged;
+    }
+
+    /**
+     * Loài chủ theo tổng xác suất các lớp cùng host (không chỉ top-1),
+     * tránh cà chua OOD bị gán nhầm nho rồi hợp nhất sai.
+     */
+    public String dominantHostFromProbs(float[] probs) {
+        return cropMass(probs).host;
+    }
+
+    private static class CropMass {
+        final String host;
+        final float top;
+        final float second;
+
+        CropMass(String host, float top, float second) {
+            this.host = host;
+            this.top = top;
+            this.second = second;
+        }
+
+        boolean certain() {
+            return top >= 0.35f && (top - second) >= 0.10f;
+        }
+
+        /** Đủ rõ loài để so sánh giữa các ảnh (thấp hơn certain, bắt nho vs táo). */
+        boolean distinct() {
+            return top >= 0.22f && (top - second) >= 0.06f;
+        }
+    }
+
+    CropMass cropMass(float[] probs) {
+        Map<String, Float> mass = new LinkedHashMap<>();
+        int n = Math.min(probs.length, CLASSES.length);
+        for (int i = 0; i < n; i++) {
+            String host = CLASSES[i].hostCropEnglish == null ? "Unknown" : CLASSES[i].hostCropEnglish;
+            mass.merge(host, probs[i], Float::sum);
+        }
+        String topHost = "Unknown";
+        float top = 0f;
+        float second = 0f;
+        for (Map.Entry<String, Float> e : mass.entrySet()) {
+            float v = e.getValue();
+            if (v > top) {
+                second = top;
+                top = v;
+                topHost = e.getKey();
+            } else if (v > second) {
+                second = v;
+            }
+        }
+        return new CropMass(topHost, top, second);
+    }
+
+    private void assertSameHostCrop(List<float[]> allProbs, List<ClassInfo> tops, String expectedHostEnglish) {
+        List<CropMass> masses = allProbs.stream().map(this::cropMass).toList();
+        Set<String> distinctHosts = new LinkedHashSet<>();
+        for (CropMass m : masses) {
+            if (m.distinct()) {
+                distinctHosts.add(m.host.trim().toLowerCase());
+            }
+        }
+
+        String expected = expectedHostEnglish == null ? null : expectedHostEnglish.trim().toLowerCase();
+        boolean mixed;
+        if (expected != null && !expected.isBlank()) {
+            long foreign = masses.stream()
+                    .filter(m -> m.distinct() && !m.host.trim().equalsIgnoreCase(expected))
+                    .count();
+            long matching = masses.stream()
+                    .filter(m -> m.host.trim().equalsIgnoreCase(expected) && m.top >= 0.18f)
+                    .count();
+            mixed = (foreign >= 1 && matching >= 1) || distinctHosts.size() > 1;
+        } else {
+            mixed = distinctHosts.size() > 1;
+        }
+        if (!mixed) {
+            return;
+        }
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < masses.size(); i++) {
+            CropMass m = masses.get(i);
+            parts.add("ảnh " + (i + 1) + ": " + hostVietnamese(m.host)
+                    + (m.distinct() ? "" : " (không chắc)"));
+        }
+        throw new BusinessException(ErrorCode.MIXED_HOST_CROPS,
+                "Phát hiện nhiều loài cây khác nhau trong bộ ảnh (" + String.join("; ", parts)
+                        + "). Chỉ gửi 2–3 góc của cùng một cây — không chẩn đoán khi ảnh thuộc cây khác nhau.");
+    }
+
+    private static String hostVietnamese(String hostEn) {
+        if (hostEn == null) {
+            return "Không xác định";
+        }
+        for (ClassInfo c : CLASSES) {
+            if (c.hostCropEnglish != null && c.hostCropEnglish.equalsIgnoreCase(hostEn)) {
+                return c.hostCropVietnamese;
+            }
+        }
+        return hostEn;
+    }
+
+    private ClassInfo topClassFromProbs(float[] probs) {
+        int best = 0;
+        float bestP = -1f;
+        for (int i = 0; i < probs.length; i++) {
+            if (probs[i] > bestP) {
+                bestP = probs[i];
+                best = i;
+            }
+        }
+        return best < CLASSES.length ? CLASSES[best] : new ClassInfo("Unknown", "Unknown", "Không xác định");
+    }
+
+    private InferenceResult resultFromProbabilities(float[] probs) {
+        List<PredictionScore> scores = new ArrayList<>();
+        for (int i = 0; i < probs.length; i++) {
+            scores.add(new PredictionScore(i, probs[i]));
+        }
+        scores.sort((a, b) -> Float.compare(b.prob, a.prob));
+
+        PredictionScore topScore = scores.get(0);
+        ClassInfo topClass = (topScore.index < CLASSES.length) ? CLASSES[topScore.index] :
+                new ClassInfo("Unknown", "Unknown", "Không xác định");
+        float topConfidence = Math.round(topScore.prob * 10000.0f) / 100.0f;
+
+        List<PredictionItem> top3 = new ArrayList<>();
+        for (int i = 0; i < Math.min(3, scores.size()); i++) {
+            PredictionScore ps = scores.get(i);
+            ClassInfo ci = (ps.index < CLASSES.length) ? CLASSES[ps.index] :
+                    new ClassInfo("Unknown", "Unknown", "Không xác định");
+            top3.add(PredictionItem.builder()
+                    .diseaseCode(ci.code)
+                    .commonName(ci.vietnameseName)
+                    .confidenceScore(Math.round(ps.prob * 10000.0f) / 100.0f)
+                    .build());
+        }
+
+        log.info("Ket qua suy luan ONNX: {} ({}) - Do tin cay: {}%",
+                topClass.code, topClass.vietnameseName, topConfidence);
+        return new InferenceResult(topClass, topConfidence, top3, probs);
+    }
+
+    private float[] computeProbabilities(BufferedImage originalImage) {
         if (session == null || env == null) {
             log.error("ONNX Session chua duoc khoi tao thanh cong!");
             throw new BusinessException(ErrorCode.AI_INFERENCE_FAILED, "Mo hinh AI chua duoc khoi dong");
         }
 
         try {
-            // 1. Resize anh ve 224x224 RGB
             BufferedImage resized = new BufferedImage(224, 224, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = resized.createGraphics();
             g.drawImage(originalImage, 0, 0, 224, 224, null);
             g.dispose();
 
-            // 2. Chuan hoa ImageNet: mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]
-            // Format NCHW: (1, 3, 224, 224)
             FloatBuffer buffer = FloatBuffer.allocate(1 * 3 * 224 * 224);
             float[] mean = {0.485f, 0.456f, 0.406f};
             float[] std = {0.229f, 0.224f, 0.225f};
@@ -239,56 +442,29 @@ public class OnnxInferenceService {
             buffer.rewind();
 
             long[] shape = new long[]{1, 3, 224, 224};
-            try (OnnxTensor inputTensor = OnnxTensor.createTensor(env, buffer, shape)) {
-                String inputName = session.getInputNames().iterator().next();
-                try (OrtSession.Result results = session.run(Collections.singletonMap(inputName, inputTensor))) {
-                    float[][] output = (float[][]) results.get(0).getValue();
-                    float[] logits = output[0];
+            synchronized (session) {
+                try (OnnxTensor inputTensor = OnnxTensor.createTensor(env, buffer, shape)) {
+                    String inputName = session.getInputNames().iterator().next();
+                    try (OrtSession.Result results = session.run(Collections.singletonMap(inputName, inputTensor))) {
+                        float[][] output = (float[][]) results.get(0).getValue();
+                        float[] logits = output[0];
 
-                    // 3. Tinh Softmax
-                    float maxLogit = Float.NEGATIVE_INFINITY;
-                    for (float v : logits) {
-                        if (v > maxLogit) maxLogit = v;
+                        float maxLogit = Float.NEGATIVE_INFINITY;
+                        for (float v : logits) {
+                            if (v > maxLogit) maxLogit = v;
+                        }
+
+                        float sumExp = 0.0f;
+                        float[] probs = new float[logits.length];
+                        for (int i = 0; i < logits.length; i++) {
+                            probs[i] = (float) Math.exp(logits[i] - maxLogit);
+                            sumExp += probs[i];
+                        }
+                        for (int i = 0; i < probs.length; i++) {
+                            probs[i] /= sumExp;
+                        }
+                        return probs;
                     }
-
-                    float sumExp = 0.0f;
-                    float[] probs = new float[logits.length];
-                    for (int i = 0; i < logits.length; i++) {
-                        probs[i] = (float) Math.exp(logits[i] - maxLogit);
-                        sumExp += probs[i];
-                    }
-
-                    // Danh sach Prediction sap xep theo xac suat giam dan
-                    List<PredictionScore> scores = new ArrayList<>();
-                    for (int i = 0; i < probs.length; i++) {
-                        probs[i] /= sumExp;
-                        scores.add(new PredictionScore(i, probs[i]));
-                    }
-                    scores.sort((a, b) -> Float.compare(b.prob, a.prob));
-
-                    PredictionScore topScore = scores.get(0);
-                    ClassInfo topClass = (topScore.index < CLASSES.length) ? CLASSES[topScore.index] :
-                            new ClassInfo("Unknown", "Unknown", "Không xác định");
-
-                    float topConfidence = Math.round(topScore.prob * 10000.0f) / 100.0f;
-
-                    // Top 3 du doan de tham khao
-                    List<PredictionItem> top3 = new ArrayList<>();
-                    for (int i = 0; i < Math.min(3, scores.size()); i++) {
-                        PredictionScore ps = scores.get(i);
-                        ClassInfo ci = (ps.index < CLASSES.length) ? CLASSES[ps.index] :
-                                new ClassInfo("Unknown", "Unknown", "Không xác định");
-                        top3.add(PredictionItem.builder()
-                                .diseaseCode(ci.code)
-                                .commonName(ci.vietnameseName)
-                                .confidenceScore(Math.round(ps.prob * 10000.0f) / 100.0f)
-                                .build());
-                    }
-
-                    log.info("Ket qua suy luan ONNX: {} ({}) - Do tin cay: {}%",
-                            topClass.code, topClass.vietnameseName, topConfidence);
-
-                    return new InferenceResult(topClass, topConfidence, top3);
                 }
             }
         } catch (BusinessException be) {
