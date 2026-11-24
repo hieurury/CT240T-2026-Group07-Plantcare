@@ -78,6 +78,10 @@ Ghi chú:
 - `Tomato___Tomato_mosaic_virus` dùng ảnh lá cà chua khảm vàng do Tomato mosaic virus (iNaturalist, CC0). Quan sát này ở trạng thái `needs_id` (chưa được cộng đồng xác nhận); triệu chứng khớp điển hình của bệnh khảm.
 - `ADAPTED_Bacterial_spot_DAU_TAY_CHAU_TREO` (dòng ẩn khỏi Cẩm nang, chỉ phục vụ AI) dùng ảnh lá dâu tây bị đốm lá do nấm Ramularia, thay cho ảnh giỏ dâu treo trước đây.
 - `DIS_MONSTERA_BS` dùng ảnh Syngonium (cùng họ Ráy với Monstera) bị đốm lá do Xanthomonas.
+- Ngày 2026-11-24: file ảnh của `Tomato___Early_blight`, `Tomato___Tomato_mosaic_virus` và `Pepper___Bacterial_spot` bị thiếu
+  trong bucket `avatars` (URL trả lỗi 400, thẻ bệnh ở Cẩm nang vỡ ảnh). Đã tải lại đúng các ảnh nguồn ghi ở bảng trên
+  (Early blight và Bacterial spot ớt: bản 900px từ Commons; virus khảm: ảnh `large` từ iNaturalist) lên
+  `avatars/diseases/<mã bệnh>.jpg`; cột `sample_image_url` không đổi.
 
 ---
 
