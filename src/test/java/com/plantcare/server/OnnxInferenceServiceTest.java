@@ -28,12 +28,9 @@ class OnnxInferenceServiceTest {
         g.dispose();
 
         OnnxInferenceService.InferenceResult result = onnxInferenceService.infer(sampleImage);
-
         assertNotNull(result);
         assertNotNull(result.topClass);
-        assertNotNull(result.topClass.code);
         assertTrue(result.confidenceScore > 0);
-        assertNotNull(result.topPredictions);
         assertFalse(result.topPredictions.isEmpty());
     }
 
@@ -43,6 +40,8 @@ class OnnxInferenceServiceTest {
         assertTrue(OnnxInferenceService.isHostCropMatch("PEPPER", "Pepper"));
         assertTrue(OnnxInferenceService.isHostCropMatch("CORN", "Corn"));
         assertTrue(OnnxInferenceService.isHostCropMatch("Cây Cà Chua", "Tomato"));
+        assertTrue(OnnxInferenceService.isHostCropMatch("Cây ớt c", "Pepper"));
+        assertTrue(OnnxInferenceService.isHostCropMatch("Ớt chuông", "Pepper"));
         assertTrue(OnnxInferenceService.isHostCropMatch("Bắp ngọt", "Corn"));
 
         assertFalse(OnnxInferenceService.isHostCropMatch("TOMATO", "Pepper"));
@@ -66,6 +65,92 @@ class OnnxInferenceServiceTest {
     }
 
     @Test
+    void testApplyHealthyMargin_PrefersHealthyWhenDiseaseUnclear() {
+        float[] probs = new float[38];
+        probs[20] = 0.38f; // Potato early blight
+        probs[22] = 0.28f; // Potato healthy
+        float[] calibrated = onnxInferenceService.applyHealthyMargin(probs, "Potato");
+        int best = 0;
+        for (int i = 1; i < calibrated.length; i++) {
+            if (calibrated[i] > calibrated[best]) best = i;
+        }
+        assertEquals("Potato___healthy", onnxInferenceService.getAllClasses()[best].code);
+    }
+
+    @Test
+    void testApplyHealthyMargin_KeepsClearDisease() {
+        float[] probs = new float[38];
+        probs[20] = 0.72f; // Potato early blight
+        probs[22] = 0.10f; // Potato healthy
+        float[] calibrated = onnxInferenceService.applyHealthyMargin(probs, "Potato");
+        int best = 0;
+        for (int i = 1; i < calibrated.length; i++) {
+            if (calibrated[i] > calibrated[best]) best = i;
+        }
+        assertEquals("Potato___Early_blight", onnxInferenceService.getAllClasses()[best].code);
+    }
+
+    @Test
+    void testCalibrate_ExpectedHostMasksOtherCrops() {
+        float[] probs = new float[38];
+        probs[0] = 0.40f;  // Apple scab
+        probs[22] = 0.25f; // Potato healthy
+        probs[20] = 0.20f; // Potato early blight
+        float[] calibrated = onnxInferenceService.calibrate(probs, "Potato");
+        int best = 0;
+        for (int i = 1; i < calibrated.length; i++) {
+            if (calibrated[i] > calibrated[best]) best = i;
+        }
+        assertTrue(onnxInferenceService.getAllClasses()[best].code.startsWith("Potato"));
+    }
+
+    @Test
+    void testMixedHosts_SameTop1_IgnoresConflictingCropMass() {
+        // Top-1 cả hai ảnh là khoai, nhưng mass cà chua/táo cao hơn vì nhiều lớp bệnh.
+        float[] a = new float[38];
+        a[20] = 0.46f; // Potato early blight (top-1)
+        for (int i = 28; i <= 36; i++) {
+            a[i] = 0.05f; // Tomato mass ~0.45
+        }
+        float[] b = new float[38];
+        b[20] = 0.46f;
+        b[0] = 0.12f;
+        b[1] = 0.12f;
+        b[2] = 0.12f;
+        b[3] = 0.12f; // Apple mass 0.48, top-1 vẫn khoai
+        assertFalse(onnxInferenceService.hasMixedHostCrops(java.util.List.of(a, b), null));
+    }
+
+    @Test
+    void testMixedHosts_DifferentTop1_Rejects() {
+        float[] tomato = new float[38];
+        tomato[28] = 0.72f;
+        float[] apple = new float[38];
+        apple[0] = 0.68f;
+        assertTrue(onnxInferenceService.hasMixedHostCrops(java.util.List.of(tomato, apple), null));
+    }
+
+    @Test
+    void testMixedHosts_GardenPotato_DoesNotLabelTomatoVsApple() {
+        float[] tomato = new float[38];
+        tomato[28] = 0.72f;
+        float[] apple = new float[38];
+        apple[0] = 0.68f;
+        assertFalse(onnxInferenceService.hasMixedHostCrops(
+                java.util.List.of(tomato, apple), "Potato"));
+    }
+
+    @Test
+    void testMixedHosts_GardenPotato_TrueMixWithPotatoLeaf() {
+        float[] potato = new float[38];
+        potato[20] = 0.70f;
+        float[] tomato = new float[38];
+        tomato[28] = 0.72f;
+        assertTrue(onnxInferenceService.hasMixedHostCrops(
+                java.util.List.of(potato, tomato), "Potato"));
+    }
+
+    @Test
     void testInferMultiAngle_SameImages_Merges() {
         BufferedImage sampleImage = new BufferedImage(224, 224, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sampleImage.createGraphics();
@@ -77,10 +162,16 @@ class OnnxInferenceServiceTest {
 
         OnnxInferenceService.InferenceResult result = onnxInferenceService.inferMultiAngle(
                 java.util.List.of(sampleImage, sampleImage));
-
-        assertNotNull(result);
         assertNotNull(result.topClass);
         assertTrue(result.confidenceScore > 0);
-        assertNotNull(result.topPredictions);
+    }
+
+    @Test
+    void testCalibrate_LowHostMass_DoesNotThrow() {
+        float[] probs = new float[38];
+        probs[0] = 0.80f; // Apple
+        float[] calibrated = onnxInferenceService.calibrate(probs, "Potato");
+        assertNotNull(calibrated);
+        assertTrue(onnxInferenceService.isDistributionUncertain(probs, "Potato"));
     }
 }

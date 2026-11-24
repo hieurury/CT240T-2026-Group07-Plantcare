@@ -130,7 +130,8 @@ public class OnnxInferenceService {
         String lower = trimmed.toLowerCase();
         return switch (hostCropEnglish.toLowerCase()) {
             case "tomato" -> lower.contains("cà chua") || lower.contains("tomato");
-            case "pepper" -> lower.contains("ớt") || lower.contains("pepper");
+            case "pepper" -> lower.contains("ớt") || lower.contains("pepper")
+                    || lower.contains("chili") || lower.contains("chilli") || lower.contains("capsicum");
             case "potato" -> lower.contains("khoai tây") || lower.contains("potato");
             case "strawberry" -> lower.contains("dâu tây") || lower.contains("strawberry");
             case "apple" -> lower.contains("táo") || lower.contains("apple");
@@ -208,21 +209,34 @@ public class OnnxInferenceService {
         public final float confidenceScore;
         public final List<PredictionItem> topPredictions;
         public final float[] probabilities;
+        public final boolean distributionUncertain;
 
         public InferenceResult(ClassInfo topClass, float confidenceScore, List<PredictionItem> topPredictions) {
-            this(topClass, confidenceScore, topPredictions, null);
+            this(topClass, confidenceScore, topPredictions, null, false);
         }
 
         public InferenceResult(ClassInfo topClass, float confidenceScore, List<PredictionItem> topPredictions, float[] probabilities) {
+            this(topClass, confidenceScore, topPredictions, probabilities, false);
+        }
+
+        public InferenceResult(ClassInfo topClass, float confidenceScore, List<PredictionItem> topPredictions,
+                               float[] probabilities, boolean distributionUncertain) {
             this.topClass = topClass;
             this.confidenceScore = confidenceScore;
             this.topPredictions = topPredictions;
             this.probabilities = probabilities;
+            this.distributionUncertain = distributionUncertain;
         }
     }
 
     public InferenceResult infer(BufferedImage originalImage) {
-        return resultFromProbabilities(computeProbabilities(originalImage));
+        return infer(originalImage, null);
+    }
+
+    public InferenceResult infer(BufferedImage originalImage, String expectedHostEnglish) {
+        float[] raw = computeProbabilities(originalImage);
+        boolean uncertain = isDistributionUncertain(raw, expectedHostEnglish);
+        return resultFromProbabilities(calibrate(raw, expectedHostEnglish), uncertain);
     }
 
     /**
@@ -240,7 +254,7 @@ public class OnnxInferenceService {
             throw new BusinessException(ErrorCode.TOO_MANY_DIAGNOSIS_IMAGES);
         }
         if (images.size() == 1) {
-            return infer(images.get(0));
+            return infer(images.get(0), expectedHostEnglish);
         }
 
         // OrtSession không an toàn khi run() song song trên thread pool; suy luận lần lượt trên request thread.
@@ -266,10 +280,94 @@ public class OnnxInferenceService {
             avg[i] /= allProbs.size();
         }
 
-        InferenceResult merged = resultFromProbabilities(avg);
+        boolean uncertain = isDistributionUncertain(avg, expectedHostEnglish);
+        InferenceResult merged = resultFromProbabilities(calibrate(avg, expectedHostEnglish), uncertain);
         log.info("Hop nhat {} goc anh, loai chu: {}, ket qua: {} ({}%)",
                 images.size(), tops.get(0).hostCropVietnamese, merged.topClass.code, merged.confidenceScore);
         return merged;
+    }
+
+    /**
+     * Giới hạn xác suất theo loài đã chọn (nếu có) và thiên vị lớp healthy khi bệnh không rõ.
+     * Softmax 38 lớp luôn chọn một bệnh — ảnh củ/OOD và cây khỏe dễ bị gán Tomato/Apple bệnh.
+     */
+    public float[] calibrate(float[] probs, String expectedHostEnglish) {
+        float[] p = Arrays.copyOf(probs, probs.length);
+        String host = expectedHostEnglish;
+        if (host != null && !host.isBlank()) {
+            float mass = 0f;
+            for (int i = 0; i < p.length && i < CLASSES.length; i++) {
+                if (host.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
+                    mass += p[i];
+                } else {
+                    p[i] = 0f;
+                }
+            }
+            if (mass < 0.18f) {
+                log.warn("Xac suat loai {} thap (mass={}) — van chan doan, khong khoa loai", host, mass);
+                return applyHealthyMargin(Arrays.copyOf(probs, probs.length), host);
+            }
+            for (int i = 0; i < p.length; i++) {
+                p[i] /= mass;
+            }
+        } else {
+            CropMass m = cropMass(p);
+            host = m.host;
+        }
+        return applyHealthyMargin(p, host);
+    }
+
+    public boolean isDistributionUncertain(float[] probs, String expectedHostEnglish) {
+        if (probs == null || probs.length == 0) {
+            return true;
+        }
+        if (expectedHostEnglish != null && !expectedHostEnglish.isBlank()) {
+            float mass = 0f;
+            for (int i = 0; i < probs.length && i < CLASSES.length; i++) {
+                if (expectedHostEnglish.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
+                    mass += probs[i];
+                }
+            }
+            return mass < 0.18f;
+        }
+        CropMass m = cropMass(probs);
+        return maxProb(probs) < 0.32f || !m.certain();
+    }
+
+    public float[] applyHealthyMargin(float[] p, String host) {
+        if (host == null || host.isBlank()) {
+            return p;
+        }
+        int healthyIdx = -1;
+        float diseaseBest = -1f;
+        for (int i = 0; i < CLASSES.length && i < p.length; i++) {
+            if (!host.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
+                continue;
+            }
+            if (CLASSES[i].healthy) {
+                healthyIdx = i;
+            } else if (p[i] > diseaseBest) {
+                diseaseBest = p[i];
+            }
+        }
+        if (healthyIdx < 0) {
+            return p;
+        }
+        float h = p[healthyIdx];
+        // PlantVillage lệch bệnh (nhiều lớp bệnh / 1 lớp khỏe): chỉ kết luận bệnh khi vượt healthy rõ.
+        if (diseaseBest < 0.50f || diseaseBest - h < 0.18f) {
+            p[healthyIdx] = Math.max(h, diseaseBest + 0.08f);
+            float sum = 0f;
+            for (float v : p) {
+                sum += v;
+            }
+            if (sum > 0f) {
+                for (int i = 0; i < p.length; i++) {
+                    p[i] /= sum;
+                }
+            }
+        }
+        return p;
     }
 
     /**
@@ -292,12 +390,12 @@ public class OnnxInferenceService {
         }
 
         boolean certain() {
-            return top >= 0.35f && (top - second) >= 0.10f;
+            return top >= 0.45f && (top - second) >= 0.15f;
         }
 
-        /** Đủ rõ loài để so sánh giữa các ảnh (thấp hơn certain, bắt nho vs táo). */
+        /** Đủ rõ loài để so sánh giữa các ảnh. Ngưỡng thấp khiến ảnh OOD (củ khoai) bị gán cà chua vs táo. */
         boolean distinct() {
-            return top >= 0.22f && (top - second) >= 0.06f;
+            return top >= 0.40f && (top - second) >= 0.12f;
         }
     }
 
@@ -324,25 +422,46 @@ public class OnnxInferenceService {
         return new CropMass(topHost, top, second);
     }
 
+    /** Ngưỡng tin cậy top-1 mới kết luận loài để so sánh giữa các ảnh. */
+    static final float MIXED_TOP1_CONF = 0.40f;
+
+    private static float maxProb(float[] p) {
+        float m = 0f;
+        for (float v : p) {
+            if (v > m) m = v;
+        }
+        return m;
+    }
+
     private void assertSameHostCrop(List<float[]> allProbs, List<ClassInfo> tops, String expectedHostEnglish) {
-        List<CropMass> masses = allProbs.stream().map(this::cropMass).toList();
+        // Dùng top-1 (loài mô hình vừa nhận), không dùng crop-mass:
+        // cà chua có 10 lớp bệnh nên mass dễ thắng dù top-1 đúng là khoai/táo.
         Set<String> distinctHosts = new LinkedHashSet<>();
-        for (CropMass m : masses) {
-            if (m.distinct()) {
-                distinctHosts.add(m.host.trim().toLowerCase());
+        for (int i = 0; i < tops.size(); i++) {
+            if (maxProb(allProbs.get(i)) >= MIXED_TOP1_CONF && tops.get(i).hostCropEnglish != null) {
+                distinctHosts.add(tops.get(i).hostCropEnglish.trim().toLowerCase());
             }
         }
 
         String expected = expectedHostEnglish == null ? null : expectedHostEnglish.trim().toLowerCase();
         boolean mixed;
         if (expected != null && !expected.isBlank()) {
-            long foreign = masses.stream()
-                    .filter(m -> m.distinct() && !m.host.trim().equalsIgnoreCase(expected))
-                    .count();
-            long matching = masses.stream()
-                    .filter(m -> m.host.trim().equalsIgnoreCase(expected) && m.top >= 0.18f)
-                    .count();
-            mixed = (foreign >= 1 && matching >= 1) || distinctHosts.size() > 1;
+            // Cây vườn đã khóa loài: chỉ báo mixed khi CÓ ảnh đúng loài lẫn ảnh loài khác.
+            // Hai ảnh OOD (củ khoai → cà chua vs táo) không được gọi là "nhiều loài".
+            long foreign = 0;
+            long matching = 0;
+            for (int i = 0; i < tops.size(); i++) {
+                if (maxProb(allProbs.get(i)) < MIXED_TOP1_CONF) {
+                    continue;
+                }
+                String h = tops.get(i).hostCropEnglish;
+                if (h != null && h.equalsIgnoreCase(expected)) {
+                    matching++;
+                } else {
+                    foreign++;
+                }
+            }
+            mixed = foreign >= 1 && matching >= 1;
         } else {
             mixed = distinctHosts.size() > 1;
         }
@@ -350,14 +469,32 @@ public class OnnxInferenceService {
             return;
         }
         List<String> parts = new ArrayList<>();
-        for (int i = 0; i < masses.size(); i++) {
-            CropMass m = masses.get(i);
-            parts.add("ảnh " + (i + 1) + ": " + hostVietnamese(m.host)
-                    + (m.distinct() ? "" : " (không chắc)"));
+        for (int i = 0; i < tops.size(); i++) {
+            float conf = maxProb(allProbs.get(i));
+            String name = tops.get(i).hostCropVietnamese;
+            if (conf < MIXED_TOP1_CONF) {
+                parts.add("ảnh " + (i + 1) + ": chưa rõ loài");
+            } else {
+                parts.add("ảnh " + (i + 1) + ": " + name);
+            }
         }
         throw new BusinessException(ErrorCode.MIXED_HOST_CROPS,
                 "Phát hiện nhiều loài cây khác nhau trong bộ ảnh (" + String.join("; ", parts)
                         + "). Chỉ gửi 2–3 góc của cùng một cây — không chẩn đoán khi ảnh thuộc cây khác nhau.");
+    }
+
+    /** Dùng trong test: true nếu bộ xác suất bị từ chối vì khác loài. */
+    public boolean hasMixedHostCrops(List<float[]> allProbs, String expectedHostEnglish) {
+        List<ClassInfo> tops = allProbs.stream().map(this::topClassFromProbs).toList();
+        try {
+            assertSameHostCrop(allProbs, tops, expectedHostEnglish);
+            return false;
+        } catch (BusinessException e) {
+            if (e.getErrorCode() == ErrorCode.MIXED_HOST_CROPS) {
+                return true;
+            }
+            throw e;
+        }
     }
 
     private static String hostVietnamese(String hostEn) {
@@ -385,6 +522,10 @@ public class OnnxInferenceService {
     }
 
     private InferenceResult resultFromProbabilities(float[] probs) {
+        return resultFromProbabilities(probs, false);
+    }
+
+    private InferenceResult resultFromProbabilities(float[] probs, boolean distributionUncertain) {
         List<PredictionScore> scores = new ArrayList<>();
         for (int i = 0; i < probs.length; i++) {
             scores.add(new PredictionScore(i, probs[i]));
@@ -410,7 +551,7 @@ public class OnnxInferenceService {
 
         log.info("Ket qua suy luan ONNX: {} ({}) - Do tin cay: {}%",
                 topClass.code, topClass.vietnameseName, topConfidence);
-        return new InferenceResult(topClass, topConfidence, top3, probs);
+        return new InferenceResult(topClass, topConfidence, top3, probs, distributionUncertain);
     }
 
     private float[] computeProbabilities(BufferedImage originalImage) {

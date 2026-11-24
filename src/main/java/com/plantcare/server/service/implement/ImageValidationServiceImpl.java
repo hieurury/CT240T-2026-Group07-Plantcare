@@ -23,6 +23,10 @@ public class ImageValidationServiceImpl implements ImageValidationService {
     private static final int MIN_DIMENSION = 200; // 200px
     private static final double MIN_BRIGHTNESS = 25.0; // thang do 0-255
     private static final double MIN_LAPLACIAN_VARIANCE = 35.0; // Nguong do net (Variance of Laplacian)
+    /** Có dấu hiệu lá/thân xanh — ảnh toàn cây vẫn được chấp nhận. */
+    private static final double MIN_PLANT_RATIO = 0.04;
+    /** Dưới mức này coi là chưa cận phiến lá (cảnh báo, không từ chối). */
+    private static final double CLOSEUP_LEAF_RATIO = 0.12;
 
     private static final List<String> ALLOWED_EXTENSIONS = Arrays.asList(
             "jpg", "jpeg", "png", "webp", "jfif"
@@ -83,26 +87,33 @@ public class ImageValidationServiceImpl implements ImageValidationService {
             throw new BusinessException(ErrorCode.IMAGE_TOO_DARK);
         }
 
-        // Kiem tra do mo bang Laplacian Variance
         double laplacianVariance = calculateLaplacianVariance(image);
         log.info("Do net anh (Laplacian variance): {}, Do sang: {}", laplacianVariance, brightness);
         if (laplacianVariance < MIN_LAPLACIAN_VARIANCE) {
-            log.warn("Anh bi mo hoac mat net: variance={}", laplacianVariance);
-            throw new BusinessException(ErrorCode.IMAGE_TOO_BLURRY);
+            log.warn("Anh hoi mo (variance={}) — van cho chan doan, kem canh bao", laplacianVariance);
         }
 
         return image;
     }
 
     @Override
+    public boolean isTooBlurry(BufferedImage image) {
+        return calculateLaplacianVariance(image) < MIN_LAPLACIAN_VARIANCE;
+    }
+
+    @Override
     public boolean isLeafDetected(BufferedImage image) {
-        // Tinh ty le diem anh co mau tuong dong voi thuc vat (xanh luc, vang, nau)
+        double plantRatio = plantColorRatio(image);
+        log.info("Ty le mau thuc vat trong anh: {}%", Math.round(plantRatio * 100));
+        return plantRatio >= MIN_PLANT_RATIO;
+    }
+
+    @Override
+    public double plantColorRatio(BufferedImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
         int totalPixels = 0;
         int plantColorPixels = 0;
-
-        // Sample buoc nhay 4 de toi uu toc do
         int step = Math.max(1, Math.min(width, height) / 100);
 
         for (int y = 0; y < height; y += step) {
@@ -112,23 +123,19 @@ public class ImageValidationServiceImpl implements ImageValidationService {
                 int r = (rgb >> 16) & 0xFF;
                 int g = (rgb >> 8) & 0xFF;
                 int b = rgb & 0xFF;
-
-                // Mau xanh cay (greenish) hoac vang/nau benh cay (yellow/brown)
-                boolean isGreenish = (g > r && g > b) || (g >= 50 && (float) g / (r + b + 1) > 0.4f);
-                boolean isYellowBrown = (r > 60 && g > 50 && b < 120 && Math.abs(r - g) < 60);
-
-                if (isGreenish || isYellowBrown) {
+                boolean isGreenish = (g > r + 8 && g > b + 8 && g >= 45)
+                        || (g >= 70 && g >= r && (float) g / (r + b + 1) > 0.48f);
+                if (isGreenish) {
                     plantColorPixels++;
                 }
             }
         }
+        if (totalPixels == 0) return 0;
+        return (double) plantColorPixels / totalPixels;
+    }
 
-        if (totalPixels == 0) return false;
-        double plantRatio = (double) plantColorPixels / totalPixels;
-        log.info("Ty le mau thuc vat trong anh: {}%", Math.round(plantRatio * 100));
-
-        // Neu ty le mau thuc vat > 15% thi xem nhu co chua vung la
-        return plantRatio >= 0.15;
+    public boolean isCloseupLeaf(BufferedImage image) {
+        return plantColorRatio(image) >= CLOSEUP_LEAF_RATIO;
     }
 
     private boolean hasAllowedExtension(String filename) {

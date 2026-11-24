@@ -95,12 +95,12 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         }
 
         List<BufferedImage> bufferedImages = new ArrayList<>();
-        boolean leafDetected = false;
+        boolean leafDetected = true;
         for (MultipartFile file : files) {
             BufferedImage bufferedImage = imageValidationService.validateAndRead(file);
             bufferedImages.add(bufferedImage);
-            if (imageValidationService.isLeafDetected(bufferedImage)) {
-                leafDetected = true;
+            if (!imageValidationService.isLeafDetected(bufferedImage)) {
+                leafDetected = false;
             }
         }
 
@@ -162,9 +162,11 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         // 8. Tim loai cay tuong ung va doc cam nang payload
         PlantType resolvedPlantType = resolvePlantType(plant, inference.topClass.hostCropEnglish);
 
+        boolean plantSupported = isPlantInSupportedCrops(plant);
         boolean isCropMatch = (plant == null) || isPlantMatchingCrop(plant, inference.topClass.hostCropEnglish);
-        boolean isSupportedCrop = isCropMatch;
-        String warningMessage = DiagnosisCareSupport.cropWarning(plant, isCropMatch, inference.confidenceScore);
+        boolean isSupportedCrop = plant == null || plantSupported;
+        String warningMessage = DiagnosisCareSupport.cropWarning(
+                plant, plantSupported, isCropMatch, inference.confidenceScore);
 
         // 9. Thich ung danh sach du doan hang dau (top predictions) theo ngu canh cay
         List<PredictionItem> adaptedPredictions = adaptPredictions(inference.topPredictions, plant);
@@ -209,9 +211,11 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         OnnxInferenceService.ClassInfo ci = history.getDisease() != null ? onnxInferenceService.findClassByCode(history.getDisease().getDiseaseCode()) : null;
         PlantType resolvedPlantType = resolvePlantType(history.getPlant(), ci != null ? ci.hostCropEnglish : null);
 
+        boolean plantSupported = isPlantInSupportedCrops(history.getPlant());
         boolean isCropMatch = (history.getPlant() == null) || (ci != null && isPlantMatchingCrop(history.getPlant(), ci.hostCropEnglish));
-        boolean isSupportedCrop = isCropMatch;
-        String warningMessage = DiagnosisCareSupport.cropWarning(history.getPlant(), isCropMatch, history.getConfidenceScore());
+        boolean isSupportedCrop = history.getPlant() == null || plantSupported;
+        String warningMessage = DiagnosisCareSupport.cropWarning(
+                history.getPlant(), plantSupported, isCropMatch, history.getConfidenceScore());
         applyLiveHealthyProtocol(response, history.getDisease(), resolvedPlantType,
                 history.getPlant() != null ? history.getPlant().getPlantName() : (ci != null ? ci.hostCropVietnamese : null));
 
@@ -233,9 +237,11 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         PlantType resolvedPlantType = resolvePlantType(history.getPlant(), ci != null ? ci.hostCropEnglish : null);
         String careContext = DiagnosisCareSupport.careContext(resolvedPlantType);
 
+        boolean plantSupported = isPlantInSupportedCrops(history.getPlant());
         boolean isCropMatch = (history.getPlant() == null) || (ci != null && isPlantMatchingCrop(history.getPlant(), ci.hostCropEnglish));
-        boolean isSupportedCrop = isCropMatch;
-        String warningMessage = DiagnosisCareSupport.cropWarning(history.getPlant(), isCropMatch, history.getConfidenceScore());
+        boolean isSupportedCrop = history.getPlant() == null || plantSupported;
+        String warningMessage = DiagnosisCareSupport.cropWarning(
+                history.getPlant(), plantSupported, isCropMatch, history.getConfidenceScore());
 
         GroqConsultantService.ConsultResult consult = groqConsultantService.consultAdvice(
                 history.getPlant() != null ? history.getPlant().getPlantName() : (resolvedPlantType != null ? resolvedPlantType.getCommonName() : null),
@@ -309,16 +315,35 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
             PlantType pt = plant.getPlantType();
             if (pt != null && pt.getCropCode() != null && !pt.getCropCode().isBlank()) {
                 String code = pt.getCropCode().trim();
-                for (OnnxInferenceService.ClassInfo ci : onnxInferenceService.getAllClasses()) {
-                    if (ci.hostCropEnglish != null && ci.hostCropEnglish.equalsIgnoreCase(code)) {
-                        return ci.hostCropEnglish;
+                if (OnnxInferenceService.isSupportedCropCode(code)) {
+                    for (OnnxInferenceService.ClassInfo ci : onnxInferenceService.getAllClasses()) {
+                        if (ci.hostCropEnglish != null && ci.hostCropEnglish.equalsIgnoreCase(code)) {
+                            return ci.hostCropEnglish;
+                        }
                     }
+                    return code.substring(0, 1).toUpperCase() + code.substring(1).toLowerCase();
                 }
-                String titled = code.substring(0, 1).toUpperCase() + code.substring(1).toLowerCase();
-                return titled;
+            }
+            if (pt != null) {
+                String fromType = hostFromName(pt.getCommonName());
+                if (fromType != null) {
+                    return fromType;
+                }
             }
         } catch (Exception e) {
             log.warn("Không đọc được plantType để đối chiếu loài: {}", e.getMessage());
+        }
+        return hostFromName(plant.getPlantName());
+    }
+
+    private String hostFromName(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        for (OnnxInferenceService.ClassInfo ci : onnxInferenceService.getAllClasses()) {
+            if (OnnxInferenceService.isHostCropMatch(name, ci.hostCropEnglish)) {
+                return ci.hostCropEnglish;
+            }
         }
         return null;
     }
@@ -350,6 +375,25 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
 
         // 2. Fallback so khop theo ten dat cua cay trong vuon
         return OnnxInferenceService.isHostCropMatch(plant.getPlantName(), hostCropEnglish);
+    }
+
+    /** Cây vườn có thuộc 14 loài PlantVillage hay không — không phụ thuộc bệnh mô hình vừa đoán. */
+    private boolean isPlantInSupportedCrops(Plant plant) {
+        if (plant == null) {
+            return false;
+        }
+        try {
+            PlantType pt = plant.getPlantType();
+            if (pt != null && OnnxInferenceService.isSupportedCropCode(pt.getCropCode())) {
+                return true;
+            }
+            if (pt != null && hostFromName(pt.getCommonName()) != null) {
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("Không kiểm tra được plantType khi xác định 14 loài: {}", e.getMessage());
+        }
+        return hostFromName(plant.getPlantName()) != null;
     }
 
     /**

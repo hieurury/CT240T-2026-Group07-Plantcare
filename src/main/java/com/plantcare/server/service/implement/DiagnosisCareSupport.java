@@ -52,13 +52,55 @@ public final class DiagnosisCareSupport {
      * Trả về null khi không cần cảnh báo.
      */
     public static String cropWarning(Plant plant, boolean isCropMatch, Float confidence) {
-        if (plant != null && !isCropMatch) {
+        boolean plantSupported = plant == null || isCropMatch;
+        return cropWarning(plant, plantSupported, isCropMatch, confidence, false, false, false);
+    }
+
+    public static String cropWarning(Plant plant, boolean plantSupported, boolean hostPredictionMatch, Float confidence) {
+        return cropWarning(plant, plantSupported, hostPredictionMatch, confidence, false, false, false);
+    }
+
+    /**
+     * Cảnh báo: chất lượng ảnh → cây ngoài 14 loài → loài đoán lệch cây đã chọn → độ tin cậy thấp.
+     */
+    public static String cropWarning(Plant plant, boolean isCropMatch, Float confidence,
+                                     boolean weakLeaf, boolean blurry, boolean distributionUncertain) {
+        boolean plantSupported = plant == null || isCropMatch;
+        return cropWarning(plant, plantSupported, isCropMatch, confidence, weakLeaf, blurry, distributionUncertain);
+    }
+
+    public static String cropWarning(Plant plant, boolean plantSupported, boolean hostPredictionMatch, Float confidence,
+                                     boolean weakLeaf, boolean blurry, boolean distributionUncertain) {
+        String quality = imageQualityWarning(weakLeaf, blurry, distributionUncertain);
+        if (quality != null) {
+            return quality;
+        }
+        if (plant != null && !plantSupported) {
             return "Loại cây này (" + plant.getPlantName() + ") chưa nằm trong danh mục 14 cây trồng tối ưu của mô hình AI. "
                     + "Kết quả phân tích mang tính chất tham khảo dựa trên nhận diện hình thái tổn thương phiến lá tương đồng.";
+        }
+        if (plant != null && plantSupported && !hostPredictionMatch) {
+            return "Cây đã chọn thuộc danh mục mô hình, nhưng ảnh chưa khớp rõ loài (dễ xảy ra khi chụp toàn cây, quả). "
+                    + "Kết quả mang tính tham khảo — nên chụp cận một phiến lá của đúng cây đó.";
         }
         if (confidence != null && confidence < LOW_CONFIDENCE_THRESHOLD) {
             return "Độ tin cậy nhận diện ở mức trung bình (" + String.format("%.1f", confidence) + "%). "
                     + "Khuyến nghị quan sát kỹ biểu hiện thực tế hoặc chụp lại góc ảnh rõ nét hơn.";
+        }
+        return null;
+    }
+
+    public static String imageQualityWarning(boolean weakLeaf, boolean blurry, boolean distributionUncertain) {
+        if (blurry && weakLeaf) {
+            return "Ảnh hơi mờ và chưa phải cận cảnh phiến lá. Kết quả vẫn được phân tích nhưng nên chụp lại "
+                    + "một lá rõ nét, chiếm phần lớn khung hình, để chẩn đoán chính xác hơn.";
+        }
+        if (blurry) {
+            return "Ảnh hơi mờ nên độ tin cậy có thể giảm. Kết quả mang tính tham khảo — hãy chụp lại cận lá, giữ máy ổn định.";
+        }
+        if (weakLeaf || distributionUncertain) {
+            return "Ảnh có vẻ là toàn cây, quả hoặc nền chiếm nhiều hơn phiến lá. Kết quả vẫn được phân tích; "
+                    + "nên chụp cận một lá rõ nét (mặt trước hoặc mặt sau) để mô hình cho kết quả tốt nhất.";
         }
         return null;
     }
