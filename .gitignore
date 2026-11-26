@@ -134,6 +134,16 @@ dist-ssr/
 .tsbuildinfo
 *.tsbuildinfo
 
+### --- Python / Huấn luyện AI tại máy --- ###
+/.venv*/
+/venv/
+__pycache__/
+*.py[cod]
+
+# Chỉ giữ tại máy; không bỏ qua model.onnx trong src/main/resources/models/
+/training-download/
+/training-output/
+
 ### --- Databases & Temp Files --- ###
 *.db
 *.sqlite

@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient';
 import { authStore } from '../store/authStore';
 import { decodeJwtPayload } from '../utils/token';
+import { buildDiagnosisFormData } from './diagnosisRequest';
 
 /**
  * Chuẩn hóa URL ảnh (hỗ trợ ảnh tải lên lưu ở backend Spring Boot /api/uploads/ai/... hoặc Supabase Storage)
@@ -188,23 +189,28 @@ export const gardenApiService = {
   /**
    * Lấy danh sách cây thuộc sở hữu của người dùng hiện tại
    */
-  getUserPlants: async (userId?: number): Promise<PlantDTO[]> => {
+  getUserPlants: async (userId?: number, options?: { throwOnError?: boolean }): Promise<PlantDTO[]> => {
     try {
       const uid = userId !== undefined ? userId : getCurrentUserId();
       if (uid) {
         try {
           const response = await apiClient.get<PlantDTO[]>(`/user-plants/user/${uid}/plants`);
-          if (Array.isArray(response.data) && response.data.length > 0) {
+          // Mảng rỗng vẫn là kết quả hợp lệ; không để endpoint dự phòng lỗi
+          // biến một vườn trống thành lỗi tải dữ liệu.
+          if (Array.isArray(response.data)) {
             return response.data;
           }
         } catch {
-          // fallback to /user-plants/my-plants
+          // Thử endpoint dùng token khi endpoint theo userId thất bại.
         }
       }
-      // Mặc định gọi /user-plants/my-plants, server tự trích xuất người dùng từ token
+      // Mặc định gọi /user-plants/my-plants, server tự trích xuất người dùng từ token.
       const response = await apiClient.get<PlantDTO[]>('/user-plants/my-plants');
-      return Array.isArray(response.data) ? response.data : [];
+      if (!Array.isArray(response.data)) throw new Error('Dữ liệu danh sách cây không hợp lệ.');
+      return response.data;
     } catch (error) {
+      // Màn chẩn đoán cần phân biệt lỗi mạng với một vườn thực sự rỗng.
+      if (options?.throwOnError) throw error;
       console.warn('Không thể lấy danh sách cây của người dùng:', error);
       return [];
     }
@@ -365,22 +371,13 @@ export const gardenApiService = {
   diagnosePlant: async (
     imageFile: File | File[],
     plantId?: number,
-    saveToProfile = false
+    saveToProfile = false,
+    signal?: AbortSignal
   ): Promise<DiagnosisResponseDTO> => {
-    const formData = new FormData();
-    const files = Array.isArray(imageFile) ? imageFile.filter(Boolean) : [imageFile];
-    files.forEach((file) => formData.append('imageFiles', file));
-    if (files[0]) {
-      formData.append('imageFile', files[0]);
-    }
-    if (plantId && Number(plantId) > 0) {
-      formData.append('plantId', String(plantId));
-    }
-    if (saveToProfile) {
-      formData.append('saveToProfile', 'true');
-    }
+    const formData = buildDiagnosisFormData(imageFile, plantId, saveToProfile);
     const response = await apiClient.post<DiagnosisResponseDTO>('/ai/diagnose', formData, {
       timeout: 60000,
+      signal,
     });
     return response.data;
   },
@@ -398,16 +395,16 @@ export const gardenApiService = {
   /**
    * Tham vấn Bác sĩ AI (Groq) cho ca bệnh
    */
-  consultGemini: async (historyId: number): Promise<DiagnosisResponseDTO> => {
-    const response = await apiClient.post<DiagnosisResponseDTO>(`/ai/history/${historyId}/consult-gemini`);
+  consultGemini: async (historyId: number, signal?: AbortSignal): Promise<DiagnosisResponseDTO> => {
+    const response = await apiClient.post<DiagnosisResponseDTO>(`/ai/history/${historyId}/consult-gemini`, undefined, { signal });
     return response.data;
   },
 
   /**
    * Xem chi tiết một lần chẩn đoán theo ID
    */
-  getDiagnosisDetail: async (historyId: number): Promise<DiagnosisResponseDTO> => {
-    const response = await apiClient.get<DiagnosisResponseDTO>(`/ai/history/${historyId}`);
+  getDiagnosisDetail: async (historyId: number, signal?: AbortSignal): Promise<DiagnosisResponseDTO> => {
+    const response = await apiClient.get<DiagnosisResponseDTO>(`/ai/history/${historyId}`, { signal });
     return response.data;
   },
 

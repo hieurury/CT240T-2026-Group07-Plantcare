@@ -31,7 +31,7 @@ const PACKAGE_ITEMS = [
   {
     icon: FileText,
     name: 'train.py + README_RETRAIN.md',
-    description: 'Script fine-tune MobileNetV2 và xuất model.onnx (Colab/Kaggle/máy có GPU)',
+    description: 'Script huấn luyện lại mô hình phân loại và xuất model.onnx (Colab/Kaggle/máy có GPU)',
   },
 ] as const;
 

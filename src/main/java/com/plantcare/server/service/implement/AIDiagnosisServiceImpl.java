@@ -36,7 +36,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.image.BufferedImage;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -94,38 +93,40 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
             throw new BusinessException(ErrorCode.TOO_MANY_DIAGNOSIS_IMAGES);
         }
 
+        // ID đã chọn phải tồn tại; không âm thầm chuyển sang chẩn đoán tự do/cây khác.
+        final Plant plant = plantId == null ? null : plantRepository.findById(plantId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PLANT_NOT_FOUND, "Không tìm thấy cây đã chọn trong vườn."));
+        final String expectedHost = expectedHostEnglish(plant);
+        if (plant != null && expectedHost == null) {
+            throw new BusinessException(ErrorCode.UNSUPPORTED_CROP);
+        }
+
         List<BufferedImage> bufferedImages = new ArrayList<>();
         boolean leafDetected = true;
+        boolean blurry = false;
         for (MultipartFile file : files) {
             BufferedImage bufferedImage = imageValidationService.validateAndRead(file);
             bufferedImages.add(bufferedImage);
-            if (!imageValidationService.isLeafDetected(bufferedImage)) {
-                leafDetected = false;
-            }
+            leafDetected &= imageValidationService.isLeafDetected(bufferedImage);
+            blurry |= imageValidationService.isTooBlurry(bufferedImage);
         }
-
-        String imageUrl = storageService.uploadImage(files.get(0));
-
-        final Plant plant = (plantId != null)
-                ? plantRepository.findById(plantId).orElse(null)
-                : null;
 
         OnnxInferenceService.InferenceResult inference;
         try {
-            inference = onnxInferenceService.inferMultiAngle(bufferedImages, expectedHostEnglish(plant));
+            inference = onnxInferenceService.inferMultiAngle(bufferedImages, expectedHost);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
             log.error("Loi hop nhat da goc ONNX: {}", e.getMessage(), e);
-            throw new BusinessException(ErrorCode.AI_INFERENCE_FAILED,
-                    e.getMessage() != null ? e.getMessage() : "Không phân tích được bộ ảnh đa góc");
+            throw new BusinessException(ErrorCode.AI_INFERENCE_FAILED, "Không phân tích được bộ ảnh đa góc.");
         }
+        assertUsableInference(inference, plant);
+        List<PredictionItem> predictions = adaptPredictions(inference.topPredictions, plant);
 
-        // 5. Tra cuu hoac khoi tao thong tin benh tu CSDL (Thich ung thong minh theo cay trong vuon)
+        // Tất cả validation phải xong trước upload / tạo bệnh / lưu history / đổi healthStatus.
+        User currentUser = Boolean.TRUE.equals(saveToProfile) ? getCurrentUser() : null;
+        String imageUrl = storageService.uploadImage(files.get(0));
         Disease disease = resolveDisease(inference.topClass, plant);
-
-        // 6. Lay thong tin User hien tai (chi luu vao lich su ca nhan neu duoc chi dinh saveToProfile = true)
-        User currentUser = Boolean.TRUE.equals(saveToProfile) ? getCurrentUserOptional().orElse(null) : null;
 
         // 7. Luu vao lich su chan doan
         AIDiagnosisHistory history = AIDiagnosisHistory.builder()
@@ -146,10 +147,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
             try {
                 UserPlantId userPlantId = new UserPlantId(currentUser.getId(), plant.getId());
                 userPlantRepository.findById(userPlantId).ifPresent(userPlant -> {
-                    boolean isHealthy = disease.getDiseaseCode().toLowerCase().contains("healthy")
-                            || disease.getCommonName().toLowerCase().contains("khỏe mạnh")
-                            || disease.getSeverityLevel() == SeverityLevel.LOW;
-                    userPlant.setHealthStatus(isHealthy ? PlantHealthStatus.HEALTHY : PlantHealthStatus.DISEASED);
+                    userPlant.setHealthStatus(isHealthyDisease(disease) ? PlantHealthStatus.HEALTHY : PlantHealthStatus.DISEASED);
                     userPlantRepository.save(userPlant);
                     log.info("Da cap nhat healthStatus cua UserPlant (userId={}, plantId={}) thanh {}",
                             currentUser.getId(), plant.getId(), userPlant.getHealthStatus());
@@ -166,14 +164,11 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         boolean isCropMatch = (plant == null) || isPlantMatchingCrop(plant, inference.topClass.hostCropEnglish);
         boolean isSupportedCrop = plant == null || plantSupported;
         String warningMessage = DiagnosisCareSupport.cropWarning(
-                plant, plantSupported, isCropMatch, inference.confidenceScore);
+                plant, plantSupported, isCropMatch, inference.confidenceScore,
+                !leafDetected, blurry, false);
 
-        // 9. Thich ung danh sach du doan hang dau (top predictions) theo ngu canh cay
-        List<PredictionItem> adaptedPredictions = adaptPredictions(inference.topPredictions, plant);
-
-        // 11. Dong goi ket qua tra ve
         DiagnosisResponse response = aiDiagnosisMapper.toResponse(savedHistory);
-        response.setTopPredictions(adaptedPredictions);
+        response.setTopPredictions(predictions);
         applyLiveHealthyProtocol(response, disease, resolvedPlantType,
                 plant != null ? plant.getPlantName() : inference.topClass.hostCropVietnamese);
         response.setIsSupportedCrop(isSupportedCrop);
@@ -232,6 +227,7 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     public DiagnosisResponse consultGemini(Integer historyId) {
         AIDiagnosisHistory history = aiDiagnosisHistoryRepository.findById(historyId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND));
+        assertUsableHistory(history, history.getPlant());
 
         OnnxInferenceService.ClassInfo ci = history.getDisease() != null ? onnxInferenceService.findClassByCode(history.getDisease().getDiseaseCode()) : null;
         PlantType resolvedPlantType = resolvePlantType(history.getPlant(), ci != null ? ci.hostCropEnglish : null);
@@ -273,28 +269,22 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND));
 
         User currentUser = getCurrentUser();
+        if (history.getUser() != null && !history.getUser().getId().equals(currentUser.getId())) {
+            throw new BusinessException(ErrorCode.AI_DIAGNOSIS_NOT_FOUND);
+        }
+        Plant targetPlant = plantId == null ? history.getPlant() : plantRepository.findById(plantId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PLANT_NOT_FOUND, "Không tìm thấy cây đã chọn trong vườn."));
+        // Lưu/link sau chẩn đoán cũng phải đối chiếu loài; không gắn bệnh cà chua sang cây khác.
+        assertUsableHistory(history, targetPlant);
         history.setUser(currentUser);
-
-        if (plantId != null && plantId > 0) {
-            Plant plant = plantRepository.findById(plantId).orElse(null);
-            if (plant != null) {
-                history.setPlant(plant);
-                try {
-                    UserPlantId userPlantId = new UserPlantId(currentUser.getId(), plant.getId());
-                    userPlantRepository.findById(userPlantId).ifPresent(userPlant -> {
-                        boolean isHealthy = history.getDisease() != null &&
-                                (history.getDisease().getDiseaseCode().toLowerCase().contains("healthy")
-                                        || history.getDisease().getCommonName().toLowerCase().contains("khỏe mạnh")
-                                        || history.getDisease().getSeverityLevel() == SeverityLevel.LOW);
-                        userPlant.setHealthStatus(isHealthy ? PlantHealthStatus.HEALTHY : PlantHealthStatus.DISEASED);
-                        userPlantRepository.save(userPlant);
-                        log.info("Da cap nhat healthStatus cua UserPlant (userId={}, plantId={}) thanh {} khi luu ca chan doan #{}",
-                                currentUser.getId(), plant.getId(), userPlant.getHealthStatus(), history.getId());
-                    });
-                } catch (Exception e) {
-                    log.warn("Khong the cap nhat healthStatus cho UserPlant: {}", e.getMessage());
-                }
-            }
+        history.setPlant(targetPlant);
+        if (targetPlant != null) {
+            UserPlantId userPlantId = new UserPlantId(currentUser.getId(), targetPlant.getId());
+            userPlantRepository.findById(userPlantId).ifPresent(userPlant -> {
+                userPlant.setHealthStatus(isHealthyDisease(history.getDisease())
+                        ? PlantHealthStatus.HEALTHY : PlantHealthStatus.DISEASED);
+                userPlantRepository.save(userPlant);
+            });
         }
 
         AIDiagnosisHistory savedHistory = aiDiagnosisHistoryRepository.save(history);
@@ -308,92 +298,67 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     }
 
     private String expectedHostEnglish(Plant plant) {
-        if (plant == null) {
-            return null;
-        }
-        try {
-            PlantType pt = plant.getPlantType();
-            if (pt != null && pt.getCropCode() != null && !pt.getCropCode().isBlank()) {
-                String code = pt.getCropCode().trim();
-                if (OnnxInferenceService.isSupportedCropCode(code)) {
-                    for (OnnxInferenceService.ClassInfo ci : onnxInferenceService.getAllClasses()) {
-                        if (ci.hostCropEnglish != null && ci.hostCropEnglish.equalsIgnoreCase(code)) {
-                            return ci.hostCropEnglish;
-                        }
-                    }
-                    return code.substring(0, 1).toUpperCase() + code.substring(1).toLowerCase();
-                }
+        if (plant == null) return null;
+        PlantType type = plant.getPlantType();
+        if (type != null) {
+            String code = type.getCropCode();
+            if (code != null && !code.isBlank()) {
+                // crop_code là nguồn chuẩn; code ngoài mô hình không được nickname ghi đè.
+                return OnnxInferenceService.isSupportedCropCode(code)
+                        ? OnnxInferenceService.hostFromName(code) : null;
             }
-            if (pt != null) {
-                String fromType = hostFromName(pt.getCommonName());
-                if (fromType != null) {
-                    return fromType;
-                }
-            }
-        } catch (Exception e) {
-            log.warn("Không đọc được plantType để đối chiếu loài: {}", e.getMessage());
+            String fromType = OnnxInferenceService.hostFromName(type.getCommonName());
+            if (fromType == null) fromType = OnnxInferenceService.hostFromName(type.getScienificName());
+            return fromType;
         }
-        return hostFromName(plant.getPlantName());
-    }
-
-    private String hostFromName(String name) {
-        if (name == null || name.isBlank()) {
-            return null;
-        }
-        for (OnnxInferenceService.ClassInfo ci : onnxInferenceService.getAllClasses()) {
-            if (OnnxInferenceService.isHostCropMatch(name, ci.hostCropEnglish)) {
-                return ci.hostCropEnglish;
-            }
-        }
-        return null;
+        return OnnxInferenceService.hostFromName(plant.getPlantName());
     }
 
     private boolean isPlantMatchingCrop(Plant plant, String hostCropEnglish) {
-        if (plant == null || hostCropEnglish == null) {
-            return false;
-        }
-        // 1. Uu tien so khop truc tiep bang crop_code cua loai cay (PlantType)
-        try {
-            PlantType pt = plant.getPlantType();
-            if (pt != null) {
-                if (pt.getCropCode() != null && pt.getCropCode().equalsIgnoreCase(hostCropEnglish)) {
-                    return true;
-                }
-                if (OnnxInferenceService.isHostCropMatch(pt.getCropCode(), hostCropEnglish)) {
-                    return true;
-                }
-                if (OnnxInferenceService.isHostCropMatch(pt.getCommonName(), hostCropEnglish)) {
-                    return true;
-                }
-                if (OnnxInferenceService.isHostCropMatch(pt.getScienificName(), hostCropEnglish)) {
-                    return true;
-                }
-            }
-        } catch (Exception e) {
-            log.warn("Không thể kiểm tra plantType của plant {}: {}", plant.getId(), e.getMessage());
-        }
-
-        // 2. Fallback so khop theo ten dat cua cay trong vuon
-        return OnnxInferenceService.isHostCropMatch(plant.getPlantName(), hostCropEnglish);
+        String expected = expectedHostEnglish(plant);
+        return expected != null && hostCropEnglish != null && expected.equalsIgnoreCase(hostCropEnglish);
     }
 
-    /** Cây vườn có thuộc 14 loài PlantVillage hay không — không phụ thuộc bệnh mô hình vừa đoán. */
+    /** Độc lập với nhãn vừa dự đoán; không suy ra supported chỉ vì tên cây khớp một top-3. */
     private boolean isPlantInSupportedCrops(Plant plant) {
-        if (plant == null) {
-            return false;
+        return expectedHostEnglish(plant) != null;
+    }
+
+    private void assertSupportedHost(Plant plant, String predictedHost) {
+        if (plant == null) return;
+        String expected = expectedHostEnglish(plant);
+        if (expected == null) throw new BusinessException(ErrorCode.UNSUPPORTED_CROP);
+        if (predictedHost == null || !expected.equalsIgnoreCase(predictedHost)) {
+            throw new BusinessException(ErrorCode.HOST_CROP_MISMATCH);
         }
-        try {
-            PlantType pt = plant.getPlantType();
-            if (pt != null && OnnxInferenceService.isSupportedCropCode(pt.getCropCode())) {
-                return true;
-            }
-            if (pt != null && hostFromName(pt.getCommonName()) != null) {
-                return true;
-            }
-        } catch (Exception e) {
-            log.warn("Không kiểm tra được plantType khi xác định 14 loài: {}", e.getMessage());
+    }
+
+    private void assertUsableInference(OnnxInferenceService.InferenceResult inference, Plant plant) {
+        if (inference == null || inference.topClass == null) {
+            throw new BusinessException(ErrorCode.AI_INFERENCE_FAILED);
         }
-        return hostFromName(plant.getPlantName()) != null;
+        // Chưa đủ bằng chứng thì không khẳng định ảnh thuộc một loài khác.
+        // Kiểm tra phân phối độc lập với cây đã chọn trước khi đối chiếu loài.
+        if (inference.distributionUncertain || !Float.isFinite(inference.confidenceScore)
+                || inference.confidenceScore < OnnxInferenceService.MIN_DIAGNOSIS_CONFIDENCE * 100f
+                || inference.confidenceScore > 100f
+                || onnxInferenceService.isDistributionUncertain(inference.probabilities, null)) {
+            throw new BusinessException(ErrorCode.DIAGNOSIS_UNCERTAIN);
+        }
+        assertSupportedHost(plant, inference.topClass.hostCropEnglish);
+    }
+
+    private void assertUsableHistory(AIDiagnosisHistory history, Plant targetPlant) {
+        if (history.getDiagnosisStatus() != DiagnosisStatus.COMPLETED || history.getConfidenceScore() == null
+                || !Float.isFinite(history.getConfidenceScore())
+                || history.getConfidenceScore() < OnnxInferenceService.MIN_DIAGNOSIS_CONFIDENCE * 100f
+                || history.getConfidenceScore() > 100f) {
+            throw new BusinessException(ErrorCode.DIAGNOSIS_UNCERTAIN);
+        }
+        OnnxInferenceService.ClassInfo ci = history.getDisease() == null ? null
+                : onnxInferenceService.findClassByCode(history.getDisease().getDiseaseCode());
+        if (ci == null) throw new BusinessException(ErrorCode.DIAGNOSIS_UNCERTAIN);
+        assertSupportedHost(targetPlant, ci.hostCropEnglish);
     }
 
     /**
@@ -420,9 +385,11 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
         return plantTypeRepository.findByCropCode(hostCropEnglish.trim().toUpperCase()).orElse(null);
     }
 
-    private static boolean isHealthyDisease(Disease disease) {
-        return disease != null && disease.getDiseaseCode() != null
-                && disease.getDiseaseCode().toLowerCase().contains("healthy");
+    private boolean isHealthyDisease(Disease disease) {
+        OnnxInferenceService.ClassInfo ci = disease == null ? null
+                : onnxInferenceService.findClassByCode(disease.getDiseaseCode());
+        // Severity LOW là mức độ bệnh, không phải bằng chứng khỏe mạnh.
+        return ci != null && ci.isHealthy();
     }
 
     /**
@@ -437,65 +404,19 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     }
 
     private Disease resolveDisease(OnnxInferenceService.ClassInfo classInfo, Plant plant) {
-        boolean isCropMatch = isPlantMatchingCrop(plant, classInfo.hostCropEnglish);
+        // Không chuyển bệnh của loài khác thành ADAPTED_* / HEALTHY_PLANT_* cho cây vườn.
+        assertSupportedHost(plant, classInfo.hostCropEnglish);
+        Disease seeded = findPlantVillageDisease(classInfo.code);
+        if (seeded != null) return seeded;
+
         PlantType resolvedPlantType = resolvePlantType(plant, classInfo.hostCropEnglish);
-
-        // Ưu tiên đúng 38 lớp PlantVillage đã seed (kể cả alias Tomato__healthy).
-        if (plant == null || isCropMatch) {
-            Disease seeded = findPlantVillageDisease(classInfo.code);
-            if (seeded != null) {
-                return seeded;
-            }
-        }
-
-        // Truong hop 1: Cay trung khop voi 14 loai cay nong nghiep trong bo du lieu goc (qua ten cay hoac qua loai cay plant_type)
-        if (isCropMatch) {
-            String defaultProtocol = classInfo.isHealthy()
-                    ? DiagnosisCareSupport.healthyProtocol(resolvedPlantType, classInfo.hostCropVietnamese)
-                    : generateAdaptedProtocol(classInfo.conditionCode, classInfo.hostCropVietnamese);
-            String symptoms = "Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.vietnameseName;
-            SeverityLevel severity = classInfo.isHealthy() ? SeverityLevel.LOW : determineSeverity(classInfo.conditionCode);
-            String pathogen = pathogenTypeOf(classInfo);
-
-            return getOrCreateDisease(classInfo.code, classInfo.vietnameseName, scientificNameOf(classInfo),
-                    defaultProtocol, symptoms, pathogen, severity);
-        }
-
-        // Truong hop 2: Cay duoc chon tu vuon nhung KHONG thuoc 14 loai cay cua bo du lieu (vi du: "Cây trầu bà đế vương kim cương", "Monstera", "Kim tiền"...)
-        // Thich ung trieu chung thi giac may tinh vao loai cay vuon cua nguoi dung
-        if (plant != null) {
-            String plantName = plant.getPlantName().trim();
-            String slug = sanitizeSlug(plantName);
-
-            if (classInfo.isHealthy()) {
-                String code = "HEALTHY_PLANT_" + slug;
-                String commonName = plantName + " khỏe mạnh";
-                String scientificName = null; // cây khỏe mạnh không có mầm bệnh: để trống
-                String symptoms = "Mô lá phát triển tốt, màu sắc phiến lá tươi sáng, bề mặt đồng đều, không ghi nhận vết đốm hoại tử, cháy viền hay dấu hiệu nấm khuẩn.";
-                String protocol = DiagnosisCareSupport.healthyProtocol(plant.getPlantType(), plantName);
-                return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, PathogenType.NONE.name(), SeverityLevel.LOW);
-            } else {
-                String code = "ADAPTED_" + classInfo.conditionCode + "_" + slug;
-                String commonName = classInfo.conditionVietnamese + " trên " + plantName;
-                String scientificName = scientificNameOf(classInfo);
-                String symptoms = "Phát hiện triệu chứng " + classInfo.conditionVietnamese + " trên phiến lá của " + plantName + " qua nhận diện thị giác máy tính.";
-                String protocol = generateAdaptedProtocol(classInfo.conditionCode, plantName);
-                SeverityLevel severity = determineSeverity(classInfo.conditionCode);
-                return getOrCreateDisease(code, commonName, scientificName, protocol, symptoms, pathogenTypeOf(classInfo), severity);
-            }
-        }
-
-        // Truong hop 3: Chan doan tu do (khong chon cay lien ket trong vuon)
-        // Tra ve thong tin chuan 38 trang thai / benh ly cua mo hinh ONNX tu CSDL
         String defaultProtocol = classInfo.isHealthy()
                 ? DiagnosisCareSupport.healthyProtocol(resolvedPlantType, classInfo.hostCropVietnamese)
                 : generateAdaptedProtocol(classInfo.conditionCode, classInfo.hostCropVietnamese);
-        String symptoms = "Triệu chứng đặc trưng phát hiện bởi mô hình nhận diện thị giác máy tính: " + classInfo.vietnameseName;
+        String symptoms = "Gợi ý từ mô hình phân loại ảnh lá, cần đối chiếu triệu chứng thực tế: " + classInfo.vietnameseName;
         SeverityLevel severity = classInfo.isHealthy() ? SeverityLevel.LOW : determineSeverity(classInfo.conditionCode);
-        String pathogen = pathogenTypeOf(classInfo);
-
         return getOrCreateDisease(classInfo.code, classInfo.vietnameseName, scientificNameOf(classInfo),
-                defaultProtocol, symptoms, pathogen, severity);
+                defaultProtocol, symptoms, pathogenTypeOf(classInfo), severity);
     }
 
     /** Tên khoa học (Latin) của mầm bệnh; để trống khi cây khỏe mạnh hoặc chưa rõ, không điền tên tiếng Anh hay tiếng Việt. */
@@ -547,51 +468,12 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
     }
 
     private List<PredictionItem> adaptPredictions(List<PredictionItem> originalPredictions, Plant plant) {
-        if (originalPredictions == null || originalPredictions.isEmpty()) {
-            return originalPredictions;
-        }
-
-        // Neu khong chon cay cu the tu vuon (chan doan tu do), giu nguyen 38 nhan chuan cua mo hinh
-        if (plant == null) {
-            return originalPredictions;
-        }
-
-        boolean isPlantVillageCrop = false;
-        for (PredictionItem item : originalPredictions) {
+        if (originalPredictions == null || plant == null) return originalPredictions;
+        // Chỉ lọc nhãn cùng loài, giữ nguyên tên và confidence gốc (không chia lại tổng thành 100%).
+        return originalPredictions.stream().filter(item -> {
             OnnxInferenceService.ClassInfo ci = onnxInferenceService.findClassByCode(item.getDiseaseCode());
-            if (ci != null && isPlantMatchingCrop(plant, ci.hostCropEnglish)) {
-                isPlantVillageCrop = true;
-                break;
-            }
-        }
-
-        // Neu cay la mot trong cac loai cay nong nghiep trong tap huan luyen goc (vi du: Ca chua), giu nguyen
-        if (isPlantVillageCrop) {
-            return originalPredictions;
-        }
-
-        // Nguoc lai, chuyen hoa thanh ten benh hoc pho bien hoac ten cay duoc chon de tranh gay nham lan
-        List<PredictionItem> adapted = new ArrayList<>();
-        for (PredictionItem item : originalPredictions) {
-            OnnxInferenceService.ClassInfo ci = onnxInferenceService.findClassByCode(item.getDiseaseCode());
-            String adaptedName;
-            if (ci != null) {
-                if (ci.isHealthy()) {
-                    adaptedName = plant.getPlantName() + " khỏe mạnh";
-                } else {
-                    adaptedName = ci.conditionVietnamese;
-                }
-            } else {
-                adaptedName = item.getCommonName();
-            }
-
-            adapted.add(PredictionItem.builder()
-                    .diseaseCode(item.getDiseaseCode())
-                    .commonName(adaptedName)
-                    .confidenceScore(item.getConfidenceScore())
-                    .build());
-        }
-        return adapted;
+            return ci != null && isPlantMatchingCrop(plant, ci.hostCropEnglish);
+        }).toList();
     }
 
     private String generateAdaptedProtocol(String conditionCode, String plantName) {
@@ -641,17 +523,6 @@ public class AIDiagnosisServiceImpl implements AIDiagnosisService {
             return SeverityLevel.HIGH;
         }
         return SeverityLevel.MEDIUM;
-    }
-
-    private String sanitizeSlug(String text) {
-        if (text == null || text.isBlank()) return "UNKNOWN";
-        String replaced = text.replace('đ', 'd').replace('Đ', 'D');
-        String normalized = Normalizer.normalize(replaced, Normalizer.Form.NFD)
-                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
-                .replaceAll("[^a-zA-Z0-9_]", "_")
-                .toUpperCase();
-        String result = normalized.replaceAll("_+", "_").trim();
-        return result.length() > 30 ? result.substring(0, 30) : result;
     }
 
     private Optional<User> getCurrentUserOptional() {

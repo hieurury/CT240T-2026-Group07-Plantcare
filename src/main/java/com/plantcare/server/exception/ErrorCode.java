@@ -42,8 +42,11 @@ public enum ErrorCode {
     AI_DIAGNOSIS_NOT_FOUND(404, "Không tìm thấy lịch sử chẩn đoán AI"),
     AI_FEEDBACK_ALREADY_EXISTS(409, "Ca chẩn đoán này đã được gửi phản hồi trước đó"),
     AI_FEEDBACK_NOT_FOUND(404, "Không tìm thấy bản ghi phản hồi AI"),
-    TOO_MANY_DIAGNOSIS_IMAGES(400, "Chỉ được gửi tối đa 3 góc ảnh của cùng một cây (mặt trước lá, mặt sau, thân)"),
-    MIXED_HOST_CROPS(400, "Các ảnh không cùng một loài cây. Vui lòng chỉ gửi 2–3 góc của cùng một cây để hệ thống hợp nhất kết quả."),
+    TOO_MANY_DIAGNOSIS_IMAGES(400, "Chỉ được gửi tối đa 3 góc ảnh cận lá của cùng một cây"),
+    MIXED_HOST_CROPS(400, "Bộ ảnh có bằng chứng thuộc nhiều loài cây. Vui lòng chỉ gửi các góc lá của cùng một cây."),
+    HOST_CROP_MISMATCH(400, "Ảnh không khớp loài cây đã chọn trong vườn. Vui lòng chọn đúng cây hoặc chụp lại lá của cây đó."),
+    UNSUPPORTED_CROP(400, "Loại cây đã chọn chưa được mô hình hỗ trợ; không thể xác nhận bệnh hay trạng thái khỏe mạnh cho cây này."),
+    DIAGNOSIS_UNCERTAIN(400, "Mô hình chưa đủ chắc chắn để kết luận bệnh hoặc cây khỏe mạnh; điều này không nhất thiết do ảnh bị mờ. Hãy thử chụp cận một lá có triệu chứng, nền đơn giản. Nếu gửi nhiều ảnh, hãy kiểm tra các ảnh đều thuộc cùng một cây."),
 
     // ======== CARE SCHEDULE ========
     CARE_SCHEDULE_NOT_FOUND(404, "Care schedule not found"),
