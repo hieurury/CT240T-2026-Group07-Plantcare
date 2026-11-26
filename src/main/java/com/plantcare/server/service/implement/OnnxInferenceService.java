@@ -17,6 +17,9 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.nio.FloatBuffer;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Service
 @Slf4j
@@ -24,6 +27,17 @@ public class OnnxInferenceService {
 
     private OrtEnvironment env;
     private OrtSession session;
+    private final ExecutorService inferenceExecutor = Executors.newFixedThreadPool(3, r -> {
+        Thread t = new Thread(r, "onnx-angle-worker");
+        t.setDaemon(true);
+        return t;
+    });
+
+    // Guardrails trên softmax thô, không phải ngưỡng đã hiệu chuẩn cho ảnh thực địa/OOD.
+    public static final float MIN_DIAGNOSIS_CONFIDENCE = 0.50f;
+    private static final float MIN_CLASS_MARGIN = 0.15f;
+    private static final float MIN_HOST_MASS = 0.60f;
+    static final float MIXED_TOP1_CONF = 0.60f;
 
     public static class ClassInfo {
         public final String code;
@@ -68,7 +82,7 @@ public class OnnxInferenceService {
         return new ClassInfo(code, en, vn, hostEn, hostVn, condCode, condVn, pathogen, healthy);
     }
 
-    // 38 lop cua mo hinh MobileNetV2 PlantVillage
+    // Thứ tự 38 lớp PlantVillage của mô hình ONNX (EfficientNet-B0 hiện tại).
     private static final ClassInfo[] CLASSES = new ClassInfo[] {
         c("Apple___Apple_scab", "Apple Scab", "Bệnh vảy nấm trên táo", "Apple", "Cây táo", "Apple_scab", "Bệnh vảy nấm (Apple Scab)", "Venturia inaequalis", false),
         c("Apple___Black_rot", "Apple with Black Rot", "Bệnh thối đen quả táo", "Apple", "Cây táo", "Black_rot", "Bệnh thối đen (Black Rot)", "Botryosphaeria obtusa", false),
@@ -117,41 +131,58 @@ public class OnnxInferenceService {
     );
 
     public static boolean isSupportedCropCode(String cropCode) {
-        if (cropCode == null) return false;
-        return SUPPORTED_CROP_CODES.contains(cropCode.trim().toUpperCase());
+        return cropCode != null && SUPPORTED_CROP_CODES.contains(cropCode.trim().toUpperCase(Locale.ROOT));
+    }
+
+    private static final Map<String, List<String>> HOST_ALIASES = Map.ofEntries(
+            Map.entry("Apple", List.of("apple", "táo", "malus domestica")),
+            Map.entry("Blueberry", List.of("blueberry", "việt quất", "vaccinium corymbosum")),
+            Map.entry("Cherry", List.of("cherry", "anh đào", "prunus avium", "prunus cerasus")),
+            Map.entry("Corn", List.of("corn", "maize", "ngô", "bắp", "zea mays")),
+            Map.entry("Grape", List.of("grape", "nho", "vitis vinifera")),
+            Map.entry("Orange", List.of("orange", "cam", "quýt", "citrus sinensis", "citrus reticulata")),
+            Map.entry("Peach", List.of("peach", "đào", "prunus persica")),
+            Map.entry("Pepper", List.of("pepper", "ớt", "chili", "chilli", "capsicum")),
+            Map.entry("Potato", List.of("potato", "khoai tây", "solanum tuberosum")),
+            Map.entry("Raspberry", List.of("raspberry", "mâm xôi", "rubus idaeus")),
+            Map.entry("Soybean", List.of("soybean", "đậu nành", "đậu tương", "glycine max")),
+            Map.entry("Squash", List.of("squash", "pumpkin", "bí", "cucurbita")),
+            Map.entry("Strawberry", List.of("strawberry", "dâu tây", "fragaria")),
+            Map.entry("Tomato", List.of("tomato", "cà chua", "solanum lycopersicum", "lycopersicon esculentum"))
+    );
+
+    /** Fallback cho dữ liệu cũ chưa có crop_code, không dùng substring (pineapple != apple). */
+    public static String hostFromName(String name) {
+        if (name == null || name.isBlank()) return null;
+        String words = " " + java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC)
+                .toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim() + " ";
+        Set<String> matches = new LinkedHashSet<>();
+        for (Map.Entry<String, List<String>> entry : HOST_ALIASES.entrySet()) {
+            for (String alias : entry.getValue()) {
+                if (words.contains(" " + alias + " ")) {
+                    matches.add(entry.getKey());
+                    break;
+                }
+            }
+        }
+        // Tên cụ thể không được khớp với một từ nằm trong chính tên đó.
+        if (words.contains(" anh đào ")) matches.remove("Peach");
+        if (words.contains(" black pepper ") || words.contains(" piper nigrum ")) matches.remove("Pepper");
+        if (words.contains(" cam thảo ")) matches.remove("Orange");
+        // Tên chứa hai loài khác nhau không đủ để khóa loài.
+        return matches.size() == 1 ? matches.iterator().next() : null;
     }
 
     public static boolean isHostCropMatch(String plantNameOrCropCode, String hostCropEnglish) {
-        if (plantNameOrCropCode == null || hostCropEnglish == null) return false;
-        String trimmed = plantNameOrCropCode.trim();
-        if (trimmed.equalsIgnoreCase(hostCropEnglish)) {
-            return true;
-        }
-        String lower = trimmed.toLowerCase();
-        return switch (hostCropEnglish.toLowerCase()) {
-            case "tomato" -> lower.contains("cà chua") || lower.contains("tomato");
-            case "pepper" -> lower.contains("ớt") || lower.contains("pepper")
-                    || lower.contains("chili") || lower.contains("chilli") || lower.contains("capsicum");
-            case "potato" -> lower.contains("khoai tây") || lower.contains("potato");
-            case "strawberry" -> lower.contains("dâu tây") || lower.contains("strawberry");
-            case "apple" -> lower.contains("táo") || lower.contains("apple");
-            case "corn" -> lower.contains("ngô") || lower.contains("bắp") || lower.contains("corn") || lower.contains("maize");
-            case "grape" -> lower.contains("nho") || lower.contains("grape");
-            case "orange" -> lower.contains("cam") || lower.contains("quýt") || lower.contains("chanh") || lower.contains("bưởi") || lower.contains("citrus") || lower.contains("orange");
-            case "peach" -> lower.contains("đào") || lower.contains("peach");
-            case "cherry" -> lower.contains("anh đào") || lower.contains("cherry");
-            case "squash" -> lower.contains("bí") || lower.contains("squash") || lower.contains("pumpkin");
-            case "soybean" -> lower.contains("đậu nành") || lower.contains("đậu tương") || lower.contains("soybean");
-            case "blueberry" -> lower.contains("việt quất") || lower.contains("blueberry");
-            case "raspberry" -> lower.contains("mâm xôi") || lower.contains("raspberry");
-            default -> false;
-        };
+        String host = hostFromName(plantNameOrCropCode);
+        return host != null && hostCropEnglish != null && host.equalsIgnoreCase(hostCropEnglish.trim());
     }
 
     public ClassInfo findClassByCode(String code) {
         if (code == null) return null;
+        String canonical = code.replaceAll("_{2,}", "___");
         for (ClassInfo ci : CLASSES) {
-            if (ci.code.equalsIgnoreCase(code)) {
+            if (ci.code.equalsIgnoreCase(canonical)) {
                 return ci;
             }
         }
@@ -185,6 +216,8 @@ public class OnnxInferenceService {
             try (InputStream is = resource.getInputStream()) {
                 byte[] modelBytes = is.readAllBytes();
                 OrtSession.SessionOptions opts = new OrtSession.SessionOptions();
+                opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+                opts.setIntraOpNumThreads(Math.max(2, Runtime.getRuntime().availableProcessors() / 2));
                 session = env.createSession(modelBytes, opts);
                 log.info("Nap model ONNX thanh cong! Input count: {}, Output count: {}",
                         session.getNumInputs(), session.getNumOutputs());
@@ -196,6 +229,7 @@ public class OnnxInferenceService {
 
     @PreDestroy
     public void cleanup() {
+        inferenceExecutor.shutdownNow();
         try {
             if (session != null) session.close();
             if (env != null) env.close();
@@ -234,140 +268,138 @@ public class OnnxInferenceService {
     }
 
     public InferenceResult infer(BufferedImage originalImage, String expectedHostEnglish) {
-        float[] raw = computeProbabilities(originalImage);
-        boolean uncertain = isDistributionUncertain(raw, expectedHostEnglish);
-        return resultFromProbabilities(calibrate(raw, expectedHostEnglish), uncertain);
+        return inferMultiAngle(Collections.singletonList(originalImage), expectedHostEnglish);
     }
 
     /**
-     * Phân tích song song 1–3 góc ảnh cùng một cây, kiểm tra loài chủ rồi trung bình softmax.
+     * So sánh bằng chứng loài trên từng phân phối gốc trước khi hợp nhất 1–3 ảnh.
+     * Classifier không phát hiện/đếm cá thể: cùng loài không chứng minh là cùng một cây,
+     * và một ảnh có nhiều cây vẫn có thể cho top-1 rất cao.
      */
     public InferenceResult inferMultiAngle(List<BufferedImage> images) {
         return inferMultiAngle(images, null);
     }
 
     public InferenceResult inferMultiAngle(List<BufferedImage> images, String expectedHostEnglish) {
-        if (images == null || images.isEmpty()) {
+        if (images == null || images.isEmpty() || images.stream().anyMatch(Objects::isNull)) {
             throw new BusinessException(ErrorCode.IMAGE_EMPTY);
         }
         if (images.size() > 3) {
             throw new BusinessException(ErrorCode.TOO_MANY_DIAGNOSIS_IMAGES);
         }
-        if (images.size() == 1) {
-            return infer(images.get(0), expectedHostEnglish);
+        if (expectedHostEnglish != null && !isSupportedCropCode(expectedHostEnglish)) {
+            throw new BusinessException(ErrorCode.UNSUPPORTED_CROP);
         }
+        String expected = expectedHostEnglish == null ? null : expectedHostEnglish.trim();
 
-        // OrtSession không an toàn khi run() song song trên thread pool; suy luận lần lượt trên request thread.
-        List<float[]> allProbs = new ArrayList<>();
-        for (BufferedImage img : images) {
-            allProbs.add(computeProbabilities(img));
-        }
-
-        List<ClassInfo> tops = allProbs.stream()
-                .map(this::topClassFromProbs)
-                .toList();
-
-        assertSameHostCrop(allProbs, tops, expectedHostEnglish);
-
-        int n = allProbs.get(0).length;
-        float[] avg = new float[n];
-        for (float[] p : allProbs) {
-            for (int i = 0; i < n && i < p.length; i++) {
-                avg[i] += p[i];
+        List<float[]> allProbs;
+        if (session != null && env != null && getClass() == OnnxInferenceService.class && images.size() > 1) {
+            allProbs = computeProbabilitiesBatch(images);
+        } else {
+            allProbs = new ArrayList<>(images.size());
+            for (BufferedImage img : images) {
+                allProbs.add(computeProbabilities(img));
             }
         }
-        for (int i = 0; i < n; i++) {
-            avg[i] /= allProbs.size();
+        return inferFromProbabilities(allProbs, expected);
+    }
+
+    public InferenceResult inferFromProbabilities(List<float[]> allProbs, String expectedHostEnglish) {
+        if (allProbs == null || allProbs.isEmpty()) {
+            throw new BusinessException(ErrorCode.IMAGE_EMPTY);
+        }
+        if (allProbs.size() > 3) {
+            throw new BusinessException(ErrorCode.TOO_MANY_DIAGNOSIS_IMAGES);
+        }
+        if (expectedHostEnglish != null && !isSupportedCropCode(expectedHostEnglish)) {
+            throw new BusinessException(ErrorCode.UNSUPPORTED_CROP);
+        }
+        String expected = expectedHostEnglish == null ? null : expectedHostEnglish.trim();
+
+        for (float[] raw : allProbs) {
+            if (!isValidDistribution(raw)) {
+                throw new BusinessException(ErrorCode.AI_INFERENCE_FAILED,
+                        "Mô hình trả về phân phối xác suất không hợp lệ hoặc sai số lớp.");
+            }
         }
 
-        boolean uncertain = isDistributionUncertain(avg, expectedHostEnglish);
-        InferenceResult merged = resultFromProbabilities(calibrate(avg, expectedHostEnglish), uncertain);
-        log.info("Hop nhat {} goc anh, loai chu: {}, ket qua: {} ({}%)",
-                images.size(), tops.get(0).hostCropVietnamese, merged.topClass.code, merged.confidenceScore);
+        // Ưu tiên lỗi nhiều loài, kể cả khi KHÔNG ảnh nào khớp loài cây vườn.
+        assertSameHostCrop(allProbs);
+        boolean uncertain = false;
+        Set<String> clearConditions = new LinkedHashSet<>();
+        for (int i = 0; i < allProbs.size(); i++) {
+            float[] raw = allProbs.get(i);
+            String clearHost = clearHostFromProbs(raw);
+            // Ngưỡng so sánh loài giữa nhiều ảnh thấp hơn ngưỡng chẩn đoán.
+            // Không kết luận sai loài nếu phân phối độc lập vẫn chưa chắc chắn.
+            if (expected != null && clearHost != null && !isDistributionUncertain(raw, null)
+                    && !expected.equalsIgnoreCase(clearHost)) {
+                throw new BusinessException(ErrorCode.HOST_CROP_MISMATCH,
+                        "Ảnh " + (i + 1) + " có dấu hiệu thuộc " + hostVietnamese(clearHost)
+                                + ", không khớp " + hostVietnamese(expected)
+                                + " đã chọn. Vui lòng chụp cận lá của đúng cây trong vườn.");
+            }
+            // Một góc mơ hồ không được che đi bởi các góc khác có confidence cao.
+            boolean imageUncertain = isDistributionUncertain(raw, expected);
+            uncertain |= imageUncertain;
+            if (!imageUncertain) clearConditions.add(topClassFromProbs(raw).code);
+        }
+        // Cùng loài nhưng các góc kết luận bệnh/khỏe khác nhau rõ rệt: không bỏ phiếu đa số.
+        uncertain |= clearConditions.size() > 1;
+
+        float[] avg = new float[CLASSES.length];
+        for (float[] p : allProbs) {
+            for (int i = 0; i < avg.length; i++) {
+                avg[i] += p[i] / allProbs.size();
+            }
+        }
+        uncertain |= isDistributionUncertain(avg, expected);
+        InferenceResult merged = resultFromProbabilities(calibrate(avg, expected), uncertain);
+        log.info("Hop nhat {} anh: {} ({}%), chua chac chan={}",
+                allProbs.size(), merged.topClass.code, merged.confidenceScore, uncertain);
         return merged;
     }
 
     /**
-     * Giới hạn xác suất theo loài đã chọn (nếu có) và thiên vị lớp healthy khi bệnh không rõ.
-     * Softmax 38 lớp luôn chọn một bệnh — ảnh củ/OOD và cây khỏe dễ bị gán Tomato/Apple bệnh.
+     * Giữ API cũ nhưng KHÔNG mask/chia theo host mass: cây đã chọn chỉ dùng để đối chiếu,
+     * không phải bằng chứng thị giác. Một host chỉ có 1 lớp không được thành 100% sau chia.
      */
     public float[] calibrate(float[] probs, String expectedHostEnglish) {
-        float[] p = Arrays.copyOf(probs, probs.length);
-        String host = expectedHostEnglish;
-        if (host != null && !host.isBlank()) {
-            float mass = 0f;
-            for (int i = 0; i < p.length && i < CLASSES.length; i++) {
-                if (host.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
-                    mass += p[i];
-                } else {
-                    p[i] = 0f;
-                }
-            }
-            if (mass < 0.18f) {
-                log.warn("Xac suat loai {} thap (mass={}) — van chan doan, khong khoa loai", host, mass);
-                return applyHealthyMargin(Arrays.copyOf(probs, probs.length), host);
-            }
-            for (int i = 0; i < p.length; i++) {
-                p[i] /= mass;
-            }
-        } else {
-            CropMass m = cropMass(p);
-            host = m.host;
-        }
-        return applyHealthyMargin(p, host);
+        return Arrays.copyOf(probs, probs.length);
     }
 
     public boolean isDistributionUncertain(float[] probs, String expectedHostEnglish) {
-        if (probs == null || probs.length == 0) {
-            return true;
-        }
-        if (expectedHostEnglish != null && !expectedHostEnglish.isBlank()) {
-            float mass = 0f;
-            for (int i = 0; i < probs.length && i < CLASSES.length; i++) {
-                if (expectedHostEnglish.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
-                    mass += probs[i];
-                }
+        if (!isValidDistribution(probs)) return true;
+        float best = 0f;
+        float second = 0f;
+        for (float p : probs) {
+            if (p > best) {
+                second = best;
+                best = p;
+            } else if (p > second) {
+                second = p;
             }
-            return mass < 0.18f;
         }
-        CropMass m = cropMass(probs);
-        return maxProb(probs) < 0.32f || !m.certain();
+        CropMass mass = cropMass(probs);
+        String topHost = topClassFromProbs(probs).hostCropEnglish;
+        return best < MIN_DIAGNOSIS_CONFIDENCE || best - second < MIN_CLASS_MARGIN
+                || !mass.certain() || !topHost.equalsIgnoreCase(mass.host)
+                || (expectedHostEnglish != null && !expectedHostEnglish.trim().equalsIgnoreCase(topHost));
     }
 
+    /** Không có bằng chứng bệnh rõ KHÔNG đồng nghĩa cây khỏe. Giữ xác suất gốc, không boost healthy. */
     public float[] applyHealthyMargin(float[] p, String host) {
-        if (host == null || host.isBlank()) {
-            return p;
+        return Arrays.copyOf(p, p.length);
+    }
+
+    private static boolean isValidDistribution(float[] probs) {
+        if (probs == null || probs.length != CLASSES.length) return false;
+        double sum = 0;
+        for (float p : probs) {
+            if (!Float.isFinite(p) || p < 0f || p > 1f) return false;
+            sum += p;
         }
-        int healthyIdx = -1;
-        float diseaseBest = -1f;
-        for (int i = 0; i < CLASSES.length && i < p.length; i++) {
-            if (!host.equalsIgnoreCase(CLASSES[i].hostCropEnglish)) {
-                continue;
-            }
-            if (CLASSES[i].healthy) {
-                healthyIdx = i;
-            } else if (p[i] > diseaseBest) {
-                diseaseBest = p[i];
-            }
-        }
-        if (healthyIdx < 0) {
-            return p;
-        }
-        float h = p[healthyIdx];
-        // PlantVillage lệch bệnh (nhiều lớp bệnh / 1 lớp khỏe): chỉ kết luận bệnh khi vượt healthy rõ.
-        if (diseaseBest < 0.50f || diseaseBest - h < 0.18f) {
-            p[healthyIdx] = Math.max(h, diseaseBest + 0.08f);
-            float sum = 0f;
-            for (float v : p) {
-                sum += v;
-            }
-            if (sum > 0f) {
-                for (int i = 0; i < p.length; i++) {
-                    p[i] /= sum;
-                }
-            }
-        }
-        return p;
+        return Math.abs(sum - 1.0) <= 0.001;
     }
 
     /**
@@ -390,12 +422,7 @@ public class OnnxInferenceService {
         }
 
         boolean certain() {
-            return top >= 0.45f && (top - second) >= 0.15f;
-        }
-
-        /** Đủ rõ loài để so sánh giữa các ảnh. Ngưỡng thấp khiến ảnh OOD (củ khoai) bị gán cà chua vs táo. */
-        boolean distinct() {
-            return top >= 0.40f && (top - second) >= 0.12f;
+            return top >= MIN_HOST_MASS && (top - second) >= 0.20f;
         }
     }
 
@@ -422,9 +449,6 @@ public class OnnxInferenceService {
         return new CropMass(topHost, top, second);
     }
 
-    /** Ngưỡng tin cậy top-1 mới kết luận loài để so sánh giữa các ảnh. */
-    static final float MIXED_TOP1_CONF = 0.40f;
-
     private static float maxProb(float[] p) {
         float m = 0f;
         for (float v : p) {
@@ -433,68 +457,36 @@ public class OnnxInferenceService {
         return m;
     }
 
-    private void assertSameHostCrop(List<float[]> allProbs, List<ClassInfo> tops, String expectedHostEnglish) {
-        // Dùng top-1 (loài mô hình vừa nhận), không dùng crop-mass:
-        // cà chua có 10 lớp bệnh nên mass dễ thắng dù top-1 đúng là khoai/táo.
-        Set<String> distinctHosts = new LinkedHashSet<>();
-        for (int i = 0; i < tops.size(); i++) {
-            if (maxProb(allProbs.get(i)) >= MIXED_TOP1_CONF && tops.get(i).hostCropEnglish != null) {
-                distinctHosts.add(tops.get(i).hostCropEnglish.trim().toLowerCase());
-            }
+    private String clearHostFromProbs(float[] probs) {
+        if (!isValidDistribution(probs) || maxProb(probs) < MIXED_TOP1_CONF || isDistributionUncertain(probs, null)) {
+            return null;
         }
-
-        String expected = expectedHostEnglish == null ? null : expectedHostEnglish.trim().toLowerCase();
-        boolean mixed;
-        if (expected != null && !expected.isBlank()) {
-            // Cây vườn đã khóa loài: chỉ báo mixed khi CÓ ảnh đúng loài lẫn ảnh loài khác.
-            // Hai ảnh OOD (củ khoai → cà chua vs táo) không được gọi là "nhiều loài".
-            long foreign = 0;
-            long matching = 0;
-            for (int i = 0; i < tops.size(); i++) {
-                if (maxProb(allProbs.get(i)) < MIXED_TOP1_CONF) {
-                    continue;
-                }
-                String h = tops.get(i).hostCropEnglish;
-                if (h != null && h.equalsIgnoreCase(expected)) {
-                    matching++;
-                } else {
-                    foreign++;
-                }
-            }
-            mixed = foreign >= 1 && matching >= 1;
-        } else {
-            mixed = distinctHosts.size() > 1;
-        }
-        if (!mixed) {
-            return;
-        }
-        List<String> parts = new ArrayList<>();
-        for (int i = 0; i < tops.size(); i++) {
-            float conf = maxProb(allProbs.get(i));
-            String name = tops.get(i).hostCropVietnamese;
-            if (conf < MIXED_TOP1_CONF) {
-                parts.add("ảnh " + (i + 1) + ": chưa rõ loài");
-            } else {
-                parts.add("ảnh " + (i + 1) + ": " + name);
-            }
-        }
-        throw new BusinessException(ErrorCode.MIXED_HOST_CROPS,
-                "Phát hiện nhiều loài cây khác nhau trong bộ ảnh (" + String.join("; ", parts)
-                        + "). Chỉ gửi 2–3 góc của cùng một cây — không chẩn đoán khi ảnh thuộc cây khác nhau.");
+        CropMass mass = cropMass(probs);
+        String topHost = topClassFromProbs(probs).hostCropEnglish;
+        return mass.certain() && topHost.equalsIgnoreCase(mass.host) ? topHost : null;
     }
 
-    /** Dùng trong test: true nếu bộ xác suất bị từ chối vì khác loài. */
-    public boolean hasMixedHostCrops(List<float[]> allProbs, String expectedHostEnglish) {
-        List<ClassInfo> tops = allProbs.stream().map(this::topClassFromProbs).toList();
-        try {
-            assertSameHostCrop(allProbs, tops, expectedHostEnglish);
-            return false;
-        } catch (BusinessException e) {
-            if (e.getErrorCode() == ErrorCode.MIXED_HOST_CROPS) {
-                return true;
-            }
-            throw e;
+    private void assertSameHostCrop(List<float[]> allProbs) {
+        if (!hasMixedHostCrops(allProbs, null)) return;
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < allProbs.size(); i++) {
+            String host = clearHostFromProbs(allProbs.get(i));
+            parts.add("ảnh " + (i + 1) + ": " + (host == null ? "chưa rõ loài" : hostVietnamese(host)));
         }
+        throw new BusinessException(ErrorCode.MIXED_HOST_CROPS,
+                "Bộ ảnh có bằng chứng thuộc nhiều loài cây (" + String.join("; ", parts)
+                        + "). Chỉ gửi các góc lá của cùng một cây. Mô hình phân loại không đếm được cây trong ảnh.");
+    }
+
+    /** Chỉ so sánh bằng chứng giữa ảnh; expectedHost không được che mất sự khác loài. */
+    public boolean hasMixedHostCrops(List<float[]> allProbs, String expectedHostEnglish) {
+        if (allProbs == null) return false;
+        Set<String> distinctHosts = new LinkedHashSet<>();
+        for (float[] probs : allProbs) {
+            String host = clearHostFromProbs(probs);
+            if (host != null) distinctHosts.add(host);
+        }
+        return distinctHosts.size() > 1;
     }
 
     private static String hostVietnamese(String hostEn) {
@@ -554,57 +546,50 @@ public class OnnxInferenceService {
         return new InferenceResult(topClass, topConfidence, top3, probs, distributionUncertain);
     }
 
-    private float[] computeProbabilities(BufferedImage originalImage) {
+    /** Ranh giới runtime có thể thay thế trong unit test, không cần nạp ONNX/ApplicationContext. */
+    protected float[] computeProbabilities(BufferedImage originalImage) {
+        return computeProbabilitiesBatch(Collections.singletonList(originalImage)).get(0);
+    }
+
+    private List<float[]> computeProbabilitiesBatch(List<BufferedImage> images) {
         if (session == null || env == null) {
             log.error("ONNX Session chua duoc khoi tao thanh cong!");
             throw new BusinessException(ErrorCode.AI_INFERENCE_FAILED, "Mo hinh AI chua duoc khoi dong");
         }
 
         try {
-            BufferedImage resized = new BufferedImage(224, 224, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = resized.createGraphics();
-            g.drawImage(originalImage, 0, 0, 224, 224, null);
-            g.dispose();
+            long started = System.nanoTime();
+            List<float[]> tensors = images.size() == 1
+                    ? Collections.singletonList(toNormalizedChw(images.get(0)))
+                    : images.stream()
+                            .map(img -> CompletableFuture.supplyAsync(() -> toNormalizedChw(img), inferenceExecutor))
+                            .toList().stream()
+                            .map(CompletableFuture::join)
+                            .toList();
 
-            FloatBuffer buffer = FloatBuffer.allocate(1 * 3 * 224 * 224);
-            float[] mean = {0.485f, 0.456f, 0.406f};
-            float[] std = {0.229f, 0.224f, 0.225f};
-
-            for (int c = 0; c < 3; c++) {
-                for (int y = 0; y < 224; y++) {
-                    for (int x = 0; x < 224; x++) {
-                        int rgb = resized.getRGB(x, y);
-                        int val = (c == 0) ? (rgb >> 16) & 0xFF : (c == 1) ? (rgb >> 8) & 0xFF : rgb & 0xFF;
-                        float normalized = ((val / 255.0f) - mean[c]) / std[c];
-                        buffer.put(normalized);
-                    }
-                }
+            int batchSize = tensors.size();
+            int singleLen = 3 * 224 * 224;
+            FloatBuffer buffer = FloatBuffer.allocate(batchSize * singleLen);
+            for (float[] t : tensors) {
+                buffer.put(t);
             }
             buffer.rewind();
 
-            long[] shape = new long[]{1, 3, 224, 224};
+            long[] shape = new long[]{batchSize, 3, 224, 224};
             synchronized (session) {
                 try (OnnxTensor inputTensor = OnnxTensor.createTensor(env, buffer, shape)) {
                     String inputName = session.getInputNames().iterator().next();
                     try (OrtSession.Result results = session.run(Collections.singletonMap(inputName, inputTensor))) {
                         float[][] output = (float[][]) results.get(0).getValue();
-                        float[] logits = output[0];
-
-                        float maxLogit = Float.NEGATIVE_INFINITY;
-                        for (float v : logits) {
-                            if (v > maxLogit) maxLogit = v;
+                        List<float[]> allProbs = new ArrayList<>(batchSize);
+                        for (int b = 0; b < batchSize; b++) {
+                            allProbs.add(softmax(output[b]));
                         }
-
-                        float sumExp = 0.0f;
-                        float[] probs = new float[logits.length];
-                        for (int i = 0; i < logits.length; i++) {
-                            probs[i] = (float) Math.exp(logits[i] - maxLogit);
-                            sumExp += probs[i];
+                        if (batchSize > 1) {
+                            long ms = (System.nanoTime() - started) / 1_000_000;
+                            log.info("Suy luan da luong + batch ({} anh) hoan tat trong {} ms", batchSize, ms);
                         }
-                        for (int i = 0; i < probs.length; i++) {
-                            probs[i] /= sumExp;
-                        }
-                        return probs;
+                        return allProbs;
                     }
                 }
             }
@@ -614,6 +599,47 @@ public class OnnxInferenceService {
             log.error("Loi trong qua trinh suy luan ONNX: {}", e.getMessage(), e);
             throw new BusinessException(ErrorCode.AI_INFERENCE_FAILED, "Lỗi phân tích hình ảnh AI: " + e.getMessage());
         }
+    }
+
+    private static float[] toNormalizedChw(BufferedImage originalImage) {
+        BufferedImage img224 = originalImage;
+        if (originalImage.getWidth() != 224 || originalImage.getHeight() != 224) {
+            img224 = new BufferedImage(224, 224, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = img224.createGraphics();
+            g.drawImage(originalImage, 0, 0, 224, 224, null);
+            g.dispose();
+        }
+        float[] chw = new float[3 * 224 * 224];
+        float[] mean = {0.485f, 0.456f, 0.406f};
+        float[] std = {0.229f, 0.224f, 0.225f};
+        int idx = 0;
+        for (int c = 0; c < 3; c++) {
+            for (int y = 0; y < 224; y++) {
+                for (int x = 0; x < 224; x++) {
+                    int rgb = img224.getRGB(x, y);
+                    int val = (c == 0) ? (rgb >> 16) & 0xFF : (c == 1) ? (rgb >> 8) & 0xFF : rgb & 0xFF;
+                    chw[idx++] = ((val / 255.0f) - mean[c]) / std[c];
+                }
+            }
+        }
+        return chw;
+    }
+
+    private static float[] softmax(float[] logits) {
+        float maxLogit = Float.NEGATIVE_INFINITY;
+        for (float v : logits) {
+            if (v > maxLogit) maxLogit = v;
+        }
+        float sumExp = 0.0f;
+        float[] probs = new float[logits.length];
+        for (int i = 0; i < logits.length; i++) {
+            probs[i] = (float) Math.exp(logits[i] - maxLogit);
+            sumExp += probs[i];
+        }
+        for (int i = 0; i < probs.length; i++) {
+            probs[i] /= sumExp;
+        }
+        return probs;
     }
 
     private static class PredictionScore {

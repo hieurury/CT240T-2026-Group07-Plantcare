@@ -24,7 +24,7 @@ public class AIDiagnosisController {
     private final AIDiagnosisService aiDiagnosisService;
 
     @PostMapping(value = "/diagnose", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Chẩn đoán bệnh cây trồng qua ảnh", description = "Tải 1 ảnh hoặc 2–3 góc cùng một cây (mặt trước lá, mặt sau, thân). Hệ thống phân tích song song rồi hợp nhất; từ chối nếu ảnh thuộc loài khác nhau.")
+    @Operation(summary = "Chẩn đoán bệnh cây trồng qua ảnh", description = "Tải 1 ảnh hoặc 2–3 góc cận lá của cùng một cây. Đối chiếu xác suất gốc từng ảnh trước hợp nhất; từ chối khi có bằng chứng khác loài, không khớp cây đã chọn hoặc chưa đủ chắc chắn. Mô hình chỉ phân loại ảnh, không đếm cây hay xác minh các ảnh là cùng một cá thể.")
     public ResponseEntity<DiagnosisResponse> diagnose(
             @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
             @RequestParam(value = "imageFiles", required = false) java.util.List<MultipartFile> imageFiles,

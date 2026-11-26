@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import {
   AlertTriangle,
   Camera,
   CheckCircle2,
-  ChevronRight,
   Info,
   Lightbulb,
   RefreshCw,
@@ -14,8 +14,6 @@ import {
   ThumbsDown,
   ThumbsUp,
   X,
-  Gauge,
-  Wrench,
   BookmarkCheck,
   BriefcaseMedical,
   Sun,
@@ -37,24 +35,17 @@ import ReEvaluation from '../../ai/re-evaluation/ReEvaluation';
 import CarePayloadPanel, { DiagnosisWarningBanner } from './CarePayloadPanel';
 import AiConsultAdviceCard from './AiConsultAdviceCard';
 import { assessImageQuality, mergeQualityHints } from '../../../utils/imageQualityHint';
-
-// Image assets for differential comparison
-import anthracnoseImg from '../../../assets/plant-guide/powdery-mildew.jpg';
-import overwateringImg from '../../../assets/plant-guide/philodendron.jpg';
-import rootRotImg from '../../../assets/plant-guide/root-rot.jpg';
-
-interface SimilarDisease {
-  id: string;
-  name: string;
-  scientificName: string;
-  matchScore: number;
-  image: string;
-  symptoms: string;
-  keyAction: string;
-  actionColor: 'emerald' | 'amber' | 'rose';
-  differentiation: string;
-  preventions: string[];
-}
+import {
+  createDiagnosisSession,
+  createDiagnosisSnapshot,
+  createLatestRequest,
+  diagnosisSessionReducer,
+  getDiagnosisImages,
+  getDiagnosisMainImage,
+  resolveDiagnosisFiles,
+  type DiagnosisImage,
+  type DiagnosisSessionAction,
+} from './diagnosisSession';
 
 interface ProtocolLevel {
   title: string;
@@ -166,65 +157,67 @@ function parseTreatmentProtocol(protocol?: string): ProtocolLevel[] {
   ];
 }
 
+function getPlantProfileImage(plant?: PlantDTO | null): DiagnosisImage | null {
+  const url = normalizeImageUrl(plant?.imageUrl);
+  return url ? {
+    file: null,
+    previewUrl: url,
+    name: `${plant?.plantName || 'anh_cay'}.jpg`,
+    sizeText: 'Ảnh hồ sơ cây',
+    source: 'plant',
+  } : null;
+}
+
+function diagnosisErrorMessage(error: unknown): string {
+  return isAxiosError(error) ? getErrorMessage(error)
+    : error instanceof Error ? error.message : getErrorMessage(error);
+}
+
 export const AiDiagnosisView: React.FC = () => {
   const navigate = useNavigate();
   // 0. Sub-view state: Chẩn đoán AI vs Thẩm định lại sau điều trị
   const [searchParams, setSearchParams] = useSearchParams();
   const viewParam = searchParams.get('view');
-  const [activeView, setActiveView] = useState<'diagnosis' | 're-evaluation'>(
-    viewParam === 're-evaluation' ? 're-evaluation' : 'diagnosis'
-  );
+  const activeView = viewParam === 're-evaluation' ? 're-evaluation' : 'diagnosis';
 
-  useEffect(() => {
-    const v = searchParams.get('view');
-    if (v === 're-evaluation' || v === 'diagnosis') {
-      setActiveView(v);
-    }
-  }, [searchParams]);
-
-  const handleViewChange = (view: 'diagnosis' | 're-evaluation') => {
-    setActiveView(view);
-    const newParams = new URLSearchParams(searchParams);
-    if (view === 're-evaluation') {
-      newParams.set('view', 're-evaluation');
-    } else {
-      newParams.delete('view');
-    }
-    setSearchParams(newParams);
-  };
+  const searchParamsRef = useRef(searchParams);
+  const activeViewRef = useRef(activeView);
 
   // 1. Data state - Lấy dữ liệu thực từ Vườn cây của tôi
   const [plants, setPlants] = useState<PlantDTO[]>([]);
+  const plantsRef = useRef<PlantDTO[]>([]);
+  const [hasLoadedPlants, setHasLoadedPlants] = useState(false);
+  const hasLoadedPlantsRef = useRef(false);
   const [loadingPlants, setLoadingPlants] = useState<boolean>(true);
-  const [selectedPlantId, setSelectedPlantId] = useState<number | string>('');
+  const [gardenError, setGardenError] = useState<string | null>(null);
+  const plantIdParam = searchParams.get('plantId');
+  const [session, setSession] = useState(() => createDiagnosisSession(plantIdParam));
+  const sessionRef = useRef(session);
+  const selectedPlantId = session.plantId;
+  const diagnosisResult = session.result;
+  const errorMessage = session.error;
   const ANGLE_SLOTS = [
-    { key: 'front', label: 'Ảnh 1', hint: 'Gợi ý: mặt trước lá' },
-    { key: 'back', label: 'Ảnh 2', hint: 'Gợi ý: mặt sau lá' },
-    { key: 'stem', label: 'Ảnh 3', hint: 'Gợi ý: thân / góc khác' },
+    { key: 'front', label: 'Mặt trước lá', hint: 'Góc chụp gợi ý' },
+    { key: 'back', label: 'Mặt sau lá', hint: 'Góc chụp gợi ý' },
   ] as const;
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
-  const [fileName, setFileName] = useState<string>('');
-  const [fileSizeText, setFileSizeText] = useState<string>('');
-  const [imageSource, setImageSource] = useState<'none' | 'plant' | 'upload'>('none');
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
-  const [angleFiles, setAngleFiles] = useState<(File | null)[]>([null, null, null]);
-  const [anglePreviews, setAnglePreviews] = useState<string[]>(['', '', '']);
-  const [activeAngleSlot, setActiveAngleSlot] = useState<number>(0);
+  const requestScope = useMemo(() => createLatestRequest(), []);
+  const gardenRequestScope = useMemo(() => createLatestRequest(), []);
+  const consultRequestScope = useMemo(() => createLatestRequest(), []);
+  const detailRequestScope = useMemo(() => createLatestRequest(), []);
+  const feedbackRequestScope = useMemo(() => createLatestRequest(), []);
+  const analyzingRef = useRef(false);
+  const ownedPreviewUrls = useRef(new Set<string>());
 
   // 2. Scan & Diagnosis State
   const [analyzing, setAnalyzing] = useState(false);
   const [scanStep, setScanStep] = useState<number>(0);
-  const [showRoiOverlay, setShowRoiOverlay] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showImageResult, setShowImageResult] = useState<boolean>(false);
   const [uploadQualityWarning, setUploadQualityWarning] = useState<string | null>(null);
-
-  // 3. Diagnosis Result - Bắt đầu là null
-  const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResponseDTO | null>(null);
 
   // 4. History list
   const [historyList, setHistoryList] = useState<AIDiagnosisHistoryItemDTO[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
+  const [loadingHistory, setLoadingHistory] = useState<boolean>(true);
 
   // 5. Action & Feedback states
   const [feedback, setFeedback] = useState<'helpful' | 'inaccurate' | null>(null);
@@ -243,342 +236,211 @@ export const AiDiagnosisView: React.FC = () => {
   });
 
   const [consultingGemini, setConsultingGemini] = useState<boolean>(false);
-  const [geminiAdvice, setGeminiAdvice] = useState<string | null>(null);
-  const [aiConsult, setAiConsult] = useState<DiagnosisResponseDTO['aiConsult'] | null>(null);
-  const [consultError, setConsultError] = useState<string | null>(null);
+  const geminiAdvice = diagnosisResult?.geminiAdvice;
+  const aiConsult = diagnosisResult?.aiConsult;
+  const consultError = diagnosisResult?.consultError;
 
-  // 6. Differential diagnosis & Prediction detail modal
-  const [selectedSimilar, setSelectedSimilar] = useState<SimilarDisease | null>(null);
-  const [detailModalDisease, setDetailModalDisease] = useState<any | null>(null);
+  // Prediction detail modal (real API data only).
+  const [detailModalDisease, setDetailModalDisease] = useState<Pick<DiagnosisResponseDTO,
+    'diseaseCode' | 'commonName' | 'scientificName' | 'symptoms' | 'treatmentProtocol'> | null>(null);
   const [loadingDiseaseDetail, setLoadingDiseaseDetail] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const autoDiagnosedRef = useRef<boolean>(false);
-  const pendingAngleSlotRef = useRef<number>(-1);
+  const quickRequestRef = useRef<string | null>(null);
+  const pendingPickerRef = useRef<{ target: 'main' | 'angle'; slot: number; revision: number } | null>(null);
 
-  // 3 similar diseases
-  const similarDiseases: SimilarDisease[] = [
-    {
-      id: 'anthracnose',
-      name: 'Bệnh Thán Thư (Anthracnose)',
-      scientificName: 'Colletotrichum spp.',
-      matchScore: 78,
-      image: anthracnoseImg,
-      symptoms:
-        'Vết bệnh lõm tròn có vòng đồng tâm đen, mép lá khô quăn queo từ chóp lá tiến dần vào bẹ lá.',
-      keyAction: 'Cần cắt nước tưới lá',
-      actionColor: 'emerald',
-      differentiation:
-        'Điểm khác biệt với Đốm Lá là thán thư tạo thành các vệt trũng lõm hình tròn có vòng tròn đồng tâm màu nâu đen, chóp lá bị cháy giòn rụm từ ngoài vào trong.',
-      preventions: [
-        'Cắt nước tưới trực tiếp lên tán lá vào buổi chiều tối.',
-        'Cắt tỉa chóp lá bị cháy giòn và bôi keo liền sẹo sát khuẩn.',
-        'Phun luân phiên gốc đồng Copper Hydroxide khi thời tiết nồm ẩm.',
-      ],
-    },
-    {
-      id: 'overwatering',
-      name: 'Vàng lá sinh lý do ngập úng',
-      scientificName: 'Rối loạn sinh lý rễ',
-      matchScore: 64,
-      image: overwateringImg,
-      symptoms:
-        'Toàn bộ phiến lá vàng ươm đều màu, không có đốm nấm hoại tử; cuống lá mềm rũ do đất bí khí.',
-      keyAction: 'Thay giá thể tơi xốp',
-      actionColor: 'amber',
-      differentiation:
-        'Không có các đốm nâu hoại tử viền quầng vàng của nấm. Phiến lá vàng đồng đều từ cuống ra ngoài do rễ bị ngạt khí, cuống lá mềm nhũn do đọng nước.',
-      preventions: [
-        'Kiểm tra lỗ thoát nước đáy chậu, ngưng tưới từ 4-6 ngày.',
-        'Xới nhẹ đất mặt, chuyển cây ra nơi thoáng gió có ánh sáng tán xạ.',
-        'Trộn xơ dừa, đá perlite tăng độ tơi xốp cho bộ rễ.',
-      ],
-    },
-    {
-      id: 'root-rot',
-      name: 'Thối nhũn gốc do vi khuẩn',
-      scientificName: 'Erwinia carotovora',
-      matchScore: 51,
-      image: rootRotImg,
-      symptoms:
-        'Gốc thân bị úng nước và bốc mùi chua hôi nhẹ, lá non mới mọc bị vàng nhũn và đứt rời khỏi bẹ.',
-      keyAction: 'Xử lý sát khuẩn khẩn cấp',
-      actionColor: 'rose',
-      differentiation:
-        'Tác nhân vi khuẩn xâm nhập từ vết thương rễ, mô cây nhũn nát có dịch dính nhớt và mùi chua lên men đặc trưng, tiến triển rất nhanh trong 24-48 giờ.',
-      preventions: [
-        'Cách ly cây ngay lập tức để tránh lây qua nguồn nước tưới.',
-        'Gọt bỏ toàn bộ mô thối nhũn đến phần thân trắng khỏe, nhúng cồn sát trùng kéo.',
-        'Tưới chế phẩm vi sinh đối kháng Bacillus subtilis hoặc kháng sinh nông nghiệp chuyên dụng.',
-      ],
-    },
-  ];
+  useLayoutEffect(() => {
+    const input = fileInputRef.current;
+    if (!input) return;
+    // Input chỉ tồn tại ở màn chẩn đoán; gắn lại listener khi quay về màn này.
+    const handleCancel = () => { pendingPickerRef.current = null; };
+    input.addEventListener('cancel', handleCancel);
+    return () => { input.removeEventListener('cancel', handleCancel); };
+  }, [activeView]);
 
-  // 1. Tải danh sách cây THỰC TẾ từ Vườn cây của tôi
+  // A synchronous ref lets async callbacks and same-tick events see the latest
+  // intent before React commits. The reducer resets plant/images/result atomically.
+  const updateSession = useCallback((action: DiagnosisSessionAction) => {
+    const previous = sessionRef.current;
+    const next = diagnosisSessionReducer(previous, action);
+    if (action.type === 'start') {
+      consultRequestScope.invalidate();
+      detailRequestScope.invalidate();
+      feedbackRequestScope.invalidate();
+      setConsultingGemini(false);
+      setDetailModalDisease(null);
+      setFeedbackModalOpen(false);
+      setSubmittingFeedback(false);
+    }
+    if (next.revision !== previous.revision) {
+      requestScope.invalidate();
+      consultRequestScope.invalidate();
+      detailRequestScope.invalidate();
+      feedbackRequestScope.invalidate();
+      analyzingRef.current = false;
+      pendingPickerRef.current = null;
+      setAnalyzing(false);
+      setScanStep(0);
+      setShowImageResult(false);
+      setUploadQualityWarning(null);
+      setConsultingGemini(false);
+      setSubmittingFeedback(false);
+      setLoadingDiseaseDetail(false);
+      setFeedback(null);
+      setFeedbackSubmitted(false);
+      setFeedbackModalOpen(false);
+      setFeedbackComment('');
+      setDetailModalDisease(null);
+      setShowToast(false);
+    }
+    sessionRef.current = next;
+    setSession(next);
+    return next;
+  }, [requestScope, consultRequestScope, detailRequestScope, feedbackRequestScope]);
+
+  const setErrorMessage = useCallback((message: string | null) => {
+    updateSession({ type: 'error', message });
+  }, [updateSession]);
+
+  // Callback bất đồng bộ không dùng query được đóng gói từ lần render cũ.
+  const updateSearchParams = useCallback((mutate: (params: URLSearchParams) => void, replace = true) => {
+    const params = new URLSearchParams(searchParamsRef.current);
+    mutate(params);
+    searchParamsRef.current = params;
+    setSearchParams(params, { replace });
+  }, [setSearchParams]);
+
+  const handleViewChange = (view: 'diagnosis' | 're-evaluation') => {
+    if (view === activeViewRef.current) return;
+    activeViewRef.current = view;
+    requestScope.invalidate();
+    pendingPickerRef.current = null;
+    updateSearchParams((params) => {
+      if (view === 're-evaluation') params.set('view', 're-evaluation');
+      else params.delete('view');
+      params.delete('quick');
+    }, false);
+  };
+
+  const syncPlantToUrl = useCallback((id: number | string) => {
+    updateSearchParams((params) => {
+      params.set('plantId', String(id)); // Giữ rõ lựa chọn "Không liên kết" bằng plantId=0.
+      params.delete('quick');
+      params.delete('historyId');
+    });
+  }, [updateSearchParams]);
+
+  const choosePlant = useCallback((id: number | string) => {
+    if (analyzingRef.current || sessionRef.current.plantId === String(id)) return;
+    const next = updateSession({ type: 'select-plant', plantId: id });
+    syncPlantToUrl(next.plantId);
+  }, [syncPlantToUrl, updateSession]);
+
+  // Đồng bộ URL từ điều hướng ngoài trước khi nhận phản hồi bất đồng bộ.
+  useLayoutEffect(() => {
+    searchParamsRef.current = searchParams;
+    if (activeViewRef.current !== activeView) {
+      activeViewRef.current = activeView;
+      requestScope.invalidate();
+      pendingPickerRef.current = null;
+      analyzingRef.current = false;
+      setAnalyzing(false);
+      setScanStep(0);
+    }
+    // Không cho quick thiếu cây tự chọn cây đầu tiên khi vườn tải xong.
+    if (searchParams.get('quick') === 'true' && !plantIdParam) {
+      // Đồng bộ ý định điều hướng trước paint, tránh tự chọn cây ngoài ý muốn.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      updateSession({ type: 'keep-selection' });
+    }
+    // Không coi danh sách chưa tải được là bằng chứng cây đã bị xóa.
+    updateSession({ type: 'navigate', plantId: plantIdParam, availablePlantIds: hasLoadedPlants ? plants.map((p) => p.id) : undefined });
+  }, [searchParams, activeView, plantIdParam, hasLoadedPlants, plants, requestScope, updateSession]);
+
+  const refreshPlants = useCallback(async () => {
+    const request = gardenRequestScope.begin();
+    try {
+      const userPlants = await gardenApiService.getUserPlants(undefined, { throwOnError: true });
+      if (!request.isCurrent()) return;
+      plantsRef.current = userPlants;
+      hasLoadedPlantsRef.current = true;
+      setPlants(userPlants);
+      setHasLoadedPlants(true);
+      setGardenError(null);
+      updateSession({ type: 'garden-loaded', plantIds: userPlants.map((plant) => plant.id) });
+    } catch (err) {
+      if (request.isCurrent()) {
+        setGardenError(`Không thể tải danh sách cây. ${diagnosisErrorMessage(err)}`);
+      }
+    } finally {
+      if (request.isCurrent()) setLoadingPlants(false);
+    }
+  }, [gardenRequestScope, updateSession]);
+
   useEffect(() => {
-    let isMounted = true;
-    const fetchUserGardenPlants = async () => {
-      try {
-        setLoadingPlants(true);
-        const userPlants = await gardenApiService.getUserPlants();
-        if (!isMounted) return;
-
-        if (Array.isArray(userPlants) && userPlants.length > 0) {
-          setPlants(userPlants);
-
-          // Nếu có param plantId trên URL
-          const plantIdParam = searchParams.get('plantId');
-          if (plantIdParam && userPlants.some((p) => String(p.id) === plantIdParam)) {
-            setSelectedPlantId(Number(plantIdParam));
-          } else {
-            // Mặc định chọn cây đầu tiên trong vườn của người dùng
-            setSelectedPlantId(userPlants[0].id);
-          }
-        } else {
-          setPlants([]);
-          setSelectedPlantId('0');
-        }
-      } catch (err) {
-        console.warn('Lỗi khi tải dữ liệu cây từ Vườn cây của tôi:', err);
-        if (isMounted) {
-          setPlants([]);
-          setSelectedPlantId('0');
-        }
-      } finally {
-        if (isMounted) {
-          setLoadingPlants(false);
-        }
-      }
-    };
-
-    fetchUserGardenPlants();
-
-    const fetchHistory = async () => {
-      try {
-        setLoadingHistory(true);
-        const historyRes = await gardenApiService.getDiagnosisHistory(0, 6);
-        if (isMounted && historyRes && Array.isArray(historyRes.content)) {
-          setHistoryList(historyRes.content);
-        }
-      } catch (err) {
-        console.warn('Không thể tải lịch sử chẩn đoán:', err);
-      } finally {
-        if (isMounted) setLoadingHistory(false);
-      }
-    };
-    fetchHistory();
-
-    const handlePlantAdded = () => {
-      fetchUserGardenPlants();
-    };
-
+    // Initial network load shares the same latest-only guard as event refreshes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refreshPlants();
+    const handlePlantAdded = () => { setLoadingPlants(true); void refreshPlants(); };
     window.addEventListener('garden:plant-added', handlePlantAdded);
     return () => {
-      isMounted = false;
+      gardenRequestScope.invalidate();
       window.removeEventListener('garden:plant-added', handlePlantAdded);
     };
+  }, [gardenRequestScope, refreshPlants]);
+
+  useEffect(() => {
+    let cancelled = false;
+    gardenApiService.getDiagnosisHistory(0, 6)
+      .then((history) => {
+        if (!cancelled && Array.isArray(history?.content)) setHistoryList(history.content);
+      })
+      .catch((err) => console.warn('Không thể tải lịch sử chẩn đoán:', err))
+      .finally(() => { if (!cancelled) setLoadingHistory(false); });
+    return () => { cancelled = true; };
   }, []);
-
-  // Đồng bộ selectedPlantId khi query param plantId trên URL thay đổi
-  useEffect(() => {
-    const plantIdParam = searchParams.get('plantId');
-    if (plantIdParam && plants.length > 0 && plants.some((p) => String(p.id) === plantIdParam)) {
-      setSelectedPlantId(Number(plantIdParam));
-    }
-  }, [searchParams, plants]);
-
-  // 1.1 Tự động kích hoạt Chẩn đoán nhanh khi nhận được cờ quick=true từ "Hồ sơ cây trồng"
-  useEffect(() => {
-    if (loadingPlants) return;
-    if (searchParams.get('quick') !== 'true') return;
-
-    const plantIdParam = searchParams.get('plantId');
-    const targetPlant = plantIdParam
-      ? plants.find((p) => String(p.id) === plantIdParam)
-      : plants[0];
-
-    if (!targetPlant) return;
-
-    if (autoDiagnosedRef.current) return;
-    autoDiagnosedRef.current = true;
-
-    // Xóa cờ quick khỏi URL để không kích hoạt lặp lại khi re-render
-    const newParams = new URLSearchParams(searchParams);
-    newParams.delete('quick');
-    setSearchParams(newParams, { replace: true });
-
-    if (!targetPlant.imageUrl || !targetPlant.imageUrl.trim()) {
-      setErrorMessage(
-        `Cây "${targetPlant.plantName}" chưa có hình ảnh mẫu trong vườn. Vui lòng tải lên ảnh chụp lá cây để bắt đầu chẩn đoán.`
-      );
-      pendingAngleSlotRef.current = -1;
-      fileInputRef.current?.click();
-      return;
-    }
-
-    const targetImageUrl = normalizeImageUrl(targetPlant.imageUrl.trim());
-
-    const triggerQuickDiagnosis = async () => {
-      setAnalyzing(true);
-      setScanStep(1);
-      const timer1 = setTimeout(() => setScanStep(2), 450);
-      const timer2 = setTimeout(() => setScanStep(3), 900);
-
-      try {
-        const url = targetImageUrl;
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error('Không thể nạp tệp ảnh của cây từ hồ sơ.');
-        }
-        const blob = await response.blob();
-        const ext = blob.type.includes('png')
-          ? 'png'
-          : blob.type.includes('webp')
-          ? 'webp'
-          : 'jpg';
-        const file = new File([blob], `${targetPlant.plantName || 'leaf'}.${ext}`, {
-          type: blob.type || 'image/jpeg',
-        });
-
-        setSelectedFile(file);
-        setImagePreviewUrl(url);
-        setFileName(`${targetPlant.plantName || 'anh_cay'}.${ext}`);
-        setFileSizeText('Ảnh từ hồ sơ cây');
-        setImageSource('plant');
-
-        const res = await gardenApiService.diagnosePlant(file, targetPlant.id);
-        if (res) {
-          const resWithPlant = {
-            ...res,
-            plantId: targetPlant.id,
-            plantName: targetPlant.plantName,
-          };
-          setDiagnosisResult(resWithPlant);
-          setGeminiAdvice(res.geminiAdvice || null);
-          setAiConsult(res.aiConsult || null);
-          setConsultError(null);
-          setShowRoiOverlay(true);
-          setToastContent({
-            title: 'Chẩn đoán nhanh hoàn tất!',
-            desc: `Đã phân tích tình trạng sức khỏe cho cây ${targetPlant.plantName}.`,
-          });
-          setFeedbackSubmitted(false);
-          setFeedback(null);
-          setShowToast(true);
-          setTimeout(() => setShowToast(false), 4500);
-
-          try {
-            const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 6);
-            if (updatedHistory && Array.isArray(updatedHistory.content)) {
-              setHistoryList(updatedHistory.content);
-            }
-          } catch {
-            // ignore
-          }
-
-          setTimeout(() => {
-            const reportEl = document.getElementById('diagnosis-result-section');
-            if (reportEl) {
-              reportEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }, 250);
-        }
-      } catch (err: any) {
-        console.error('Lỗi khi chẩn đoán nhanh:', err);
-        const msg =
-          err?.response?.data?.message ||
-          err?.message ||
-          'Không thể hoàn thành chẩn đoán nhanh. Vui lòng thử lại với ảnh mới.';
-        setErrorMessage(msg);
-      } finally {
-        clearTimeout(timer1);
-        clearTimeout(timer2);
-        setAnalyzing(false);
-        setScanStep(0);
-      }
-    };
-
-    triggerQuickDiagnosis();
-  }, [loadingPlants, plants, searchParams, setSearchParams]);
 
   // Cây đang được chọn từ vườn của người dùng
   const selectedPlant = useMemo(() => {
-    if (!selectedPlantId || selectedPlantId === '0' || selectedPlantId === 0) {
+    if (selectedPlantId === '0') {
       return null;
     }
     return plants.find((p) => String(p.id) === String(selectedPlantId)) || null;
   }, [plants, selectedPlantId]);
 
-  // Liên kết cây: hiện ảnh hồ sơ ở khung upload chính. Không liên kết: để khung trống.
-  // Không tự nhét ảnh hồ sơ vào 3 ô góc (ô góc chỉ do user tải lên).
+  // No eager fetch writes into a shared selectedFile: resolve a reference only
+  // inside the diagnosis request, using that request's immutable input snapshot.
+  const profileImage = useMemo(() => getPlantProfileImage(selectedPlant), [selectedPlant]);
+
+  const diagnosisImages = useMemo(() => getDiagnosisImages(session, profileImage), [session, profileImage]);
+  const displayedImage = getDiagnosisMainImage(session, profileImage);
+  const imagePreviewUrl = displayedImage?.previewUrl || '';
+  const fileName = displayedImage?.name || '';
+  const fileSizeText = displayedImage?.sizeText || '';
+  const imageSource = displayedImage?.source || 'none';
+  const activeAngleSlot = session.activeSlot;
+
   useEffect(() => {
-    if (!selectedPlantId || selectedPlantId === '0' || selectedPlantId === 0) {
-      setImagePreviewUrl('');
-      setSelectedFile(null);
-      setFileName('');
-      setFileSizeText('');
-      setImageSource('none');
-      setDiagnosisResult(null);
-      setShowRoiOverlay(false);
-      setUploadQualityWarning(null);
-      return;
-    }
-
-    const currentPlant = plants.find((p) => String(p.id) === String(selectedPlantId));
-    if (!currentPlant) return;
-
-    setDiagnosisResult((prev) => {
-      if (!prev) return null;
-      if (prev.plantId && Number(prev.plantId) === Number(currentPlant.id)) {
-        return prev;
+    const inUse = new Set([session.mainImage?.previewUrl, session.referenceImage?.previewUrl, ...session.uploads.map((image) => image?.previewUrl)]);
+    for (const url of ownedPreviewUrls.current) {
+      if (!inUse.has(url)) {
+        URL.revokeObjectURL(url);
+        ownedPreviewUrls.current.delete(url);
       }
-      return null;
-    });
-    setShowRoiOverlay((prev) => {
-      if (!diagnosisResult) return false;
-      if (diagnosisResult.plantId && Number(diagnosisResult.plantId) === Number(currentPlant.id)) {
-        return prev;
-      }
-      return false;
-    });
-
-    if (!currentPlant.imageUrl || !currentPlant.imageUrl.trim()) {
-      setImagePreviewUrl('');
-      setSelectedFile(null);
-      setFileName('');
-      setFileSizeText('');
-      setImageSource('none');
-      return;
     }
+  }, [session.mainImage, session.referenceImage, session.uploads]);
 
-    const url = normalizeImageUrl(currentPlant.imageUrl.trim());
-    setImagePreviewUrl(url);
-    setFileName(`${currentPlant.plantName || 'anh_cay'}.jpg`);
-    setFileSizeText('Ảnh từ vườn');
-    setImageSource('plant');
-    setErrorMessage(null);
-    setUploadQualityWarning(null);
-
-    fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error('Fetch failed');
-        return res.blob();
-      })
-      .then((blob) => {
-        const ext = blob.type.includes('png')
-          ? 'png'
-          : blob.type.includes('webp')
-          ? 'webp'
-          : 'jpg';
-        const file = new File([blob], `${currentPlant.plantName || 'leaf'}.${ext}`, {
-          type: blob.type || 'image/jpeg',
-        });
-        setSelectedFile(file);
-      })
-      .catch((err) => {
-        console.warn('Không thể nạp tệp ảnh của cây:', err);
-      });
-  }, [selectedPlantId, plants]);
+  useLayoutEffect(() => {
+    const urls = ownedPreviewUrls.current;
+    return () => {
+      requestScope.invalidate();
+      consultRequestScope.invalidate();
+      detailRequestScope.invalidate();
+      feedbackRequestScope.invalidate();
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, [requestScope, consultRequestScope, detailRequestScope, feedbackRequestScope]);
 
   // Kiểm tra tình trạng bệnh từ kết quả AI
   const isHealthyDiagnosis = useMemo(() => {
@@ -594,9 +456,9 @@ export const AiDiagnosisView: React.FC = () => {
 
   // Tỉ lệ tin cậy hiển thị (%)
   const formattedConfidence = useMemo(() => {
-    if (!diagnosisResult || diagnosisResult.confidenceScore == null) return 92;
-    const score = diagnosisResult.confidenceScore;
-    return score > 1 ? Math.min(100, Math.round(score)) : Math.round(score * 100);
+    const score = diagnosisResult?.confidenceScore;
+    if (score == null || !Number.isFinite(score)) return 0;
+    return Math.max(0, Math.min(100, Math.round(score > 1 ? score : score * 100)));
   }, [diagnosisResult]);
 
   const isValidImageFile = (file: File): boolean => {
@@ -606,6 +468,10 @@ export const AiDiagnosisView: React.FC = () => {
       setErrorMessage('Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP).');
       return false;
     }
+    if (file.size === 0) {
+      setErrorMessage('Tệp ảnh trống. Vui lòng chọn ảnh khác.');
+      return false;
+    }
     if (file.size > 15 * 1024 * 1024) {
       setErrorMessage('Kích thước ảnh tối đa là 15MB.');
       return false;
@@ -613,101 +479,100 @@ export const AiDiagnosisView: React.FC = () => {
     return true;
   };
 
-  const processMainImage = (file: File) => {
-    if (!isValidImageFile(file)) return;
-    setErrorMessage(null);
-    setSelectedFile(file);
-    setFileName(file.name);
-    setFileSizeText(`${(file.size / (1024 * 1024)).toFixed(1)} MB`);
-    setImageSource('upload');
-    setDiagnosisResult(null);
-    setShowRoiOverlay(false);
-    setFeedbackSubmitted(false);
-    setFeedback(null);
-    setImagePreviewUrl(URL.createObjectURL(file));
+  const processImageFiles = (files: File[], target: 'main' | 'angle', startSlot = 0) => {
+    if (analyzingRef.current || !files.length) return;
+    const current = sessionRef.current;
+    const currentPlant = plantsRef.current.find((plant) => String(plant.id) === current.plantId);
+    const mainImage = getDiagnosisMainImage(current, getPlantProfileImage(currentPlant));
+    if (target === 'main') {
+      if (files.length > 3) {
+        setErrorMessage('Chỉ được gửi tối đa 3 ảnh, bao gồm ảnh chính.');
+        return;
+      }
+    } else {
+      const nextAngles = current.uploads.map(Boolean);
+      if (startSlot < 0 || startSlot + files.length > nextAngles.length) {
+        setErrorMessage('Chỉ được gửi tối đa 3 ảnh. Hãy chọn lại số ảnh phù hợp với các ô còn lại.');
+        return;
+      }
+      files.forEach((_file, index) => { nextAngles[startSlot + index] = true; });
+      const occupied = nextAngles.filter(Boolean).length;
+      if (occupied + (mainImage ? 1 : 0) > 3) {
+        setErrorMessage('Chỉ được gửi tối đa 3 ảnh, bao gồm ảnh chính. Hãy xóa bớt ảnh góc trước khi thêm.');
+        return;
+      }
+    }
+    if (!files.every(isValidImageFile)) return;
+    const images = files.map((file): DiagnosisImage => {
+      const previewUrl = URL.createObjectURL(file);
+      ownedPreviewUrls.current.add(previewUrl);
+      return { file, previewUrl, name: file.name, sizeText: `${(file.size / (1024 * 1024)).toFixed(1)} MB`, source: 'upload' };
+    });
+    if (target === 'main') {
+      updateSession({ type: 'upload-main', images });
+      syncPlantToUrl('0');
+    } else {
+      updateSession({ type: 'upload', startSlot, images, mainImage });
+    }
   };
 
   useEffect(() => {
-    const files = [selectedFile, ...angleFiles].filter((f): f is File => f != null);
-    if (files.length === 0) {
-      setUploadQualityWarning(null);
-      return;
-    }
+    const files = diagnosisImages.map((image) => image.file).filter((file): file is File => file !== null);
+    const revision = session.revision;
     let cancelled = false;
-    Promise.all(files.map((f) => assessImageQuality(f)))
-      .then((hints) => {
-        if (!cancelled) {
-          setUploadQualityWarning(mergeQualityHints(hints).message);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setUploadQualityWarning(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedFile, angleFiles]);
+    const isCurrent = () => !cancelled && revision === sessionRef.current.revision;
+    if (files.length) {
+      Promise.all(files.map(assessImageQuality))
+        .then((hints) => { if (isCurrent()) setUploadQualityWarning(mergeQualityHints(hints).message); })
+        .catch(() => { if (isCurrent()) setUploadQualityWarning(null); });
+    }
+    return () => { cancelled = true; };
+  }, [diagnosisImages, session.revision]);
 
-  const processImageFileAtSlot = (file: File, slotIndex: number) => {
-    if (!isValidImageFile(file)) return;
-    const slot = Math.min(2, Math.max(0, slotIndex));
-    setErrorMessage(null);
-    setDiagnosisResult(null);
-    setShowRoiOverlay(false);
-    const objectUrl = URL.createObjectURL(file);
-    setAngleFiles((prev) => {
-      const next = [...prev];
-      next[slot] = file;
-      return next;
-    });
-    setAnglePreviews((prevP) => {
-      const nextP = [...prevP];
-      nextP[slot] = objectUrl;
-      return nextP;
-    });
-    setActiveAngleSlot(slot);
+  const cancelPendingQuick = () => {
+    if (searchParamsRef.current.get('quick') !== 'true') return;
+    quickRequestRef.current = searchParamsRef.current.get('plantId') || 'missing';
+    updateSearchParams((params) => { params.delete('quick'); });
+  };
+
+  const openSlotPicker = (slot: number) => {
+    if (analyzingRef.current) return;
+    // Không để chi tiết lịch sử đang tải hay quick tự chạy khi chủ động chọn ảnh.
+    requestScope.invalidate();
+    cancelPendingQuick();
+    updateSession({ type: 'activate-slot', slot });
+    pendingPickerRef.current = { target: 'angle', slot, revision: sessionRef.current.revision };
+    fileInputRef.current?.click();
   };
 
   const openMainPicker = () => {
-    pendingAngleSlotRef.current = -1;
+    if (analyzingRef.current) return;
+    requestScope.invalidate();
+    cancelPendingQuick();
+    updateSession({ type: 'keep-selection' });
+    pendingPickerRef.current = { target: 'main', slot: 0, revision: sessionRef.current.revision };
     fileInputRef.current?.click();
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const list = e.target.files;
-    if (!list || list.length === 0) return;
-    const files = Array.from(list);
-    const slot = pendingAngleSlotRef.current;
-    if (slot < 0) {
-      processMainImage(files[0]);
-    } else {
-      files.slice(0, 3 - slot).forEach((file, i) => {
-        processImageFileAtSlot(file, Math.min(2, slot + i));
-      });
-    }
-    pendingAngleSlotRef.current = -1;
+    const files = Array.from(e.target.files || []);
+    const picker = pendingPickerRef.current;
+    pendingPickerRef.current = null;
     e.target.value = '';
+    // A native picker may finish after URL navigation; never attach its old
+    // selection to the new plant/session.
+    if (!picker || picker.revision !== sessionRef.current.revision) return;
+    processImageFiles(files, picker.target, picker.slot);
   };
 
-  const clearAngleSlot = (slotIndex: number) => {
-    const slot = Math.min(2, Math.max(0, slotIndex));
-    setAngleFiles((prev) => {
-      const next = [...prev];
-      next[slot] = null;
-      return next;
-    });
-    setAnglePreviews((prevP) => {
-      const nextP = [...prevP];
-      nextP[slot] = '';
-      return nextP;
-    });
-    setErrorMessage(null);
+  const clearAngleSlot = (slot: number) => {
+    if (!analyzingRef.current) updateSession({ type: 'clear-slot', slot });
   };
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragOver(true);
+    if (!analyzingRef.current) setIsDragOver(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -720,225 +585,165 @@ export const AiDiagnosisView: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragOver(false);
-    const dropped = e.dataTransfer.files;
-    if (!dropped || dropped.length === 0) return;
-    processMainImage(dropped[0]);
+    processImageFiles(Array.from(e.dataTransfer.files), 'main');
   };
 
-  // Nạp ảnh thành File để gửi lên API
-  const getExecutableFile = async (): Promise<File | null> => {
-    if (selectedFile) return selectedFile;
-    if (!imagePreviewUrl) return null;
+  // Nút dùng lại ảnh hồ sơ thay ảnh chính, không ảnh hưởng các góc đã chọn.
+  const handleUsePlantImage = () => {
+    if (analyzingRef.current || !profileImage) return;
+    updateSession({ type: 'use-profile', image: profileImage });
+  };
 
-    try {
-      const fullUrl = normalizeImageUrl(imagePreviewUrl);
-      const response = await fetch(fullUrl);
-      const blob = await response.blob();
-      const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
-      const file = new File([blob], fileName || `leaf_inspection.${ext}`, {
-        type: blob.type || 'image/jpeg',
-      });
-      setSelectedFile(file);
-      return file;
-    } catch (err) {
-      console.warn('Không thể nạp file mẫu từ URL:', err);
-      return null;
+  // Manual and quick diagnosis share one path: snapshot before the first await,
+  // lock every input, abort/invalidate on navigation, check again before effects.
+  const handleRunDiagnosis = useCallback(async () => {
+    if (analyzingRef.current || loadingPlants) return;
+    const current = sessionRef.current;
+    if (current.plantId !== '0' && !hasLoadedPlantsRef.current) {
+      setErrorMessage('Chưa thể xác nhận cây đã chọn vì danh sách vườn chưa tải được. Vui lòng tải lại.');
+      return;
     }
-  };
-
-  // Sử dụng lại ảnh của cây trong vườn (nếu người dùng muốn quay lại sau khi đã upload ảnh khác)
-  const handleUsePlantImage = async (url: string, plantName: string) => {
-    try {
-      const fullUrl = normalizeImageUrl(url);
-      setImagePreviewUrl(fullUrl);
-      setFileName(`${plantName}.jpg`);
-      setFileSizeText('Ảnh từ vườn');
-      setImageSource('plant');
-      setShowRoiOverlay(false);
-      setDiagnosisResult(null);
-      setErrorMessage(null);
-
-      const response = await fetch(fullUrl);
-      const blob = await response.blob();
-      const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
-      const file = new File([blob], `${plantName}.${ext}`, {
-        type: blob.type || 'image/jpeg',
-      });
-      setSelectedFile(file);
-      setAngleFiles((prev) => {
-        const next = [...prev];
-        next[0] = file;
-        return next;
-      });
-      setAnglePreviews((prev) => {
-        const next = [...prev];
-        next[0] = fullUrl;
-        return next;
-      });
-      setActiveAngleSlot(0);
-    } catch (err) {
-      console.warn('Không thể chuyển ảnh cây sang file:', err);
-    }
-  };
-
-  // 3. Thực hiện thẩm định / chẩn đoán bệnh bằng AI
-  const handleRunDiagnosis = async () => {
-    setErrorMessage(null);
-
-    if (!imagePreviewUrl) {
+    const plant = plantsRef.current.find((p) => String(p.id) === current.plantId);
+    const snapshot = createDiagnosisSnapshot(current, getPlantProfileImage(plant), plant?.plantName);
+    if (!snapshot.images.length) {
       setErrorMessage('Vui lòng tải lên ảnh lá cây hoặc chọn cây có ảnh trong vườn trước khi chẩn đoán.');
-      openMainPicker();
+      return;
+    }
+    if (snapshot.plantId && !plant) {
+      setErrorMessage('Cây đã chọn không còn trong vườn. Vui lòng chọn lại cây.');
       return;
     }
 
+    updateSession({ type: 'start', image: snapshot.images[0] });
+    const request = requestScope.begin();
+    const isCurrent = () => request.isCurrent() && sessionRef.current.revision === snapshot.revision;
+    analyzingRef.current = true;
     setAnalyzing(true);
+    setShowImageResult(false);
+    setFeedback(null);
+    setFeedbackSubmitted(false);
     setScanStep(1);
-
-    // Hiệu ứng các bước phân tích Computer Vision
-    const timer1 = setTimeout(() => setScanStep(2), 500);
-    const timer2 = setTimeout(() => setScanStep(3), 1000);
+    const timer1 = setTimeout(() => { if (isCurrent()) setScanStep(2); }, 400);
+    const timer2 = setTimeout(() => { if (isCurrent()) setScanStep(3); }, 900);
 
     try {
-      const fileToUpload = await getExecutableFile();
-      if (!fileToUpload) {
-        clearTimeout(timer1);
-        clearTimeout(timer2);
-        setAnalyzing(false);
-        setScanStep(0);
-        setErrorMessage('Vui lòng tải lên ảnh lá cây trước khi bắt đầu chẩn đoán.');
-        openMainPicker();
-        return;
+      const files = await resolveDiagnosisFiles(snapshot, request.signal);
+      if (!isCurrent()) return;
+      const result = await gardenApiService.diagnosePlant(files, snapshot.plantId, true, request.signal);
+      if (!isCurrent()) return;
+      if (!result || result.diagnosisStatus === 'FAILED') {
+        throw new Error(result?.warningMessage || 'Không thể hoàn thành chẩn đoán. Vui lòng thử lại với ảnh mới.');
       }
-
-      const plantIdToSend =
-        selectedPlantId && Number(selectedPlantId) > 0 ? Number(selectedPlantId) : undefined;
-
-      const extraFiles = angleFiles.filter((f): f is File => f != null);
-      const filesToSend: File[] = [];
-      if (fileToUpload) filesToSend.push(fileToUpload);
-      extraFiles.forEach((f) => {
-        if (f !== fileToUpload && !filesToSend.includes(f)) {
-          filesToSend.push(f);
-        }
-      });
-      const limited = filesToSend.slice(0, 3);
-
-      const res = await gardenApiService.diagnosePlant(limited, plantIdToSend, true);
-      if (res) {
-        const resWithPlant = {
-          ...res,
-          plantId: plantIdToSend || res.plantId,
-          plantName: selectedPlant?.plantName || res.plantName,
-        };
-        setDiagnosisResult(resWithPlant);
-        setGeminiAdvice(res.geminiAdvice || null);
-        setAiConsult(res.aiConsult || null);
-        setConsultError(null);
-        setShowRoiOverlay(true);
-        setFeedbackSubmitted(false);
-        setFeedback(null);
-
-        const healthy =
-          (res.diseaseCode || '').toLowerCase().includes('healthy') ||
-          (res.commonName || '').toLowerCase().includes('khỏe mạnh');
-        if (plantIdToSend) {
-          const targetStatus: 'HEALTHY' | 'DISEASED' = healthy ? 'HEALTHY' : 'DISEASED';
-          setPlants((prev) =>
-            prev.map((p) => (p.id === plantIdToSend ? { ...p, healthStatus: targetStatus } : p))
-          );
-          localStorage.setItem(
-            `plantcare_saved_diagnosis_${plantIdToSend}`,
-            JSON.stringify({
-              historyId: res.historyId,
-              plantId: plantIdToSend,
-              plantName: selectedPlant?.plantName,
-              imageUrl: imagePreviewUrl || selectedPlant?.imageUrl || res.originalImageUrl,
-              diseaseCode: res.diseaseCode,
-              commonName: res.commonName,
-              scientificName: res.scientificName,
-              symptoms: res.symptoms,
-              treatmentProtocol: res.treatmentProtocol,
-              severityLevel: res.severityLevel,
-              confidenceScore: res.confidenceScore,
-              createdAt: new Date().toISOString(),
-            })
-          );
-          window.dispatchEvent(new CustomEvent('garden:plant-updated'));
-        } else {
-          localStorage.setItem(
-            'plantcare_latest_free_diagnosis',
-            JSON.stringify({
-              historyId: res.historyId,
-              plantName: 'Chẩn đoán tự do',
-              imageUrl: imagePreviewUrl || res.originalImageUrl,
-              diseaseCode: res.diseaseCode,
-              commonName: res.commonName,
-              createdAt: new Date().toISOString(),
-            })
-          );
-        }
-        try {
-          const updatedHistory = await gardenApiService.getDiagnosisHistory(0, 6);
-          if (updatedHistory && Array.isArray(updatedHistory.content)) {
-            setHistoryList(updatedHistory.content);
-          }
-        } catch {
-          /* ignore */
-        }
+      if (result.plantId && result.plantId !== snapshot.plantId) {
+        throw new Error('Kết quả trả về không khớp cây đã chọn. Vui lòng thử lại.');
       }
-    } catch (err: any) {
-      console.error('Lỗi khi chẩn đoán:', err);
-      const msg = getErrorMessage(err);
-      setErrorMessage(msg);
+      const resWithPlant = { ...result, plantId: snapshot.plantId, plantName: snapshot.plantName };
+      updateSession({ type: 'result', revision: snapshot.revision, result: resWithPlant });
+      setShowImageResult(true);
+
+      const healthy = (result.diseaseCode || '').toLowerCase().includes('healthy') ||
+        (result.commonName || '').toLowerCase().includes('khỏe mạnh');
+      if (snapshot.plantId) {
+        const healthStatus: PlantDTO['healthStatus'] = healthy ? 'HEALTHY' : 'DISEASED';
+        const updatedPlants = plantsRef.current.map((p) => p.id === snapshot.plantId ? { ...p, healthStatus } : p);
+        plantsRef.current = updatedPlants;
+        setPlants(updatedPlants);
+        window.dispatchEvent(new CustomEvent('garden:plant-updated'));
+      }
+      // Persist only a durable server image URL, not a revoked upload blob URL.
+      try {
+        localStorage.setItem(snapshot.plantId ? `plantcare_saved_diagnosis_${snapshot.plantId}` : 'plantcare_latest_free_diagnosis',
+          JSON.stringify({
+            ...resWithPlant,
+            plantName: snapshot.plantName || 'Chẩn đoán tự do',
+            imageUrl: result.originalImageUrl,
+            createdAt: result.createdAt || new Date().toISOString(),
+          }));
+      } catch (err) {
+        console.warn('Không thể lưu bộ nhớ chẩn đoán trên thiết bị:', err);
+      }
+      // History refresh must not keep the input controls locked or update a
+      // session that has since moved to another plant/image/history entry.
+      void gardenApiService.getDiagnosisHistory(0, 6)
+        .then((history) => { if (isCurrent() && Array.isArray(history?.content)) setHistoryList(history.content); })
+        .catch(() => { /* The diagnosis itself has already succeeded. */ });
+    } catch (err) {
+      if (isCurrent()) updateSession({ type: 'error', revision: snapshot.revision, message: diagnosisErrorMessage(err) });
     } finally {
       clearTimeout(timer1);
       clearTimeout(timer2);
-      setAnalyzing(false);
-      setScanStep(0);
+      if (isCurrent()) {
+        analyzingRef.current = false;
+        setAnalyzing(false);
+        setScanStep(0);
+      }
     }
-  };
+  }, [loadingPlants, requestScope, setErrorMessage, updateSession]);
 
-  // Nạp ca chẩn đoán trong lịch sử vào báo cáo
+  const quickParam = searchParams.get('quick');
+  useEffect(() => {
+    if (quickParam !== 'true') {
+      quickRequestRef.current = null;
+      return;
+    }
+    if (searchParamsRef.current.get('quick') !== 'true') return;
+    if (activeView !== 'diagnosis' || loadingPlants || session.urlPlantId !== plantIdParam) return;
+    if (pendingPickerRef.current) {
+      quickRequestRef.current = plantIdParam || 'missing';
+      updateSearchParams((params) => { params.delete('quick'); });
+      return;
+    }
+    const key = plantIdParam || 'missing';
+    if (quickRequestRef.current === key) return;
+    quickRequestRef.current = key;
+    updateSearchParams((params) => { params.delete('quick'); });
+    // Chẩn đoán nhanh phải có cây cụ thể, không âm thầm lấy cây đầu danh sách.
+    if (!plantIdParam || !hasLoadedPlants || !selectedPlant || String(selectedPlant.id) !== plantIdParam) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setErrorMessage(hasLoadedPlants
+        ? 'Không tìm thấy cây cần chẩn đoán trong vườn. Vui lòng chọn lại cây và ảnh.'
+        : 'Chưa tải được danh sách cây để chẩn đoán nhanh. Vui lòng tải lại.');
+      return;
+    }
+    void handleRunDiagnosis();
+  }, [quickParam, activeView, loadingPlants, hasLoadedPlants, session.urlPlantId, plantIdParam, selectedPlant, handleRunDiagnosis, updateSearchParams, setErrorMessage]);
+
   const handleSelectHistoryItem = async (historyId: number) => {
+    if (analyzingRef.current || activeViewRef.current !== 'diagnosis') return;
+    // Giữ ý định xem lịch sử ngay cả khi danh sách vườn đầu tiên về muộn.
+    updateSession({ type: 'keep-selection' });
+    const request = requestScope.begin();
+    const revision = sessionRef.current.revision;
     try {
       setErrorMessage(null);
-      const detail = await gardenApiService.getDiagnosisDetail(historyId);
-      if (detail) {
-        setDiagnosisResult(detail);
-        setFeedbackSubmitted(false);
-        setFeedback(null);
-        if (detail.originalImageUrl) {
-          const fullImgUrl = normalizeImageUrl(detail.originalImageUrl);
-          setImagePreviewUrl(fullImgUrl);
-          setFileName(`Lần quét #${detail.historyId || historyId}`);
-          setFileSizeText('Lịch sử đã lưu');
-          setImageSource('plant');
-        }
-        if (detail.plantId) {
-          setSelectedPlantId(detail.plantId);
-        }
-        setShowRoiOverlay(true);
-        setTimeout(() => {
-          const reportEl = document.getElementById('diagnosis-result-section');
-          if (reportEl) {
-            reportEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 200);
-      }
-    } catch (err) {
-      console.error('Không thể tải chi tiết chẩn đoán:', err);
-      setToastContent({
-        title: 'Lỗi tải lịch sử',
-        desc: getErrorMessage(err),
+      const detail = await gardenApiService.getDiagnosisDetail(historyId, request.signal);
+      if (!request.isCurrent() || revision !== sessionRef.current.revision || !detail) return;
+      // Trước lần tải vườn thành công, chưa thể kết luận cây lịch sử bị xóa.
+      const linkedPlantId = detail.plantId && (!hasLoadedPlantsRef.current || plantsRef.current.some((p) => p.id === detail.plantId))
+        ? String(detail.plantId) : '0';
+      updateSession({
+        type: 'history',
+        result: detail,
+        plantId: linkedPlantId,
+        image: detail.originalImageUrl ? {
+          file: null,
+          previewUrl: normalizeImageUrl(detail.originalImageUrl),
+          name: `Lần quét #${detail.historyId || historyId}`,
+          sizeText: 'Lịch sử đã lưu',
+          source: 'history',
+        } : null,
       });
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 4000);
+      syncPlantToUrl(linkedPlantId);
+      setShowImageResult(true);
+    } catch (err) {
+      if (request.isCurrent() && revision === sessionRef.current.revision) setErrorMessage(diagnosisErrorMessage(err));
     }
   };
 
   // Gửi phản hồi hữu ích (Helpful feedback)
   const handleSendHelpfulFeedback = async () => {
     if (feedbackSubmitted) return;
+    const request = feedbackRequestScope.begin();
     setFeedback('helpful');
     if (diagnosisResult?.historyId) {
       try {
@@ -949,9 +754,11 @@ export const AiDiagnosisView: React.FC = () => {
           userComment: 'Kết quả chẩn đoán chính xác và hữu ích.',
         });
       } catch (err) {
-        console.warn('Lỗi khi gửi phản hồi hữu ích:', err);
+        if (request.isCurrent()) setErrorMessage(diagnosisErrorMessage(err));
+        return;
       }
     }
+    if (!request.isCurrent()) return;
     setFeedbackSubmitted(true);
     setToastContent({
       title: 'Cảm ơn phản hồi của bạn!',
@@ -973,6 +780,7 @@ export const AiDiagnosisView: React.FC = () => {
       setFeedbackModalOpen(false);
       return;
     }
+    const request = feedbackRequestScope.begin();
     try {
       setSubmittingFeedback(true);
       await gardenApiService.submitFeedback({
@@ -981,6 +789,7 @@ export const AiDiagnosisView: React.FC = () => {
         feedbackType,
         userComment: feedbackComment.trim() || undefined,
       });
+      if (!request.isCurrent()) return;
       setFeedback('inaccurate');
       setFeedbackSubmitted(true);
       setFeedbackModalOpen(false);
@@ -992,6 +801,7 @@ export const AiDiagnosisView: React.FC = () => {
       setShowToast(true);
       setTimeout(() => setShowToast(false), 4000);
     } catch (err) {
+      if (!request.isCurrent()) return;
       console.error('Lỗi khi gửi báo sai:', err);
       setToastContent({
         title: 'Không thể gửi phản hồi',
@@ -1000,27 +810,23 @@ export const AiDiagnosisView: React.FC = () => {
       setShowToast(true);
       setTimeout(() => setShowToast(false), 4000);
     } finally {
-      setSubmittingFeedback(false);
+      if (request.isCurrent()) setSubmittingFeedback(false);
     }
   };
 
   // Xem chi tiết bệnh dự đoán khác từ API
   const handleViewPredictionDetail = async (diseaseCode: string) => {
+    const request = detailRequestScope.begin();
+    const result = sessionRef.current.result;
+    const isCurrent = () => request.isCurrent() && sessionRef.current.result === result;
     try {
       setLoadingDiseaseDetail(true);
       const diseaseData = await gardenApiService.getDiseaseByCode(diseaseCode);
-      setDetailModalDisease(diseaseData);
+      if (isCurrent()) setDetailModalDisease(diseaseData);
     } catch (err) {
-      console.warn('Không thể lấy chi tiết bệnh:', err);
-      const prediction = diagnosisResult?.topPredictions?.find((p) => p.diseaseCode === diseaseCode);
-      setDetailModalDisease({
-        diseaseCode,
-        commonName: prediction?.commonName || diseaseCode,
-        symptoms: 'Triệu chứng được mô hình nhận diện trong nhóm bệnh tương đồng.',
-        treatmentProtocol: 'Cách ly cây bệnh, loại bỏ các lá có dấu hiệu nhiễm nấm và giữ tán lá luôn khô thoáng.',
-      });
+      if (isCurrent()) setErrorMessage(diagnosisErrorMessage(err));
     } finally {
-      setLoadingDiseaseDetail(false);
+      if (request.isCurrent()) setLoadingDiseaseDetail(false);
     }
   };
 
@@ -1038,27 +844,28 @@ export const AiDiagnosisView: React.FC = () => {
   };
 
   const handleConsultGemini = async () => {
-    if (!diagnosisResult?.historyId) return;
+    const current = sessionRef.current;
+    const result = current.result;
+    if (!result?.historyId || analyzingRef.current) return;
+    const request = consultRequestScope.begin();
+    const isCurrent = () => request.isCurrent() && current.revision === sessionRef.current.revision &&
+      sessionRef.current.result?.historyId === result.historyId;
     try {
       setConsultingGemini(true);
-      setConsultError(null);
-      const updated = await gardenApiService.consultGemini(diagnosisResult.historyId);
-      if (updated.consultError) {
-        setGeminiAdvice(null);
-        setAiConsult(null);
-        setConsultError(updated.consultError);
-      } else {
-        setGeminiAdvice(updated.geminiAdvice || null);
-        setAiConsult(updated.aiConsult || null);
-        setConsultError(null);
-      }
+      const updated = await gardenApiService.consultGemini(result.historyId, request.signal);
+      if (!isCurrent()) return;
+      updateSession({ type: 'result', revision: current.revision, result: {
+        ...result,
+        geminiAdvice: updated.consultError ? undefined : updated.geminiAdvice,
+        aiConsult: updated.consultError ? undefined : updated.aiConsult,
+        consultError: updated.consultError,
+      } });
     } catch (err) {
-      console.warn('Lỗi tham vấn Bác sĩ AI:', err);
-      setGeminiAdvice(null);
-      setAiConsult(null);
-      setConsultError('Không kết nối được Bác sĩ AI. Kiểm tra mạng rồi thử lại.');
+      if (isCurrent()) updateSession({ type: 'result', revision: current.revision, result: {
+        ...result, geminiAdvice: undefined, aiConsult: undefined, consultError: diagnosisErrorMessage(err),
+      } });
     } finally {
-      setConsultingGemini(false);
+      if (isCurrent()) setConsultingGemini(false);
     }
   };
 
@@ -1074,6 +881,7 @@ export const AiDiagnosisView: React.FC = () => {
         <button
           type="button"
           onClick={() => handleViewChange('diagnosis')}
+          disabled={analyzing}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
             activeView === 'diagnosis'
               ? 'bg-[#00b074] text-white shadow-xs'
@@ -1087,6 +895,7 @@ export const AiDiagnosisView: React.FC = () => {
         <button
           type="button"
           onClick={() => handleViewChange('re-evaluation')}
+          disabled={analyzing}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
             activeView === 're-evaluation'
               ? 'bg-[#00b074] text-white shadow-xs'
@@ -1104,13 +913,9 @@ export const AiDiagnosisView: React.FC = () => {
           selectedPlantId={selectedPlantId}
           currentDiagnosis={diagnosisResult}
           historyList={historyList}
-          onSelectPlantId={(id) => setSelectedPlantId(id)}
+          onSelectPlantId={choosePlant}
           onNavigateToDiagnose={() => handleViewChange('diagnosis')}
-          onStatusUpdate={() => {
-            gardenApiService.getUserPlants().then((res) => {
-              if (Array.isArray(res)) setPlants(res);
-            });
-          }}
+          onStatusUpdate={() => { void refreshPlants(); }}
         />
       ) : (
         <>
@@ -1139,8 +944,8 @@ export const AiDiagnosisView: React.FC = () => {
               Thẩm định bệnh bằng AI
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Chỉ cần 1 ảnh là chẩn đoán được. Thêm tối đa 2 ảnh nữa (cùng một cây) để AI đối chiếu
-              nhiều góc — nhãn ô chỉ là gợi ý, không bắt buộc đúng vị trí.
+              Bạn có thể gửi tối đa 3 ảnh của cùng một cây để AI đối chiếu nhiều góc;
+              nhãn ô chỉ là gợi ý, không bắt buộc đúng vị trí.
             </p>
           </div>
 
@@ -1169,14 +974,16 @@ export const AiDiagnosisView: React.FC = () => {
                   type="file"
                   ref={fileInputRef}
                   onChange={handleFileChange}
+                  disabled={analyzing}
                   accept="image/jpeg,image/png,image/webp"
                   multiple
                   className="hidden"
                 />
 
-                <div className="grid grid-cols-3 gap-2">
+                <p className="text-[11px] font-semibold text-slate-700">Ảnh góc chụp bổ sung</p>
+                <div className="grid grid-cols-2 gap-2.5">
                   {ANGLE_SLOTS.map((slot, idx) => {
-                    const preview = anglePreviews[idx];
+                    const preview = session.uploads[idx]?.previewUrl;
                     const filled = !!preview;
                     return (
                       <div
@@ -1190,6 +997,7 @@ export const AiDiagnosisView: React.FC = () => {
                         {filled && (
                           <button
                             type="button"
+                            disabled={analyzing}
                             onClick={(e) => {
                               e.stopPropagation();
                               clearAngleSlot(idx);
@@ -1203,14 +1011,10 @@ export const AiDiagnosisView: React.FC = () => {
                         )}
                         <button
                           type="button"
-                          onClick={() => {
-                            pendingAngleSlotRef.current = idx;
-                            setActiveAngleSlot(idx);
-                            if (!preview && !analyzing) {
-                              fileInputRef.current?.click();
-                            }
-                          }}
-                          className="w-full text-left cursor-pointer"
+                          disabled={analyzing}
+                          onClick={() => openSlotPicker(idx)}
+                          className="w-full text-left cursor-pointer disabled:cursor-not-allowed"
+                          aria-label={filled ? `Thay ${slot.label}` : `Tải ${slot.label}`}
                         >
                           <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-slate-100 mb-1.5">
                             {filled ? (
@@ -1228,12 +1032,9 @@ export const AiDiagnosisView: React.FC = () => {
                     );
                   })}
                 </div>
-                <p className="text-[11px] text-slate-500 leading-snug">
-                  Các ô chỉ <strong>khuyến nghị góc chụp</strong>, không kiểm tra bạn đã đặt đúng mặt trước/sau/thân.
-                  Cần ít nhất 1 ảnh; tối đa 3. Ảnh phải của <strong>cùng một cây</strong> — khác loài sẽ bị từ chối hợp nhất.
-                </p>
 
-                {/* Inspection Viewport with Drag-and-Drop & ROI Overlay */}
+                <p className="text-[11px] font-semibold text-slate-700">Ảnh chính</p>
+                {/* Inspection viewport with drag-and-drop and classification summary. */}
                 {imagePreviewUrl ? (
                   <div
                     onDragOver={handleDragOver}
@@ -1252,6 +1053,7 @@ export const AiDiagnosisView: React.FC = () => {
                     title="Nhấp hoặc kéo thả để thay đổi ảnh"
                   >
                     <img
+                      key={imagePreviewUrl}
                       src={imagePreviewUrl}
                       alt="Lá cây cần chẩn đoán"
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-101"
@@ -1270,71 +1072,19 @@ export const AiDiagnosisView: React.FC = () => {
                       <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-white text-center z-30">
                         <div className="size-14 rounded-full border-4 border-emerald-400 border-t-transparent animate-spin mb-3 shadow-lg" />
                         <div className="font-bold text-sm text-emerald-300">
-                          {scanStep === 1 && '1/3 Đang tiền xử lý ma trận ảnh (OpenCV)...'}
-                          {scanStep === 2 && '2/3 Nhận diện hình thái lá & định vị tổn thương...'}
-                          {scanStep === 3 && '3/3 Suy luận mạng nơ-ron MobileNetV2...'}
+                          {scanStep === 1 && 'Đang chuẩn bị ảnh đã chọn...'}
+                          {scanStep === 2 && 'Đang phân tích hình thái lá cây...'}
+                          {scanStep === 3 && 'Đang tổng hợp kết quả từ mô hình AI...'}
                         </div>
                         <div className="text-[11px] text-slate-300 mt-1">
-                          Xử lý AI siêu tốc &lt; 2.0s
+                          Giữ nguyên cây và ảnh trong khi chờ kết quả
                         </div>
                       </div>
                     )}
 
-                    {/* Computer Vision Detection Overlay (Bounding Box ROI) - CHỈ HIỂN THỊ KHI ĐÃ CÓ KẾT QUẢ THẨM ĐỊNH */}
-                    {diagnosisResult && showRoiOverlay && !analyzing && (
+                    {/* Classification result only: no fabricated bounding box or plant count. */}
+                    {diagnosisResult && showImageResult && !analyzing && (
                       <>
-                        <div
-                          className={`absolute inset-[18%_22%_24%_22%] border-2 rounded-md pointer-events-none transition-all ${
-                            isHealthyDiagnosis ? 'border-emerald-400' : 'border-cyan-400'
-                          }`}
-                        >
-                          {/* 4 Corner Crosshairs */}
-                          <div
-                            className={`absolute -top-1.5 -left-1.5 size-3.5 border-t-2 border-l-2 ${
-                              isHealthyDiagnosis ? 'border-emerald-300' : 'border-cyan-300'
-                            }`}
-                          />
-                          <div
-                            className={`absolute -top-1.5 -right-1.5 size-3.5 border-t-2 border-r-2 ${
-                              isHealthyDiagnosis ? 'border-emerald-300' : 'border-cyan-300'
-                            }`}
-                          />
-                          <div
-                            className={`absolute -bottom-1.5 -left-1.5 size-3.5 border-b-2 border-l-2 ${
-                              isHealthyDiagnosis ? 'border-emerald-300' : 'border-cyan-300'
-                            }`}
-                          />
-                          <div
-                            className={`absolute -bottom-1.5 -right-1.5 size-3.5 border-b-2 border-r-2 ${
-                              isHealthyDiagnosis ? 'border-emerald-300' : 'border-cyan-300'
-                            }`}
-                          />
-
-                          {/* Tag ROI */}
-                          <div
-                            className={`absolute -top-4 left-1.5 bg-slate-900/90 border text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1.5 shadow-sm ${
-                              isHealthyDiagnosis
-                                ? 'text-emerald-300 border-emerald-400/40'
-                                : 'text-cyan-300 border-cyan-400/40'
-                            }`}
-                          >
-                            <span
-                              className={`size-1.5 rounded-full animate-pulse ${
-                                isHealthyDiagnosis ? 'bg-emerald-400' : 'bg-cyan-400'
-                              }`}
-                            />
-                            <span>
-                              {isHealthyDiagnosis ? 'Mô lá khỏe mạnh' : 'ROI: Vùng tổn thương'}
-                            </span>
-                          </div>
-
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <span className="text-[11px] font-bold tracking-widest text-cyan-100/90 uppercase drop-shadow-sm">
-                              {isHealthyDiagnosis ? 'TÁN LÁ XANH' : 'VÙNG NHẬN DIỆN MẦM BỆNH'}
-                            </span>
-                          </div>
-                        </div>
-
                         {/* Floating Prediction Banner inside image */}
                         <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-3 pt-6 flex items-center justify-between text-white">
                           <div className="min-w-0 pr-2">
@@ -1357,14 +1107,12 @@ export const AiDiagnosisView: React.FC = () => {
                       <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-3 pt-6 flex items-center justify-between text-white">
                         <div className="min-w-0 pr-2">
                           <div className="text-xs font-bold text-white leading-tight truncate">
-                            {imageSource === 'plant' && selectedPlant
-                              ? `Ảnh cây: ${selectedPlant.plantName}`
-                              : fileName || 'Ảnh đã sẵn sàng'}
+                            {fileName || 'Ảnh đã sẵn sàng'}
                           </div>
                           <div className="text-[10px] text-emerald-300 font-medium">
-                            {imageSource === 'plant'
-                              ? 'Tự động lấy từ Vườn của bạn'
-                              : 'Ảnh tải lên từ máy tính • Chưa thẩm định'}
+                            {imageSource === 'plant' ? 'Ảnh hồ sơ cây đã chọn'
+                              : imageSource === 'history' ? 'Ảnh của ca chẩn đoán đã lưu'
+                              : 'Ảnh tải lên • Chưa chẩn đoán'}
                           </div>
                         </div>
                         <span className="shrink-0 text-[11px] font-semibold text-emerald-300 hover:text-emerald-200 underline decoration-emerald-400 underline-offset-2">
@@ -1400,6 +1148,9 @@ export const AiDiagnosisView: React.FC = () => {
                     <p className="text-[11px] text-slate-500 max-w-[260px] leading-relaxed mb-3">
                       Kéo thả ảnh vào đây hoặc nhấp để chọn tệp từ thiết bị của bạn
                     </p>
+                    {diagnosisImages.length > 0 && (
+                      <p className="text-[11px] text-slate-600 mb-3">Các ảnh góc phía trên vẫn sẽ được gửi nếu bạn không chọn ảnh chính.</p>
+                    )}
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200/90 text-[10px] font-medium text-slate-600 shadow-2xs">
                       <span>Định dạng: JPG, PNG, WEBP</span>
                       <span>&bull;</span>
@@ -1419,6 +1170,7 @@ export const AiDiagnosisView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openMainPicker()}
+                        disabled={analyzing}
                         className="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 transition cursor-pointer"
                       >
                         <RefreshCw size={12} />
@@ -1428,10 +1180,11 @@ export const AiDiagnosisView: React.FC = () => {
                   </div>
                 ) : (
                   <div className="flex items-center justify-between text-xs pt-0.5 text-slate-500">
-                    <span className="text-[11px] italic">Chưa chọn ảnh nào</span>
+                    <span className="text-[11px] italic">Chưa chọn ảnh chính</span>
                     <button
                       type="button"
                       onClick={() => openMainPicker()}
+                      disabled={analyzing}
                       className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 text-[#00b074] hover:bg-emerald-100 px-3 py-1 text-xs font-semibold transition cursor-pointer"
                     >
                       <UploadCloud size={13} />
@@ -1439,6 +1192,10 @@ export const AiDiagnosisView: React.FC = () => {
                     </button>
                   </div>
                 )}
+
+                <p className="text-[11px] text-slate-500 leading-snug">
+                  Tải ảnh chính mới sẽ bắt đầu chẩn đoán tự do và xóa các ảnh góc của ca trước. Nếu chọn nhiều tệp, ảnh đầu là ảnh chính, các ảnh sau được đưa vào ô góc. Để gắn ảnh với cây trong vườn, hãy chọn cây sau khi tải ảnh.
+                </p>
 
                 {uploadQualityWarning && (
                   <div
@@ -1450,9 +1207,22 @@ export const AiDiagnosisView: React.FC = () => {
                   </div>
                 )}
 
+                {gardenError && (
+                  <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-start gap-2">
+                    <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                    <span className="leading-snug">{gardenError}</span>
+                    <button type="button" className="ml-auto shrink-0 underline" onClick={() => {
+                      setLoadingPlants(true);
+                      void refreshPlants();
+                    }}>
+                      Thử lại
+                    </button>
+                  </div>
+                )}
+
                 {/* Error banner if any */}
                 {errorMessage && (
-                  <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-start gap-2">
+                  <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-start gap-2">
                     <AlertTriangle size={15} className="shrink-0 mt-0.5" />
                     <span className="leading-snug">{errorMessage}</span>
                   </div>
@@ -1469,7 +1239,7 @@ export const AiDiagnosisView: React.FC = () => {
                       <span>Liên kết cây trong vườn của bạn</span>
                     </label>
                     <span className="text-[11px] text-slate-400">
-                      {plants.length} cây có sẵn
+                      {hasLoadedPlants ? `${plants.length} cây có sẵn` : 'Chưa xác định danh sách cây'}
                     </span>
                   </div>
 
@@ -1482,13 +1252,16 @@ export const AiDiagnosisView: React.FC = () => {
                     <select
                       id="select-plant-diag"
                       value={selectedPlantId}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setSelectedPlantId(val);
-                      }}
+                      disabled={analyzing}
+                      onChange={(e) => choosePlant(e.target.value)}
                       className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00b074]/30 cursor-pointer"
                     >
-                      {plants.length > 0 ? (
+                      {!hasLoadedPlants ? (
+                        <>
+                          <option value="0">-- Không liên kết (Chẩn đoán tự do) --</option>
+                          {selectedPlantId !== '0' && <option value={selectedPlantId}>-- Chưa tải được cây đã chọn --</option>}
+                        </>
+                      ) : plants.length > 0 ? (
                         <>
                           <option value="0">-- Không liên kết (Chẩn đoán tự do) --</option>
                           {plants.map((p) => (
@@ -1512,7 +1285,8 @@ export const AiDiagnosisView: React.FC = () => {
                         <div className="flex items-center gap-2.5 min-w-0">
                           {selectedPlant.imageUrl ? (
                             <img
-                              src={selectedPlant.imageUrl}
+                              key={`${selectedPlant.id}:${selectedPlant.imageUrl}`}
+                              src={normalizeImageUrl(selectedPlant.imageUrl)}
                               alt={selectedPlant.plantName}
                               className="size-10 rounded-lg object-cover border border-slate-200 shrink-0"
                             />
@@ -1557,19 +1331,15 @@ export const AiDiagnosisView: React.FC = () => {
                         <div className="pt-1.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
                           <span className="flex items-center gap-1 text-slate-600 font-medium">
                             <CheckCircle2 size={13} className="text-[#00b074] shrink-0" />
-                            <span>Ảnh hồ sơ đang hiện ở khung chính</span>
+                            <span>{imageSource === 'plant' ? 'Đang dùng ảnh hồ sơ làm ảnh chính' : 'Có thể dùng ảnh hồ sơ làm ảnh chính'}</span>
                           </span>
                           <button
                             type="button"
-                            onClick={() =>
-                              handleUsePlantImage(
-                                selectedPlant.imageUrl!,
-                                selectedPlant.plantName
-                              )
-                            }
-                            className="text-[11px] font-semibold text-[#00b074] hover:underline cursor-pointer"
+                            onClick={handleUsePlantImage}
+                            disabled={analyzing}
+                            className="text-[11px] font-semibold text-[#00b074] hover:underline cursor-pointer disabled:opacity-50"
                           >
-                            Thêm vào ô góc (tùy chọn)
+                            Dùng ảnh hồ sơ làm ảnh chính
                           </button>
                         </div>
                       ) : (
@@ -1586,7 +1356,7 @@ export const AiDiagnosisView: React.FC = () => {
                       </p>
                     </div>
                   ) : (
-                    !loadingPlants && (
+                    hasLoadedPlants && !loadingPlants && (
                       <div className="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500 space-y-1">
                         <p>Bạn chưa thêm cây nào vào &ldquo;Vườn cây của tôi&rdquo;.</p>
                         <button
@@ -1601,19 +1371,25 @@ export const AiDiagnosisView: React.FC = () => {
                   )}
 
                   <p className="text-[11px] text-slate-500 leading-snug">
-                    {selectedPlant
-                      ? 'Ảnh các góc gửi lên được hiểu là của cây đã chọn; kết quả ghi vào lịch sử cây đó và đồng bộ sức khỏe.'
-                      : 'Không chọn cây: chẩn đoán tự do, kết quả lưu lịch sử cá nhân, không gán hồ sơ cây.'}
+                    {selectedPlantId !== '0' && !selectedPlant
+                      ? 'Chưa xác minh được cây đã chọn. Vui lòng tải lại danh sách vườn trước khi chẩn đoán.'
+                      : selectedPlant
+                        ? 'Ảnh chính và các góc gửi lên được hiểu là của cây đã chọn; kết quả ghi vào lịch sử cây đó và đồng bộ sức khỏe.'
+                        : 'Không chọn cây: chẩn đoán tự do, kết quả lưu lịch sử cá nhân, không gán hồ sơ cây.'}
                   </p>
                 </div>
+
+                <p className="text-[11px] text-slate-600" aria-live="polite">
+                  {diagnosisImages.length ? `Sẽ gửi ${diagnosisImages.length} ảnh: ${diagnosisImages.map((image) => image.name).join(', ')}` : 'Chưa có ảnh để gửi.'}
+                </p>
 
                 {/* Run Analysis Button */}
                 <button
                   type="button"
-                  disabled={analyzing}
+                  disabled={analyzing || loadingPlants}
                   onClick={handleRunDiagnosis}
                   className={`flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-semibold text-white shadow-sm transition cursor-pointer ${
-                    analyzing
+                    analyzing || loadingPlants
                       ? 'bg-slate-400 cursor-not-allowed opacity-70'
                       : 'bg-[#00b074] hover:bg-[#009b66] active:scale-98'
                   }`}
@@ -1742,7 +1518,7 @@ export const AiDiagnosisView: React.FC = () => {
                       <span>Độ tin cậy nhận diện AI</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-slate-500 text-[11px]">Khớp mô hình MobileNetV2</span>
+                      <span className="text-slate-500 text-[11px]">Điểm mô hình phân loại</span>
                       <span className="font-bold text-slate-900 text-sm">
                         {formattedConfidence}%{' '}
                         {formattedConfidence >= 80
@@ -1762,61 +1538,6 @@ export const AiDiagnosisView: React.FC = () => {
                         width: `${formattedConfidence}%`,
                       }}
                     />
-                  </div>
-                </div>
-
-                {/* 3 Metric Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-1">
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                      <Scan size={13} className="text-teal-600" />
-                      <span>Vùng ảnh hưởng</span>
-                    </div>
-                    <div className="text-xs font-bold text-slate-900">
-                      {isHealthyDiagnosis ? 'Không có tổn thương' : 'Phiến lá & mép lá'}
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      {isHealthyDiagnosis ? 'Tán lá đạt chuẩn' : 'Khoảng 15% diện tích'}
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-1">
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                      <Gauge size={13} className="text-rose-600" />
-                      <span>Mức độ nghiêm trọng</span>
-                    </div>
-                    <div
-                      className={`text-xs font-bold ${
-                        isHealthyDiagnosis
-                          ? 'text-emerald-600'
-                          : diagnosisResult?.severityLevel === 'HIGH' ||
-                            diagnosisResult?.severityLevel === 'CRITICAL'
-                          ? 'text-rose-600'
-                          : 'text-amber-600'
-                      }`}
-                    >
-                      {isHealthyDiagnosis
-                        ? 'An toàn / Khỏe'
-                        : diagnosisResult?.severityLevel === 'HIGH'
-                        ? 'Nghiêm trọng (Cao)'
-                        : 'Trung bình (Cần theo dõi)'}
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      {isHealthyDiagnosis ? 'Không có mầm bệnh' : 'Chu kỳ 3-5 ngày'}
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-1">
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                      <Wrench size={13} className="text-emerald-600" />
-                      <span>Khả năng phục hồi</span>
-                    </div>
-                    <div className="text-xs font-bold text-emerald-600">
-                      {isHealthyDiagnosis ? '100% Khỏe mạnh' : '95% (Nếu xử lý sớm)'}
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      {isHealthyDiagnosis ? 'Phát triển tốt' : 'Hồi phục sau 10-14 ngày'}
-                    </div>
                   </div>
                 </div>
 
@@ -1976,7 +1697,7 @@ export const AiDiagnosisView: React.FC = () => {
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 flex items-center justify-between gap-3 text-xs">
                     <span className="text-slate-600 text-[11px] truncate">
                       Cần thêm tư vấn chăm sóc chuyên biệt cho{' '}
-                      <strong>{selectedPlant?.plantName || 'cây này'}</strong>?
+                      <strong>{diagnosisResult.plantName || 'cây này'}</strong>?
                     </span>
                     <button
                       type="button"
@@ -2006,9 +1727,9 @@ export const AiDiagnosisView: React.FC = () => {
 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
                   <div className="text-xs text-slate-500 w-full sm:w-auto">
-                    {selectedPlant ? (
+                    {diagnosisResult.plantId ? (
                       <span>
-                        Đã ghi vào lịch sử cây <strong>{selectedPlant.plantName}</strong>
+                        Lịch sử cây <strong>{diagnosisResult.plantName || `#${diagnosisResult.plantId}`}</strong>
                       </span>
                     ) : (
                       <span>Chẩn đoán tự do — đã lưu lịch sử cá nhân</span>
@@ -2085,7 +1806,7 @@ export const AiDiagnosisView: React.FC = () => {
                   <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                       <Camera size={14} className="text-[#00b074]" />
-                      <span>1. Chuẩn bị ảnh</span>
+                      <span>Chuẩn bị ảnh</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
                       Tự động lấy ảnh cây trong vườn hoặc tải ảnh rõ nét. Nên chụp cận lá để kết quả tốt nhất.
@@ -2095,17 +1816,17 @@ export const AiDiagnosisView: React.FC = () => {
                   <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                       <Scan size={14} className="text-[#0284c7]" />
-                      <span>2. Quét AI Vision</span>
+                      <span>Phân tích hình ảnh</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
-                      Mô hình MobileNetV2 & OpenCV định vị đốm bệnh và phân tích 38 loại bệnh cây.
+                      Mô hình AI phân loại ảnh theo các nhóm bệnh được hỗ trợ; không đếm cây trong ảnh.
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                       <BriefcaseMedical size={14} className="text-emerald-600" />
-                      <span>3. Phác đồ điều trị</span>
+                      <span>Hướng dẫn chăm sóc</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
                       Nhận báo cáo chuẩn xác, phác đồ đa cấp và tự động đồng bộ sức khỏe cây vào vườn.
@@ -2158,150 +1879,6 @@ export const AiDiagnosisView: React.FC = () => {
             )}
             </div>
           </div>
-
-          {/* 3. BOTTOM SECTION: Các ca bệnh tương tự - Chỉ hiển thị khi đã chẩn đoán và phát hiện bệnh */}
-          {diagnosisResult && !isHealthyDiagnosis && (
-            <div className="space-y-4 pt-4 animate-in fade-in duration-300">
-              <div>
-                <h3 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
-                  Các ca bệnh tương tự
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Đối chiếu hình thái với các bệnh lý thường gặp khác để loại trừ sai số chẩn đoán.
-                </p>
-              </div>
-
-              {/* 3 Cards Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {similarDiseases.map((item) => (
-                  <div
-                    key={item.id}
-                    className="group rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden flex flex-col justify-between hover:border-[#00b074]/50 transition-all"
-                  >
-                    <div>
-                      {/* Image Thumbnail with Match Score Badge */}
-                      <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100">
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <span
-                          className={`absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-xs border ${
-                            item.actionColor === 'emerald'
-                              ? 'bg-white/95 text-emerald-800 border-emerald-200'
-                              : item.actionColor === 'amber'
-                              ? 'bg-white/95 text-amber-800 border-amber-200'
-                              : 'bg-white/95 text-rose-800 border-rose-200'
-                          }`}
-                        >
-                          Trùng khớp {item.matchScore}%
-                        </span>
-                      </div>
-
-                      {/* Content */}
-                      <div className="p-4 space-y-2">
-                        <h4 className="text-sm font-bold text-slate-900 leading-snug">{item.name}</h4>
-                        <p className="text-[11px] text-slate-400 italic">{item.scientificName}</p>
-                        <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                          {item.symptoms}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Card Footer Bar */}
-                    <div className="border-t border-slate-100 p-4 pt-3 flex items-center justify-between text-xs">
-                      <span
-                        className={`font-semibold text-xs ${
-                          item.actionColor === 'emerald'
-                            ? 'text-[#00b074]'
-                            : item.actionColor === 'amber'
-                            ? 'text-amber-600'
-                            : 'text-rose-600'
-                        }`}
-                      >
-                        {item.keyAction}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSimilar(item)}
-                        className="inline-flex items-center gap-0.5 text-xs font-semibold text-slate-500 hover:text-[#00b074] transition cursor-pointer"
-                      >
-                        <span>Chi tiết</span>
-                        <ChevronRight size={13} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 4. Modal Chi tiết ca bệnh tương tự */}
-          {selectedSimilar && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-              <div className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
-                <button
-                  type="button"
-                  onClick={() => setSelectedSimilar(null)}
-                  className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                  aria-label="Đóng chi tiết"
-                >
-                  <X size={16} />
-                </button>
-
-                <div className="flex items-center gap-3">
-                  <img
-                    src={selectedSimilar.image}
-                    alt={selectedSimilar.name}
-                    className="size-14 rounded-xl object-cover border border-slate-200 shadow-xs"
-                  />
-                  <div>
-                    <span className="rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5">
-                      Độ tương đồng {selectedSimilar.matchScore}%
-                    </span>
-                    <h3 className="text-base font-bold text-slate-900 mt-1">
-                      {selectedSimilar.name}
-                    </h3>
-                    <p className="text-xs text-slate-400 italic">
-                      {selectedSimilar.scientificName}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  <div className="rounded-xl bg-slate-50 p-3 space-y-1 border border-slate-200/60">
-                    <div className="font-bold text-slate-800">Điểm phân biệt hình thái:</div>
-                    <p className="text-slate-600 leading-relaxed">
-                      {selectedSimilar.differentiation}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="font-bold text-slate-800">Biện pháp xử lý khuyến nghị:</div>
-                    <ul className="space-y-1 text-slate-600 list-disc list-inside">
-                      {selectedSimilar.preventions.map((p, idx) => (
-                        <li key={idx} className="leading-relaxed">
-                          {p}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSimilar(null)}
-                    className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer"
-                  >
-                    Đã hiểu
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* 5. Modal Chi tiết bệnh dự đoán từ API */}
           {detailModalDisease && (
@@ -2393,7 +1970,7 @@ export const AiDiagnosisView: React.FC = () => {
                     <label className="font-bold text-slate-800 block">Lý do báo sai:</label>
                     <select
                       value={feedbackType}
-                      onChange={(e: any) => setFeedbackType(e.target.value)}
+                      onChange={(e) => setFeedbackType(e.target.value as typeof feedbackType)}
                       className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none cursor-pointer"
                     >
                       <option value="INCORRECT_DISEASE">Sai loại bệnh (Nhận diện nhầm tên bệnh)</option>

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test:diagnosis": "node --experimental-strip-types --experimental-vm-modules --test tests/diagnosisSession.test.mjs tests/diagnosisIntegration.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

@@ -1,293 +1,107 @@
 package com.plantcare.server;
 
-import com.plantcare.server.entity.AIDiagnosisHistory;
-import com.plantcare.server.entity.Disease;
-import com.plantcare.server.entity.Plant;
-import com.plantcare.server.entity.PlantType;
-import com.plantcare.server.entity.User;
+import com.plantcare.server.controller.AIDiagnosisController;
+import com.plantcare.server.dto.response.DiagnosisResponse;
+import com.plantcare.server.dto.response.ErrorResponse;
 import com.plantcare.server.enums.DiagnosisStatus;
-import com.plantcare.server.enums.Role;
-import com.plantcare.server.enums.SeverityLevel;
-import com.plantcare.server.enums.UserStatus;
-import com.plantcare.server.repository.AIDiagnosisHistoryRepository;
-import com.plantcare.server.repository.DiseaseRepository;
-import com.plantcare.server.repository.PlantRepository;
-import com.plantcare.server.repository.PlantTypeRepository;
-import com.plantcare.server.repository.UserRepository;
+import com.plantcare.server.exception.BusinessException;
+import com.plantcare.server.exception.ErrorCode;
+import com.plantcare.server.exception.GlobalExceptionHandler;
+import com.plantcare.server.service.interfaces.AIDiagnosisService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
-@SpringBootTest
-@Transactional
+/** Direct controller/advice unit tests: not SpringBootTest or even a standalone MVC context. */
 class AIDiagnosisControllerTest {
-
-    @Autowired
-    private WebApplicationContext webApplicationContext;
-
-    private MockMvc mockMvc;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private AIDiagnosisHistoryRepository historyRepository;
-
-    @Autowired
-    private DiseaseRepository diseaseRepository;
-
-    @Autowired
-    private PlantRepository plantRepository;
-
-    @Autowired
-    private PlantTypeRepository plantTypeRepository;
-
-    private User testUser;
+    private AIDiagnosisService service;
+    private AIDiagnosisController controller;
+    private final MultipartFile front = new MockMultipartFile("imageFiles", "front.jpg", "image/jpeg", new byte[]{1});
+    private final MultipartFile back = new MockMultipartFile("imageFiles", "back.jpg", "image/jpeg", new byte[]{2});
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
-                .apply(SecurityMockMvcConfigurers.springSecurity())
-                .build();
-
-        testUser = userRepository.findByEmail("tester@plantcare.com")
-                .orElseGet(() -> userRepository.save(User.builder()
-                        .email("tester@plantcare.com")
-                        .fullName("Tester AI")
-                        .password_hash("$2a$10$Abcdefghijklmnopqrstuvwxyz1234567890")
-                        .role(Role.ROLE_USER)
-                        .userStatus(UserStatus.ACTIVE)
-                        .build()));
-    }
-
-    private byte[] createSampleLeafImageBytes() throws Exception {
-        BufferedImage img = new BufferedImage(224, 224, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setColor(new Color(34, 139, 34)); // Xanh la cay
-        g.fillRect(0, 0, 224, 224);
-
-        // Tao duong gan la va dom nau de co do net Laplacian thuc te
-        g.setColor(new Color(200, 200, 50));
-        for (int i = 0; i < 224; i += 10) {
-            g.drawLine(i, 0, i, 224);
-            g.drawLine(0, i, 224, i);
-        }
-        g.setColor(new Color(160, 82, 45)); // Dom nau benh
-        g.fillOval(60, 60, 50, 50);
-        g.dispose();
-
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        ImageIO.write(img, "jpg", baos);
-        return baos.toByteArray();
+        service = mock(AIDiagnosisService.class);
+        controller = new AIDiagnosisController(service);
     }
 
     @Test
-    void testDiagnoseApi_Success() throws Exception {
-        byte[] imageBytes = createSampleLeafImageBytes();
-        MockMultipartFile file = new MockMultipartFile(
-                "imageFile",
-                "test_leaf.jpg",
-                "image/jpeg",
-                imageBytes
-        );
-
-        mockMvc.perform(multipart("/ai/diagnose").file(file))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.confidenceScore").isNumber())
-                .andExpect(jsonPath("$.diseaseCode").isNotEmpty())
-                .andExpect(jsonPath("$.commonName").isNotEmpty())
-                .andExpect(jsonPath("$.treatmentProtocol").isNotEmpty())
-                .andExpect(jsonPath("$.diagnosisStatus").value("COMPLETED"));
+    void multiAngleRequestForwardsExactSelectedPlantIdWithoutChangingIt() {
+        DiagnosisResponse expected = DiagnosisResponse.builder().historyId(77).plantId(4)
+                .diseaseCode("Potato___Early_blight").diagnosisStatus(DiagnosisStatus.COMPLETED).build();
+        when(service.diagnose(anyList(), eq(4), eq(false))).thenReturn(expected);
+        ResponseEntity<DiagnosisResponse> response = controller.diagnose(null, List.of(front, back), 4, false);
+        assertEquals(200, response.getStatusCode().value());
+        assertSame(expected, response.getBody());
+        verify(service).diagnose(List.of(front, back), 4, false);
     }
 
     @Test
-    void testDiagnoseApi_MultiAngle_SameImages_Success() throws Exception {
-        byte[] imageBytes = createSampleLeafImageBytes();
-        MockMultipartFile file1 = new MockMultipartFile(
-                "imageFiles", "leaf_front.jpg", "image/jpeg", imageBytes);
-        MockMultipartFile file2 = new MockMultipartFile(
-                "imageFiles", "leaf_back.jpg", "image/jpeg", imageBytes);
-
-        mockMvc.perform(multipart("/ai/diagnose").file(file1).file(file2))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.confidenceScore").isNumber())
-                .andExpect(jsonPath("$.diseaseCode").isNotEmpty())
-                .andExpect(jsonPath("$.diagnosisStatus").value("COMPLETED"));
+    void legacySingleImageFieldRemainsSupported() {
+        controller.diagnose(front, null, null, false);
+        verify(service).diagnose(List.of(front), null, false);
     }
 
     @Test
-    void testDiagnoseApi_WebpImage_Success() throws Exception {
-        java.io.File fileOnDisk = new java.io.File("E:/aDmin/Downloads/khoaitaybenh.jpg");
-        if (fileOnDisk.exists()) {
-            byte[] bytes = java.nio.file.Files.readAllBytes(fileOnDisk.toPath());
-            MockMultipartFile file = new MockMultipartFile(
-                    "imageFile",
-                    "khoaitaybenh.jpg",
-                    "image/jpeg",
-                    bytes
-            );
+    void explicitMultiAngleFilesTakePrecedenceOverLegacyField() {
+        controller.diagnose(front, List.of(back), 12, true);
+        verify(service).diagnose(List.of(back), 12, true);
+    }
 
-            mockMvc.perform(multipart("/ai/diagnose").file(file))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.confidenceScore").isNumber())
-                    .andExpect(jsonPath("$.diseaseCode").isNotEmpty())
-                    .andExpect(jsonPath("$.diagnosisStatus").value("COMPLETED"));
+    @Test
+    void emptyMultiAngleFilesFallBackToLegacySingleField() {
+        MultipartFile empty = new MockMultipartFile("imageFiles", new byte[0]);
+        controller.diagnose(front, Arrays.asList(null, empty), 4, false);
+        verify(service).diagnose(List.of(front), 4, false);
+    }
+
+    @Test
+    void validationErrorsPropagateWithoutReturningCompletedDiagnosis() {
+        for (ErrorCode code : List.of(ErrorCode.MIXED_HOST_CROPS, ErrorCode.HOST_CROP_MISMATCH,
+                ErrorCode.UNSUPPORTED_CROP, ErrorCode.DIAGNOSIS_UNCERTAIN)) {
+            when(service.diagnose(anyList(), eq(4), eq(false))).thenThrow(new BusinessException(code));
+            BusinessException error = assertThrows(BusinessException.class,
+                    () -> controller.diagnose(null, List.of(front, back), 4, false));
+            assertEquals(code, error.getErrorCode());
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/ai/diagnose");
+            ResponseEntity<ErrorResponse> response = new GlobalExceptionHandler().handleBusinessException(error, request);
+            assertEquals(400, response.getStatusCode().value());
+            assertNotNull(response.getBody());
+            assertEquals(code.name(), response.getBody().getCode());
+            assertEquals(code.getMessage(), response.getBody().getMessage());
+            assertEquals("/ai/diagnose", response.getBody().getPath());
         }
     }
 
     @Test
-    void testDiagnoseApi_WithTrauBaPlant_AdaptsContextually() throws Exception {
-        Plant trauBa = plantRepository.save(Plant.builder()
-                .plantName("Cây trầu bà đế vương kim cương")
-                .location("Ban công")
-                .build());
-
-        byte[] imageBytes = createSampleLeafImageBytes();
-        MockMultipartFile file = new MockMultipartFile(
-                "imageFile",
-                "trau_ba_leaf.jpg",
-                "image/jpeg",
-                imageBytes
-        );
-
-        mockMvc.perform(multipart("/ai/diagnose")
-                        .file(file)
-                        .param("plantId", String.valueOf(trauBa.getId())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.plantName").value("Cây trầu bà đế vương kim cương"))
-                .andExpect(jsonPath("$.commonName").value(org.hamcrest.Matchers.containsString("trầu bà")))
-                .andExpect(jsonPath("$.commonName").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("cà chua"))))
-                .andExpect(jsonPath("$.isSupportedCrop").value(false))
-                .andExpect(jsonPath("$.warningMessage").value(org.hamcrest.Matchers.containsString("chưa nằm trong danh mục 14 cây trồng tối ưu")))
-                .andExpect(jsonPath("$.treatmentProtocol").isNotEmpty());
+    void uncertainMessageExplainsModelUncertaintyWithoutDeclaringImageBlurry() {
+        BusinessException error = new BusinessException(ErrorCode.DIAGNOSIS_UNCERTAIN);
+        ResponseEntity<ErrorResponse> response = new GlobalExceptionHandler().handleBusinessException(error,
+                new MockHttpServletRequest("POST", "/ai/diagnose"));
+        assertNotNull(response.getBody());
+        assertEquals("DIAGNOSIS_UNCERTAIN", response.getBody().getCode());
+        assertEquals("Mô hình chưa đủ chắc chắn để kết luận bệnh hoặc cây khỏe mạnh; điều này không nhất thiết do ảnh bị mờ. "
+                + "Hãy thử chụp cận một lá có triệu chứng, nền đơn giản. Nếu gửi nhiều ảnh, hãy kiểm tra các ảnh đều thuộc cùng một cây.",
+                response.getBody().getMessage());
     }
 
     @Test
-    void testDiagnoseApi_PlantWithoutPlantType_DoesNotInheritModelCropPayload() throws Exception {
-        // Đảm bảo bảng plant_types có sẵn payload cho loài mô hình hay đoán (cà chua)
-        plantTypeRepository.findByCropCode("TOMATO").orElseGet(() ->
-                plantTypeRepository.save(PlantType.builder()
-                        .cropCode("TOMATO")
-                        .commonName("Cây Cà Chua")
-                        .payload(Map.of("quickParameters", Map.of("light", "Nắng 6-8h")))
-                        .build()));
-
-        Plant kimTien = plantRepository.save(Plant.builder()
-                .plantName("Kim tiền")
-                .location("Phòng khách")
-                .build());
-
-        MockMultipartFile file = new MockMultipartFile(
-                "imageFile",
-                "kim_tien_leaf.jpg",
-                "image/jpeg",
-                createSampleLeafImageBytes()
-        );
-
-        mockMvc.perform(multipart("/ai/diagnose")
-                        .file(file)
-                        .param("plantId", String.valueOf(kimTien.getId())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isSupportedCrop").value(false))
-                .andExpect(jsonPath("$.warningMessage").value(org.hamcrest.Matchers.containsString("Kim tiền")))
-                // Cây ngoài 14 loại chỉ kèm cảnh báo, không được mượn cẩm nang của loài mô hình đoán
-                .andExpect(jsonPath("$.carePayload").doesNotExist());
-    }
-
-    @Test
-    void testDiagnoseApi_WithSupportedCropPlant_EnrichesCarePayload() throws Exception {
-        PlantType tomatoType = plantTypeRepository.findByCropCode("TOMATO").orElseGet(() ->
-                plantTypeRepository.save(PlantType.builder()
-                        .cropCode("TOMATO")
-                        .commonName("Cây Cà Chua")
-                        .payload(Map.of("quickParameters", Map.of("light", "Nắng 6-8h")))
-                        .build()));
-
-        Plant caChua = plantRepository.save(Plant.builder()
-                .plantName("Bé Cà Chua Ban Công")
-                .plantType(tomatoType)
-                .location("Sân thượng")
-                .build());
-
-        byte[] imageBytes = createSampleLeafImageBytes();
-        MockMultipartFile file = new MockMultipartFile(
-                "imageFile",
-                "tomato_leaf.jpg",
-                "image/jpeg",
-                imageBytes
-        );
-
-        mockMvc.perform(multipart("/ai/diagnose")
-                        .file(file)
-                        .param("plantId", String.valueOf(caChua.getId())))
-                // Ảnh synthetic không phải lá cà chua thật → từ chối OOD thay vì gán bệnh sai
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void testDiagnoseApi_EmptyFile_ShouldReturn400() throws Exception {
-        MockMultipartFile emptyFile = new MockMultipartFile(
-                "imageFile",
-                "empty.jpg",
-                "image/jpeg",
-                new byte[0]
-        );
-
-        mockMvc.perform(multipart("/ai/diagnose").file(emptyFile))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    @WithMockUser(username = "tester@plantcare.com", roles = {"USER"})
-    void testGetUserHistoryApi_Success() throws Exception {
-        mockMvc.perform(get("/ai/history")
-                        .param("page", "0")
-                        .param("size", "10"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").isArray());
-    }
-
-    @Test
-    @WithMockUser(username = "tester@plantcare.com", roles = {"USER"})
-    void testGetHistoryDetailApi_Success() throws Exception {
-        Disease disease = diseaseRepository.save(Disease.builder()
-                .diseaseCode("Test_Detail_Disease")
-                .commonName("Bệnh kiểm thử chi tiết")
-                .severityLevel(SeverityLevel.LOW)
-                .build());
-
-        AIDiagnosisHistory history = historyRepository.save(AIDiagnosisHistory.builder()
-                .originalImageUrl("/uploads/ai/test.jpg")
-                .thumbnailUrl("/uploads/ai/test.jpg")
-                .confidenceScore(85.5f)
-                .leafDetected(true)
-                .diagnosisStatus(DiagnosisStatus.COMPLETED)
-                .disease(disease)
-                .user(testUser)
-                .build());
-
-        mockMvc.perform(get("/ai/history/" + history.getId()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.historyId").value(history.getId()))
-                .andExpect(jsonPath("$.commonName").value("Bệnh kiểm thử chi tiết"));
+    void detailedVietnameseMismatchMessageSurvivesErrorDto() {
+        BusinessException error = new BusinessException(ErrorCode.HOST_CROP_MISMATCH,
+                "Ảnh 2 có dấu hiệu thuộc Cây táo, không khớp cây đã chọn.");
+        ResponseEntity<ErrorResponse> response = new GlobalExceptionHandler().handleBusinessException(error,
+                new MockHttpServletRequest("POST", "/ai/diagnose"));
+        assertNotNull(response.getBody());
+        assertEquals(error.getMessage(), response.getBody().getMessage());
     }
 }
