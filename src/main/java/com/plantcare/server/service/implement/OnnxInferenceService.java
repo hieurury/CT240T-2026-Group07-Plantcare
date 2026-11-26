@@ -13,6 +13,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.nio.FloatBuffer;
@@ -606,6 +607,9 @@ public class OnnxInferenceService {
         if (originalImage.getWidth() != 224 || originalImage.getHeight() != 224) {
             img224 = new BufferedImage(224, 224, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = img224.createGraphics();
+            // Khớp nội suy bilinear của torchvision.transforms.Resize((224, 224)) khi train/export ONNX.
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             g.drawImage(originalImage, 0, 0, 224, 224, null);
             g.dispose();
         }

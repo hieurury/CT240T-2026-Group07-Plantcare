@@ -16,6 +16,7 @@ public class AIFeedbackResponse {
     private String originalPredictedCode;
     private String originalPredictedName;
     private Float confidenceScore;
+    private Boolean userFeedback;
 
     private com.plantcare.server.enums.FeedbackType feedbackType;
     private String userComment;

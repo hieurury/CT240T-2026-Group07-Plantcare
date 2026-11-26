@@ -6,22 +6,28 @@ import {
   Input,
   Pagination,
   Segmented,
+  Select,
   Table,
   Tooltip,
 } from 'antd';
 import type { TableColumnsType } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { FilterOutlined, SearchOutlined } from '@ant-design/icons';
+import { CheckCircle2 } from 'lucide-react';
 import type { AdminFeedbackRow } from '../../../services/aiFeedbackService';
 import { normalizeImageUrl } from '../../../services/gardenService';
+import VerifyFeedbackModal from './VerifyFeedbackModal';
 
 export interface DatasetManagementProps {
   items?: AdminFeedbackRow[];
   loading?: boolean;
   activeTab?: 'datasets' | 'history';
   onTabChange?: (tab: 'datasets' | 'history') => void;
+  onVerified?: () => void;
   className?: string;
 }
+
+type FeedbackFilter = 'ALL' | 'WRONG' | 'UNRATED';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50].map((n) => ({ value: n, label: String(n) }));
 
@@ -43,16 +49,21 @@ export default function DatasetManagement({
   loading = false,
   activeTab = 'datasets',
   onTabChange,
+  onVerified,
 }: DatasetManagementProps) {
   const [keyword, setKeyword] = useState('');
+  const [feedbackFilter, setFeedbackFilter] = useState<FeedbackFilter>('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [selected, setSelected] = useState<AdminFeedbackRow | null>(null);
 
   const filtered = useMemo(() => {
     const q = keyword.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((row) =>
-      [
+    return items.filter((row) => {
+      if (feedbackFilter === 'WRONG' && row.userFeedback !== false) return false;
+      if (feedbackFilter === 'UNRATED' && row.userFeedback != null) return false;
+      if (!q) return true;
+      return [
         row.originalPredictedName,
         row.originalPredictedCode,
         row.userComment,
@@ -60,9 +71,9 @@ export default function DatasetManagement({
       ]
         .join(' ')
         .toLowerCase()
-        .includes(q),
-    );
-  }, [items, keyword]);
+        .includes(q);
+    });
+  }, [items, keyword, feedbackFilter]);
 
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -117,11 +128,44 @@ export default function DatasetManagement({
       render: (_, row) => <span className="text-slate-600">{row.userComment || '—'}</span>,
     },
     {
+      title: 'Đánh giá',
+      key: 'feedback',
+      width: 128,
+      render: (_, row) => {
+        const isWrong = row.userFeedback === false;
+        return (
+          <span
+            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+              isWrong ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {isWrong ? 'Báo cáo sai' : 'Chưa đánh giá'}
+          </span>
+        );
+      },
+    },
+    {
       title: 'Thời điểm',
       key: 'when',
       responsive: ['md'],
       render: (_, row) => (
         <span className="whitespace-nowrap text-slate-500">{formatWhen(row.createdAt)}</span>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'action',
+      align: 'left',
+      width: 152,
+      render: (_, row) => (
+        <Button
+          type="primary"
+          size="small"
+          icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+          onClick={() => setSelected(row)}
+        >
+          Thẩm định
+        </Button>
       ),
     },
   ];
@@ -210,14 +254,28 @@ export default function DatasetManagement({
             }}
             className="min-w-0 flex-1 sm:max-w-sm"
           />
+          <Select<FeedbackFilter>
+            value={feedbackFilter}
+            onChange={(v) => {
+              setFeedbackFilter(v);
+              setPage(1);
+            }}
+            style={{ width: 170 }}
+            options={[
+              { value: 'ALL', label: 'Tất cả đánh giá' },
+              { value: 'WRONG', label: 'Báo cáo sai' },
+              { value: 'UNRATED', label: 'Chưa đánh giá' },
+            ]}
+          />
           <Tooltip title="Xóa bộ lọc">
             <Button
               icon={<FilterOutlined />}
               onClick={() => {
                 setKeyword('');
+                setFeedbackFilter('ALL');
                 setPage(1);
               }}
-              disabled={!keyword}
+              disabled={!keyword && feedbackFilter === 'ALL'}
             />
           </Tooltip>
         </div>
@@ -229,7 +287,7 @@ export default function DatasetManagement({
           loading={loading}
           pagination={false}
           scroll={{ x: 800 }}
-          locale={{ emptyText: 'Chưa có phản hồi chờ thẩm định' }}
+          locale={{ emptyText: 'Chưa có phản hồi báo sai chờ thẩm định' }}
         />
 
         <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -268,6 +326,12 @@ export default function DatasetManagement({
           </div>
         </div>
       </Card>
+
+      <VerifyFeedbackModal
+        item={selected}
+        onClose={() => setSelected(null)}
+        onVerified={() => onVerified?.()}
+      />
     </ConfigProvider>
   );
 }
