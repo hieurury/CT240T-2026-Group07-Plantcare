@@ -15,6 +15,7 @@ export interface AdminFeedbackRow {
   originalPredictedCode: string | null;
   originalPredictedName: string | null;
   confidenceScore: number | null;
+  userFeedback?: boolean | null;
   feedbackType: string | null;
   userComment: string | null;
   adminNote: string | null;
@@ -122,11 +123,29 @@ export const fetchPendingFeedback = async (
   }
 };
 
+export interface VerifyFeedbackPayload {
+  correctedDiseaseId: number;
+  adminNote?: string;
+}
+
+export const verifyFeedback = async (
+  feedbackId: number,
+  payload: VerifyFeedbackPayload,
+): Promise<AdminFeedbackRow> => {
+  try {
+    const response = await apiClient.put<AdminFeedbackRow>(
+      `/admin/ai-feedback/${feedbackId}/verify`,
+      payload,
+    );
+    return response.data;
+  } catch (error) {
+    throw new Error(await readErrorMessage(error), { cause: error });
+  }
+};
+
 /**
  * GET /admin/ai-feedback/export-dataset (ROLE_ADMIN).
  * Trả về ZIP gồm images/, dataset_annotations.json và README_RETRAIN.md.
- * Mỗi lần gọi, Backend đánh dấu các phản hồi đã xuất (isExported) nên lần sau
- * chỉ chứa các ca thẩm định mới.
  */
 export const exportTrainingDataset = async (): Promise<DatasetExportResult> => {
   try {

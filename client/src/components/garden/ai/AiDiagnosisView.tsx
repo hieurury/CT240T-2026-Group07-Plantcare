@@ -1224,7 +1224,15 @@ export const AiDiagnosisView: React.FC = () => {
                 {errorMessage && (
                   <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-start gap-2">
                     <AlertTriangle size={15} className="shrink-0 mt-0.5" />
-                    <span className="leading-snug">{errorMessage}</span>
+                    <span className="leading-snug flex-1">{errorMessage}</span>
+                    <button
+                      type="button"
+                      onClick={() => setErrorMessage(null)}
+                      className="shrink-0 text-rose-500 hover:text-rose-800 cursor-pointer"
+                      aria-label="Đóng thông báo lỗi"
+                    >
+                      <X size={14} />
+                    </button>
                   </div>
                 )}
 

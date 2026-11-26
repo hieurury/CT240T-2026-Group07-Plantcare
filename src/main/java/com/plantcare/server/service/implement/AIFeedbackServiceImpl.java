@@ -90,7 +90,7 @@ public class AIFeedbackServiceImpl implements AIFeedbackService {
     @Override
     @Transactional(readOnly = true)
     public Page<AIFeedbackResponse> getPendingFeedback(Pageable pageable) {
-        Page<AIModelFeedback> pendingPage = feedbackRepository.findByCorrectedDiseaseIsNull(pageable);
+        Page<AIModelFeedback> pendingPage = feedbackRepository.findPendingInaccurateFeedback(pageable);
         return pendingPage.map(feedbackMapper::toResponse);
     }
 
@@ -105,6 +105,7 @@ public class AIFeedbackServiceImpl implements AIFeedbackService {
 
         feedback.setCorrectedDisease(correctedDisease);
         feedback.setAdminNote(request.getAdminNote());
+        feedback.setIsExported(false);
 
         AIModelFeedback updated = feedbackRepository.save(feedback);
         log.info("Admin tham dinh phan hoi ID={}: Nhãn dung='{}', Ghi chu='{}'",

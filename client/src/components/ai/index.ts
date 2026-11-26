@@ -35,5 +35,7 @@ export { default as CreateTrainingModal } from './training/CreateTrainingModal';
 export { default as RunDetailModal } from './training/RunDetailModal';
 export { default as ExportDatasetModal } from './training/ExportDatasetModal';
 export type { ExportDatasetModalProps } from './training/ExportDatasetModal';
+export { default as VerifyFeedbackModal } from './training/VerifyFeedbackModal';
+export type { VerifyFeedbackModalProps } from './training/VerifyFeedbackModal';
 export { default as ConfidenceChart } from './results/ConfidenceChart';
 export { default as ReviewDrawer } from './results/ReviewDrawer';

@@ -24,7 +24,8 @@ public class AIFeedbackMapper {
         if (entity.getAiDiagnosisHistory() != null) {
             builder.diagnosisHistoryId(entity.getAiDiagnosisHistory().getId())
                    .imageUrl(entity.getAiDiagnosisHistory().getOriginalImageUrl())
-                   .confidenceScore(entity.getAiDiagnosisHistory().getConfidenceScore());
+                   .confidenceScore(entity.getAiDiagnosisHistory().getConfidenceScore())
+                   .userFeedback(entity.getAiDiagnosisHistory().getUserFeedback());
 
             if (entity.getAiDiagnosisHistory().getDisease() != null) {
                 builder.originalPredictedCode(entity.getAiDiagnosisHistory().getDisease().getDiseaseCode())
