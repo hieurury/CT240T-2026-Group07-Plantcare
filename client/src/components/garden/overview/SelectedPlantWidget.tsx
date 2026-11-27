@@ -1,31 +1,63 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Camera,
   Check,
   Droplets,
   Heart,
   Leaf,
+  Loader2,
   Sprout,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { GardenPlantItem } from '../../../types/garden';
 import { normalizeImageUrl } from '../../../services/gardenService';
 
+export interface WaterNowResult {
+  ok: boolean;
+  message: string;
+}
+
 interface SelectedPlantWidgetProps {
   plant?: GardenPlantItem | null;
   onOpenDetail?: (plant: GardenPlantItem) => void;
+  onWaterNow?: (plant: GardenPlantItem) => Promise<WaterNowResult>;
 }
 
 export const SelectedPlantWidget: React.FC<SelectedPlantWidgetProps> = ({
   plant,
   onOpenDetail,
+  onWaterNow,
 }) => {
   const navigate = useNavigate();
+  const [isWatering, setIsWatering] = useState(false);
   const [justWatered, setJustWatered] = useState(false);
+  const [waterFeedback, setWaterFeedback] = useState<WaterNowResult | null>(null);
 
-  const handleWaterNow = () => {
-    setJustWatered(true);
-    setTimeout(() => setJustWatered(false), 2500);
+  useEffect(() => {
+    setJustWatered(false);
+    setWaterFeedback(null);
+  }, [plant?.id]);
+
+  const handleWaterNow = async () => {
+    if (!plant || isWatering) return;
+    if (!onWaterNow) {
+      setJustWatered(true);
+      setTimeout(() => setJustWatered(false), 2500);
+      return;
+    }
+
+    try {
+      setIsWatering(true);
+      const res = await onWaterNow(plant);
+      setWaterFeedback(res);
+      if (res.ok) {
+        setJustWatered(true);
+        setTimeout(() => setJustWatered(false), 3000);
+      }
+      setTimeout(() => setWaterFeedback(null), 4000);
+    } finally {
+      setIsWatering(false);
+    }
   };
 
   if (!plant) {
@@ -85,7 +117,7 @@ export const SelectedPlantWidget: React.FC<SelectedPlantWidgetProps> = ({
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-primary-700">
             <Heart size={11} className="fill-primary-600 text-primary-600" />
-            <span>Sức khỏe AI: {plant.aiHealthScore || 96}/100</span>
+            <span>Sức khỏe AI: {plant.aiHealthScore ?? plant.healthPercent}/100</span>
           </p>
         </div>
       </div>
@@ -114,13 +146,19 @@ export const SelectedPlantWidget: React.FC<SelectedPlantWidgetProps> = ({
         <button
           type="button"
           onClick={handleWaterNow}
-          className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition active:scale-98 ${
+          disabled={isWatering}
+          className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition active:scale-98 cursor-pointer disabled:opacity-60 ${
             justWatered
               ? 'bg-primary-100 border-primary-300 text-primary-800'
               : 'border-primary-200 bg-primary-50/50 text-primary-700 hover:bg-primary-100 hover:border-primary-300'
           }`}
         >
-          {justWatered ? (
+          {isWatering ? (
+            <>
+              <Loader2 size={14} className="animate-spin text-primary-600" />
+              <span>Đang lưu...</span>
+            </>
+          ) : justWatered ? (
             <>
               <Check size={14} />
               <span>Đã tưới nước</span>
@@ -148,6 +186,17 @@ export const SelectedPlantWidget: React.FC<SelectedPlantWidgetProps> = ({
           <span>Chẩn đoán nhanh</span>
         </button>
       </div>
+
+      {waterFeedback && (
+        <p
+          role="status"
+          className={`mt-2 text-[11px] font-medium ${
+            waterFeedback.ok ? 'text-primary-700' : 'text-amber-700'
+          }`}
+        >
+          {waterFeedback.message}
+        </p>
+      )}
     </div>
   );
 };

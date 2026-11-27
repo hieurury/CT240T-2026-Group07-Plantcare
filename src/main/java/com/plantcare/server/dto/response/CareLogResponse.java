@@ -22,4 +22,6 @@ public class CareLogResponse {
     private String logImageUrl;
 
     private LocalDate createdAt;
+
+    private Integer careScheduleId;
 }

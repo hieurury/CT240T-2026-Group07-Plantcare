@@ -1,7 +1,8 @@
 import React from 'react';
-import { AlertCircle, History, ShieldAlert } from 'lucide-react';
+import { AlertCircle, History, ShieldAlert, Sprout } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { AiDiagnosisAlert } from '../../../types/garden';
+import { normalizeImageUrl } from '../../../services/gardenService';
 
 interface AiDiagnosisAlertWidgetProps {
   alert: AiDiagnosisAlert;
@@ -9,6 +10,7 @@ interface AiDiagnosisAlertWidgetProps {
 
 export const AiDiagnosisAlertWidget: React.FC<AiDiagnosisAlertWidgetProps> = ({ alert }) => {
   const navigate = useNavigate();
+  const imageSrc = normalizeImageUrl(alert.thumbnailUrl);
 
   return (
     <div className="rounded-xl bg-surface p-5 shadow-sm border border-danger/10">
@@ -25,16 +27,22 @@ export const AiDiagnosisAlertWidget: React.FC<AiDiagnosisAlertWidgetProps> = ({ 
 
       {/* Plant summary card */}
       <div className="mt-3.5 flex items-center gap-3 rounded-lg bg-surface-muted/40 p-2.5">
-        <img
-          src={alert.thumbnailUrl}
-          alt={alert.plantName}
-          className="size-12 rounded-lg object-cover shrink-0"
-        />
+        {imageSrc ? (
+          <img
+            src={imageSrc}
+            alt={alert.plantName}
+            className="size-12 rounded-lg object-cover shrink-0"
+          />
+        ) : (
+          <span className="flex size-12 items-center justify-center rounded-lg bg-primary-50 text-primary-600 shrink-0">
+            <Sprout size={20} />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs sm:text-sm font-bold text-ink">{alert.plantName}</p>
           <p className="text-xs font-semibold text-danger flex items-center gap-1 mt-0.5">
             <AlertCircle size={12} />
-            <span>{alert.diseaseName}</span>
+            <span className="truncate">{alert.diseaseName}</span>
           </p>
         </div>
       </div>
@@ -55,8 +63,14 @@ export const AiDiagnosisAlertWidget: React.FC<AiDiagnosisAlertWidgetProps> = ({ 
       {/* CTA Button */}
       <button
         type="button"
-        onClick={() => navigate('/plant-guide')}
-        className="mt-4 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-600 active:scale-98"
+        onClick={() =>
+          navigate(
+            alert.plantId
+              ? `/my-garden?tab=health-assessment&plantId=${alert.plantId}`
+              : '/plant-guide'
+          )
+        }
+        className="mt-4 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-600 active:scale-98 cursor-pointer"
       >
         <span>{alert.treatmentProtocolLabel}</span>
       </button>
@@ -65,8 +79,14 @@ export const AiDiagnosisAlertWidget: React.FC<AiDiagnosisAlertWidgetProps> = ({ 
       <div className="mt-3 text-center">
         <button
           type="button"
-          onClick={() => navigate('/diagnose')}
-          className="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition"
+          onClick={() =>
+            navigate(
+              alert.plantId
+                ? `/my-garden?tab=ai-diagnosis&plantId=${alert.plantId}`
+                : '/my-garden?tab=ai-diagnosis'
+            )
+          }
+          className="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition cursor-pointer"
         >
           <History size={13} className="text-ink-faint" />
           <span>Lịch sử kiểm tra ({alert.historyCount} lần)</span>

@@ -26,6 +26,9 @@ export interface GardenPlantItem {
   aiHealthScore?: number;
   soilMoisture?: string;
   leafStatus?: string;
+  plantingDate?: string;
+  notes?: string;
+  wateringIntervalLabel?: string;
 }
 
 export interface CareTaskItem {
@@ -88,6 +91,8 @@ export interface GardenStats {
 
 export interface AiDiagnosisAlert {
   id: string;
+  plantId?: number;
+  diseaseCode?: string;
   plantName: string;
   location: string;
   diseaseName: string;
@@ -130,6 +135,10 @@ export type DiaryActivityType =
 
 export interface DiaryItem {
   id: string;
+  plantId?: number;
+  plantingDate?: string;
+  healthStatus?: "HEALTHY" | "MONITORING" | "DISEASED" | null;
+  wateringIntervalLabel?: string;
   type: DiaryActivityType;
   typeLabel: string;
   time: string;

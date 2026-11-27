@@ -22,12 +22,14 @@ public class CareLogMapper {
     }
 
     public CareLogResponse toResponse(CareLog entity) {
-        return new CareLogResponse(
-                entity.getId(),
-                entity.getPerformedAt(),
-                entity.getHealthNote(),
-                entity.getLogImageUrl(),
-                entity.getCreatedAt());
+        return CareLogResponse.builder()
+                .id(entity.getId())
+                .performedAt(entity.getPerformedAt())
+                .healthNote(entity.getHealthNote())
+                .logImageUrl(entity.getLogImageUrl())
+                .createdAt(entity.getCreatedAt())
+                .careScheduleId(entity.getCareSchedule() != null ? entity.getCareSchedule().getId() : null)
+                .build();
     }
 
     public void update(CareLog entity, CareLogRequest request, CareSchedule careSchedule) {

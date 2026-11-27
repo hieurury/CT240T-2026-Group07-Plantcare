@@ -1,20 +1,50 @@
 import { useNavigate } from 'react-router-dom';
-import { Camera } from 'lucide-react';
+import { AlertCircle, Camera } from 'lucide-react';
 import type { Plant } from '../../../services/myGraden';
 import { normalizeImageUrl } from '../../../services/gardenService';
 import { CalendarDays, CircleCheck, Droplet, MapPin, Sprout, X } from '../../ui/Icons';
 
+export type PlantDetailModalPlant = Plant & {
+  healthStatus?: 'HEALTHY' | 'MONITORING' | 'DISEASED' | null;
+  wateringIntervalLabel?: string;
+};
+
 interface PlantDetailModalProps {
-  plant: Plant | null;
+  plant: PlantDetailModalPlant | null;
   onClose: () => void;
   /** Bấm "Cập nhật nhật ký"; không truyền thì ẩn nút (tránh nút bấm không làm gì) */
   onUpdateDiary?: () => void;
 }
 
+const getStatusBadge = (status?: 'HEALTHY' | 'MONITORING' | 'DISEASED' | null) => {
+  switch (status) {
+    case 'DISEASED':
+      return {
+        label: 'Cần xử lý bệnh',
+        className: 'bg-rose-100 text-rose-800',
+        isAlert: true,
+      };
+    case 'MONITORING':
+      return {
+        label: 'Cần chú ý',
+        className: 'bg-amber-100 text-amber-800',
+        isAlert: true,
+      };
+    default:
+      return {
+        label: 'Khoẻ mạnh & Đang phát triển',
+        className: 'bg-primary-100 text-primary-800',
+        isAlert: false,
+      };
+  }
+};
+
 export default function PlantDetailModal({ plant, onClose, onUpdateDiary }: PlantDetailModalProps) {
   const navigate = useNavigate();
 
   if (!plant) return null;
+
+  const statusBadge = getStatusBadge(plant.healthStatus);
 
   return (
     <div
@@ -48,9 +78,11 @@ export default function PlantDetailModal({ plant, onClose, onUpdateDiary }: Plan
               <Sprout size={48} />
             </div>
           )}
-          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-sm bg-primary-100 px-2.5 py-1 text-xs font-medium text-primary-800 shadow-sm">
-            <CircleCheck size={14} />
-            <span>Khoẻ mạnh & Đang phát triển</span>
+          <span
+            className={`absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium shadow-sm ${statusBadge.className}`}
+          >
+            {statusBadge.isAlert ? <AlertCircle size={14} /> : <CircleCheck size={14} />}
+            <span>{statusBadge.label}</span>
           </span>
         </div>
 
@@ -82,7 +114,9 @@ export default function PlantDetailModal({ plant, onClose, onUpdateDiary }: Plan
                 <Droplet size={13} className="text-primary-600" />
                 <span>Tần suất tưới:</span>
               </span>
-              <p className="mt-1 font-semibold text-ink">Định kỳ 3 ngày/lần</p>
+              <p className="mt-1 font-semibold text-ink">
+                {plant.wateringIntervalLabel || 'Chưa thiết lập lịch'}
+              </p>
             </div>
           </div>
 

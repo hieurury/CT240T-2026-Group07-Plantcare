@@ -7,6 +7,7 @@ import {
   Droplets,
   FlaskConical,
   MapPin,
+  RotateCcw,
   Scissors,
   ShieldCheck,
   Sun,
@@ -135,14 +136,17 @@ export const TodayCareTasks: React.FC<TodayCareTasksProps> = ({ tasks, onToggleT
                 {task.completed ? (
                   <button
                     type="button"
+                    title="Bấm để hoàn tác"
                     onClick={(e) => {
                       e.stopPropagation();
                       onToggleTask(task.id);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-800 transition hover:bg-primary-200"
+                    className="group/undo inline-flex items-center gap-1.5 rounded-md bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-800 transition hover:bg-warning-bg hover:text-warning cursor-pointer"
                   >
-                    <Check size={13} strokeWidth={2.5} />
-                    <span>Đã hoàn thành</span>
+                    <Check size={13} strokeWidth={2.5} aria-hidden="true" className="group-hover/undo:hidden" />
+                    <span className="group-hover/undo:hidden">Đã hoàn thành</span>
+                    <RotateCcw size={13} aria-hidden="true" className="hidden group-hover/undo:inline" />
+                    <span className="hidden group-hover/undo:inline">Hoàn tác</span>
                   </button>
                 ) : (
                   <button

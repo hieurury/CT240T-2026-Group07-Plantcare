@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Sprout,
   X,
@@ -17,6 +17,7 @@ import {
   type PlantTypeDTO,
   type PlantDTO,
 } from '../../../services/gardenService';
+import { toLocalDateString } from '../schedule/scheduleDateUtils';
 
 interface AddPlantModalProps {
   isOpen: boolean;
@@ -41,9 +42,7 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
   const [plantName, setPlantName] = useState('');
   const [plantTypeId, setPlantTypeId] = useState<number | undefined>(undefined);
   const [location, setLocation] = useState('');
-  const [plantingDate, setPlantingDate] = useState(
-    () => new Date().toISOString().split('T')[0]
-  );
+  const [plantingDate, setPlantingDate] = useState(() => toLocalDateString());
   const [healthStatus, setHealthStatus] = useState<
     'HEALTHY' | 'MONITORING' | 'DISEASED'
   >('HEALTHY');
@@ -58,9 +57,32 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Tải danh mục loại cây khi mở modal
+  const resetForm = useCallback(() => {
+    setPlantName('');
+    setPlantTypeId(undefined);
+    setLocation('');
+    setPlantingDate(toLocalDateString());
+    setHealthStatus('HEALTHY');
+    setNotes('');
+    setSelectedFile(null);
+    setPreviewUrl((prev) => {
+      if (prev && prev.startsWith('blob:')) {
+        URL.revokeObjectURL(prev);
+      }
+      return null;
+    });
+    setErrorMessage(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, []);
+
+  // Tải danh mục loại cây khi mở modal; làm mới form khi đóng modal
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      resetForm();
+      return;
+    }
 
     let isMounted = true;
     setIsLoadingTypes(true);
@@ -79,7 +101,7 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [isOpen]);
+  }, [isOpen, resetForm]);
 
   // Clean up object URL khi unmount hoặc chọn ảnh mới
   useEffect(() => {

@@ -4,7 +4,7 @@ import GardenSummaryStats from './GardenSummaryStats';
 import TodayCareTasks from './TodayCareTasks';
 import GardenPlantGrid from './GardenPlantGrid';
 import AiDiagnosisAlertWidget from './AiDiagnosisAlertWidget';
-import SelectedPlantWidget from './SelectedPlantWidget';
+import SelectedPlantWidget, { type WaterNowResult } from './SelectedPlantWidget';
 import GardenEnvironmentWidget from './GardenEnvironmentWidget';
 import PlantAssistantTipWidget from './PlantAssistantTipWidget';
 
@@ -18,6 +18,8 @@ interface GardenOverviewViewProps {
   assistantTip?: PlantAssistantTip | null;
   onToggleTask: (taskId: string) => void;
   onSelectPlant: (plant: GardenPlantItem) => void;
+  onOpenTreatment?: (plant: GardenPlantItem) => void;
+  onWaterNow?: (plant: GardenPlantItem) => Promise<WaterNowResult>;
 }
 
 export const GardenOverviewView: React.FC<GardenOverviewViewProps> = ({
@@ -30,6 +32,8 @@ export const GardenOverviewView: React.FC<GardenOverviewViewProps> = ({
   assistantTip,
   onToggleTask,
   onSelectPlant,
+  onOpenTreatment,
+  onWaterNow,
 }) => {
   return (
     <div className="space-y-6">
@@ -44,6 +48,7 @@ export const GardenOverviewView: React.FC<GardenOverviewViewProps> = ({
           <GardenPlantGrid
             plants={plants}
             onSelectPlant={onSelectPlant}
+            onOpenTreatment={onOpenTreatment}
           />
         </div>
 
@@ -53,6 +58,7 @@ export const GardenOverviewView: React.FC<GardenOverviewViewProps> = ({
           <SelectedPlantWidget
             plant={selectedPlant || plants[0]}
             onOpenDetail={onSelectPlant}
+            onWaterNow={onWaterNow}
           />
           {environment && <GardenEnvironmentWidget environment={environment} />}
           {assistantTip && <PlantAssistantTipWidget tip={assistantTip} />}

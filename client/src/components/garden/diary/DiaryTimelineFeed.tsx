@@ -7,6 +7,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import type { DiaryDateGroup, DiaryItem } from '../../../types/garden';
+import { normalizeImageUrl } from '../../../services/gardenService';
 
 interface DiaryTimelineFeedProps {
   groups: DiaryDateGroup[];
@@ -93,7 +94,7 @@ export const DiaryTimelineFeed: React.FC<DiaryTimelineFeedProps> = ({
                       <div className="flex items-start gap-3.5 min-w-0 flex-1">
                         {/* Thumbnail */}
                         <img
-                          src={item.thumbnailUrl}
+                          src={normalizeImageUrl(item.thumbnailUrl)}
                           alt={item.plantName}
                           className="size-16 sm:size-18 rounded-lg object-cover shrink-0 shadow-2xs"
                         />

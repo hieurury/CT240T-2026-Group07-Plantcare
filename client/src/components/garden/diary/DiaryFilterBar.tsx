@@ -17,14 +17,26 @@ interface DiaryFilterBarProps {
   onSearchChange: (q: string) => void;
   selectedType: DiaryActivityType;
   onTypeChange: (type: DiaryActivityType) => void;
+  selectedMonth: string;
+  availableMonths: string[];
+  onMonthChange: (month: string) => void;
   counts?: Partial<Record<DiaryActivityType, number>>;
 }
+
+const formatMonthLabel = (yyyyMm: string): string => {
+  const [year, month] = yyyyMm.split('-');
+  if (!year || !month) return yyyyMm;
+  return `Tháng ${Number(month)}, ${year}`;
+};
 
 export const DiaryFilterBar: React.FC<DiaryFilterBarProps> = ({
   searchQuery,
   onSearchChange,
   selectedType,
   onTypeChange,
+  selectedMonth,
+  availableMonths,
+  onMonthChange,
   counts,
 }) => {
   const chips: {
@@ -102,14 +114,29 @@ export const DiaryFilterBar: React.FC<DiaryFilterBarProps> = ({
 
         {/* Time Selector */}
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs text-ink-muted">Thời gian:</span>
-          <button
-            type="button"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-surface-muted bg-surface-muted/60 px-3 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface-muted"
-          >
-            <span>Tháng 10, 2026</span>
-            <Calendar size={14} className="text-ink-muted" />
-          </button>
+          <label htmlFor="diary-month-select" className="text-xs text-ink-muted">
+            Thời gian:
+          </label>
+          <div className="relative flex items-center">
+            <select
+              id="diary-month-select"
+              aria-label="Lọc nhật ký theo tháng"
+              value={selectedMonth}
+              onChange={(e) => onMonthChange(e.target.value)}
+              className="h-10 appearance-none rounded-lg border border-surface-muted bg-surface-muted/60 pl-3 pr-8 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface-muted focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary-200 cursor-pointer"
+            >
+              <option value="all">Tất cả thời gian</option>
+              {availableMonths.map((m) => (
+                <option key={m} value={m}>
+                  {formatMonthLabel(m)}
+                </option>
+              ))}
+            </select>
+            <Calendar
+              size={14}
+              className="pointer-events-none absolute right-2.5 text-ink-muted"
+            />
+          </div>
         </div>
       </div>
 

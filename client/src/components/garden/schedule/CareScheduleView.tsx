@@ -33,7 +33,7 @@ import { plantHealthService } from '../../../services/plantHealthService';
 import UpdateCareScheduleModal from '../../users/plant-health/UpdateCareScheduleModal';
 import type { CareScheduleResponse } from '../../../types/care';
 import type { CareScheduleFormValues } from '../../../types/plantHealth';
-import { toCareScheduleRequest, toDateInputValue } from '../../../utils/plantHealth';
+import { toCareScheduleRequest } from '../../../utils/plantHealth';
 import type { ScheduleDay, ScheduleTask } from './scheduleTypes';
 import WeekDndBoard from './WeekDndBoard';
 import DroppableDayColumn from './DroppableDayColumn';
@@ -46,6 +46,7 @@ import {
   type DefaultScheduleTemplate,
   type DiseaseReferenceItem,
 } from './defaultSchedulePresets';
+import { deleteCareLogsForDate, isScheduleDueOnDate, toLocalDateString } from './scheduleDateUtils';
 
 const PlantThumb: React.FC<{ plant: PlantDTO; sizeClass?: string; iconSize?: number }> = ({
   plant,
@@ -160,14 +161,18 @@ export const CareScheduleView: React.FC = () => {
   const [aiHistory, setAiHistory] = useState<AIDiagnosisHistoryItemDTO[]>([]);
   // Tuần đang xem so với tuần này: 0 = tuần này, -1 = tuần trước, 1 = tuần sau
   const [weekOffset, setWeekOffset] = useState(0);
-  // Các tác vụ đã đánh dấu xong (id gồm cả ngày nên không lẫn giữa các tuần)
-  const [completedTaskIds, setCompletedTaskIds] = useState<Set<string>>(() => new Set());
+  // Ánh xạ `task-<scheduleId>-<yyyy-MM-dd>` -> danh sách ID nhật ký đã ghi (hỗ trợ đồng bộ & hoàn tác)
+  const [completedLogIdsByTask, setCompletedLogIdsByTask] = useState<Map<string, number[]>>(
+    () => new Map()
+  );
+  // Khóa các thẻ đang gửi API tạo/xóa log để tránh bấm đúp
+  const [pendingTaskIds, setPendingTaskIds] = useState<Set<string>>(() => new Set());
 
   // Modal tạo lịch mới (2 tab lớn: Lịch mặc định & Tự cấu hình)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [createMode, setCreateMode] = useState<CreateModalMode>('preset');
   const [newPlantId, setNewPlantId] = useState<number>(0);
-  const [newStartDate, setNewStartDate] = useState<string>(() => toDateInputValue(new Date()));
+  const [newStartDate, setNewStartDate] = useState<string>(() => toLocalDateString(new Date()));
   const [presetDrafts, setPresetDrafts] = useState<DraftScheduleItem[]>([]);
   const [customDrafts, setCustomDrafts] = useState<DraftScheduleItem[]>(() => [
     createManualDraft('water'),
@@ -205,38 +210,25 @@ export const CareScheduleView: React.FC = () => {
   const scheduleDays = useMemo<ScheduleDay[]>(() => {
     const plantMap = new Map<number, PlantDTO>(plants.map((p) => [p.id, p]));
     const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
-    const todayStr = toDateInputValue(new Date());
+    const todayStr = toLocalDateString(new Date());
     const days: ScheduleDay[] = [];
 
     for (let i = 0; i < 7; i++) {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      const fullDate = `${yyyy}-${mm}-${dd}`;
+      const fullDate = toLocalDateString(d);
+      const mm = fullDate.slice(5, 7);
+      const dd = fullDate.slice(8, 10);
       const dateStr = `${dd}/${mm}`;
 
-      // Lọc các lịch trùng ngày đến hạn hoặc theo chu kỳ
+      // Lọc các lịch trùng ngày đến hạn hoặc theo chu kỳ (parse theo giờ cục bộ)
       const dayTasks: ScheduleTask[] = [];
 
       schedules.forEach((sch) => {
-        if (!sch.isActive) return;
         const p = plantMap.get(sch.plantId);
         if (!p) return; // Chỉ lấy lịch chăm sóc cho các cây thuộc sở hữu của người dùng hiện tại
 
-        let matches = false;
-        if (sch.nextDueDate === fullDate) {
-          matches = true;
-        } else if (sch.nextDueDate) {
-          const dueDate = new Date(sch.nextDueDate);
-          const diffDays = Math.round((d.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
-          if (diffDays >= 0 && sch.intervalDay > 0 && diffDays % sch.intervalDay === 0) {
-            matches = true;
-          }
-        }
-
-        if (matches) {
+        if (isScheduleDueOnDate(sch, fullDate)) {
           const taskId = `task-${sch.id}-${fullDate}`;
           const { type, typeLabel } = inferCareTaskType(sch.dosageNotes);
           const cleanNote = stripActionPrefix(sch.dosageNotes);
@@ -249,7 +241,7 @@ export const CareScheduleView: React.FC = () => {
             time: sch.reminderTime ? sch.reminderTime.substring(0, 5) : '08:00',
             plantName: p.plantName,
             note: cleanNote || 'Tưới ẩm gốc và kiểm tra lá',
-            completed: completedTaskIds.has(taskId),
+            completed: (completedLogIdsByTask.get(taskId)?.length ?? 0) > 0,
           });
         }
       });
@@ -259,6 +251,7 @@ export const CareScheduleView: React.FC = () => {
         dateStr,
         fullDate,
         isPast: fullDate < todayStr,
+        isFuture: fullDate > todayStr,
         badgeCount: dayTasks.length > 0 ? `${dayTasks.length} việc` : undefined,
         isRestDay: dayTasks.length === 0,
         tasks: dayTasks,
@@ -266,7 +259,7 @@ export const CareScheduleView: React.FC = () => {
     }
 
     return days;
-  }, [monday, schedules, plants, completedTaskIds]);
+  }, [monday, schedules, plants, completedLogIdsByTask]);
 
   // Nhãn khoảng ngày của tuần đang xem, ví dụ "02/11 – 08/11/2026"
   const weekRangeLabel = useMemo(() => {
@@ -279,16 +272,29 @@ export const CareScheduleView: React.FC = () => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [allPlants, allSchedules] = await Promise.all([
-        gardenApiService.getUserPlants(),
+      const [allPlants, allSchedules, allLogs] = await Promise.all([
+        gardenApiService.getMyPlants(),
         gardenApiService.getCareSchedules(),
+        gardenApiService.getAllCareLogs().catch(() => []),
       ]);
 
       setPlants(allPlants);
       setSchedules(allSchedules);
-      if (allPlants.length > 0 && newPlantId === 0) {
-        setNewPlantId(allPlants[0].id);
-      }
+      setNewPlantId((prev) =>
+        prev && allPlants.some((p) => p.id === prev) ? prev : (allPlants[0]?.id ?? 0)
+      );
+
+      // Đồng bộ trạng thái "Đã xong" và danh sách ID nhật ký từ máy chủ
+      const doneMap = new Map<string, number[]>();
+      allLogs.forEach((log) => {
+        if (log.careScheduleId && log.performedAt && log.id) {
+          const key = `task-${log.careScheduleId}-${log.performedAt}`;
+          const existing = doneMap.get(key) ?? [];
+          existing.push(log.id);
+          doneMap.set(key, existing);
+        }
+      });
+      setCompletedLogIdsByTask(doneMap);
 
       // Nạp thêm dữ liệu gợi ý lịch mặc định (nếu lỗi mạng vẫn fallback dùng bộ preset tích hợp sẵn)
       const [typesRes, diseasesRes, historyRes] = await Promise.allSettled([
@@ -308,37 +314,99 @@ export const CareScheduleView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [newPlantId]);
+  }, []);
 
   useEffect(() => {
     loadData();
+
+    const handlePlantAdded = () => {
+      loadData();
+    };
+    window.addEventListener('garden:plant-added', handlePlantAdded);
+    return () => {
+      window.removeEventListener('garden:plant-added', handlePlantAdded);
+    };
   }, [loadData]);
 
-  // Đánh dấu hoàn thành task và ghi nhận Care Log lên backend
+  // Đánh dấu hoàn thành (ngày đã tới/quá khứ) hoặc hoàn tác (xóa log đã ghi nhầm)
   const toggleTask = async (dayIndex: number, taskId: string, scheduleId: number) => {
-    // Bỏ qua cú click do trình duyệt bắn ngay sau khi thả thẻ
-    if (justDragged.current) return;
+    // Bỏ qua cú click do trình duyệt bắn ngay sau khi thả thẻ hoặc khi đang xử lý request
+    if (justDragged.current || pendingTaskIds.has(taskId)) return;
     const day = scheduleDays[dayIndex];
     const task = day?.tasks.find((t) => t.id === taskId);
-    const newStatus = !task?.completed;
+    if (!day || !task) return;
 
-    setCompletedTaskIds((prev) => {
+    const todayStr = toLocalDateString(new Date());
+    if (!task.completed && (day.isFuture || day.fullDate > todayStr)) {
+      return;
+    }
+
+    setActionError(null);
+    setPendingTaskIds((prev) => {
       const next = new Set(prev);
-      if (newStatus) next.add(taskId);
-      else next.delete(taskId);
+      next.add(taskId);
       return next;
     });
 
-    if (newStatus) {
+    if (!task.completed) {
+      setCompletedLogIdsByTask((prev) => {
+        const next = new Map(prev);
+        next.set(taskId, [-1]);
+        return next;
+      });
+
       try {
-        await gardenApiService.createCareLog({
+        const created = await gardenApiService.createCareLog({
           careScheduleId: scheduleId,
           performedAt: day.fullDate,
           healthNote: `Hoàn tất chăm sóc theo lịch ngày ${day.dateStr}`,
         });
+        setCompletedLogIdsByTask((prev) => {
+          const next = new Map(prev);
+          next.set(taskId, created?.id ? [created.id] : []);
+          return next;
+        });
       } catch (err) {
         console.warn('Lỗi khi tạo nhật ký:', err);
+        setCompletedLogIdsByTask((prev) => {
+          const next = new Map(prev);
+          next.delete(taskId);
+          return next;
+        });
+        setActionError(`Không thể lưu nhật ký chăm sóc. ${getErrorMessage(err)}`);
+      } finally {
+        setPendingTaskIds((prev) => {
+          const next = new Set(prev);
+          next.delete(taskId);
+          return next;
+        });
       }
+      return;
+    }
+
+    const previousIds = completedLogIdsByTask.get(taskId) ?? [];
+    setCompletedLogIdsByTask((prev) => {
+      const next = new Map(prev);
+      next.delete(taskId);
+      return next;
+    });
+
+    try {
+      await deleteCareLogsForDate(scheduleId, day.fullDate, previousIds);
+    } catch (err) {
+      console.warn('Lỗi khi hoàn tác nhật ký:', err);
+      setCompletedLogIdsByTask((prev) => {
+        const next = new Map(prev);
+        next.set(taskId, previousIds);
+        return next;
+      });
+      setActionError(`Không thể hoàn tác trạng thái chăm sóc. ${getErrorMessage(err)}`);
+    } finally {
+      setPendingTaskIds((prev) => {
+        const next = new Set(prev);
+        next.delete(taskId);
+        return next;
+      });
     }
   };
 
@@ -399,7 +467,7 @@ export const CareScheduleView: React.FC = () => {
   const openCreateModal = () => {
     setCreateModalError(null);
     setCreateMode('preset');
-    setNewStartDate(toDateInputValue(new Date()));
+    setNewStartDate(toLocalDateString(new Date()));
     setPresetDrafts([]);
     setCustomDrafts([createManualDraft('water')]);
     setIsCreateModalOpen(true);
@@ -531,9 +599,11 @@ export const CareScheduleView: React.FC = () => {
     )
       return;
     setActionError(null);
+    setNotice(null);
     try {
       await gardenApiService.deleteCareSchedule(scheduleId);
       await loadData();
+      setNotice('Đã xóa lịch chăm sóc thành công.');
     } catch (err) {
       console.error('Lỗi khi xóa lịch chăm sóc:', err);
       setActionError(`Không thể xóa lịch chăm sóc. ${getErrorMessage(err)}`);
@@ -553,6 +623,29 @@ export const CareScheduleView: React.FC = () => {
     // Đóng modal trước khi tải lại: loadData() bật màn hình tải nên modal sẽ bị gỡ.
     setEditingScheduleId(null);
     await loadData();
+    setNotice('Đã cập nhật lịch chăm sóc thành công.');
+  };
+
+  // Bật lại lịch đang tạm dừng (isActive = false -> true)
+  const handleReactivateSchedule = async (schedule: CareScheduleDTO) => {
+    setActionError(null);
+    setNotice(null);
+    try {
+      await plantHealthService.updateCareSchedule(schedule.id, {
+        intervalDay: schedule.intervalDay,
+        reminderTime: schedule.reminderTime,
+        dosageNotes: schedule.dosageNotes ?? '',
+        nextDueDate: schedule.nextDueDate || toLocalDateString(new Date()),
+        isActive: true,
+        plantId: schedule.plantId,
+      });
+      await loadData();
+      const targetPlant = plants.find((p) => p.id === schedule.plantId);
+      setNotice(`Đã bật lại lịch chăm sóc cho ${targetPlant?.plantName ?? 'cây đã chọn'}.`);
+    } catch (err) {
+      console.error('Không thể bật lại lịch chăm sóc:', err);
+      setActionError(`Không thể bật lại lịch chăm sóc. ${getErrorMessage(err)}`);
+    }
   };
 
   // Lịch đang sửa, đổi từ CareScheduleDTO sang kiểu modal cần (dosageNotes bắt buộc là chuỗi)
@@ -743,6 +836,8 @@ export const CareScheduleView: React.FC = () => {
                       key={task.id}
                       task={task}
                       fullDate={day.fullDate}
+                      isFuture={day.isFuture}
+                      isPending={pendingTaskIds.has(task.id)}
                       onToggle={() => toggleTask(dayIdx, task.id, task.scheduleId)}
                       onEdit={() => setEditingScheduleId(task.scheduleId)}
                       onDelete={() => handleDeleteSchedule(task.scheduleId)}
@@ -753,10 +848,6 @@ export const CareScheduleView: React.FC = () => {
             </DroppableDayColumn>
           ))}
         </WeekDndBoard>
-        <p className="text-[11px] text-ink-faint">
-          Mẹo: kéo một việc sang ngày khác để dời cả lịch chăm sóc đó (chu kỳ giữ nguyên). Không thả
-          được vào ngày đã qua.
-        </p>
       </div>
 
       {/* 3. Khối tóm tắt tiến độ */}
@@ -805,11 +896,74 @@ export const CareScheduleView: React.FC = () => {
 
           <div>
             <p className="text-xs text-primary-950/90 leading-relaxed">
-              Các lịch chăm sóc được đồng bộ tự động với máy chủ cơ sở dữ liệu. Bấm vào từng tác vụ để xác nhận hoàn thành và lưu vào nhật ký chăm sóc.
+              Các lịch chăm sóc được đồng bộ tự động với máy chủ cơ sở dữ liệu. Bấm vào tác vụ đã đến ngày để đánh dấu hoàn thành, hoặc bấm lại để hoàn tác.
             </p>
           </div>
         </div>
       </div>
+
+      {/* Danh sách lịch chăm sóc đang tạm dừng (isActive = false) */}
+      {(() => {
+        const plantMap = new Map<number, PlantDTO>(plants.map((p) => [p.id, p]));
+        const inactiveSchedules = schedules.filter(
+          (s) => !s.isActive && plantMap.has(s.plantId)
+        );
+        if (inactiveSchedules.length === 0) return null;
+        return (
+          <section
+            aria-label="Lịch chăm sóc đang tạm dừng"
+            className="rounded-xl bg-surface p-5 shadow-sm border border-surface-muted/60 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs sm:text-sm font-bold text-ink">
+                Lịch chăm sóc đang tạm dừng ({inactiveSchedules.length})
+              </h4>
+              <span className="text-[11px] text-ink-muted">
+                Bạn có thể bật lại bất kỳ lúc nào
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {inactiveSchedules.map((sch) => {
+                const p = plantMap.get(sch.plantId)!;
+                const { typeLabel } = inferCareTaskType(sch.dosageNotes);
+                const cleanNote = stripActionPrefix(sch.dosageNotes);
+                return (
+                  <div
+                    key={sch.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-surface-muted bg-surface-muted/35 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-ink">
+                        {p.plantName} · {typeLabel}
+                      </p>
+                      <p className="truncate text-[11px] text-ink-muted">
+                        Mỗi {sch.intervalDay} ngày · {sch.reminderTime?.substring(0, 5) || '08:00'}
+                        {cleanNote ? ` · ${cleanNote}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleReactivateSchedule(sch)}
+                        className="rounded-md bg-primary-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-primary-700 transition cursor-pointer"
+                      >
+                        Bật lại
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSchedule(sch.id)}
+                        className="rounded-md bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-danger hover:bg-danger-bg transition cursor-pointer"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* 4. Modal Tạo Lịch Chăm Sóc Mới */}
       {isCreateModalOpen && (() => {

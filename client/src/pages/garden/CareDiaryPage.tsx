@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { CareDiaryView, PlantDetailModal } from '../../components/garden';
+import type { PlantDetailModalPlant } from '../../components/garden/common/PlantDetailModal';
 import type { DiaryItem } from '../../types/garden';
-import type { Plant } from '../../services/myGraden';
 
 export const CareDiaryPage: React.FC = () => {
-  const [modalPlant, setModalPlant] = useState<Plant | null>(null);
+  const [modalPlant, setModalPlant] = useState<PlantDetailModalPlant | null>(null);
 
   const handleViewDiaryItemDetail = (item: DiaryItem) => {
     setModalPlant({
-      id: Number(item.id.replace(/\D/g, '')) || 1,
+      id: item.plantId ?? 0,
       plantName: item.plantName,
       location: item.location,
-      plantingDate: '15/06/2024',
+      plantingDate: item.plantingDate,
+      healthStatus: item.healthStatus,
+      wateringIntervalLabel: item.wateringIntervalLabel,
       notes: `${item.typeLabel} lúc ${item.time}. ${item.description}`,
       imageUrl: item.thumbnailUrl,
     });
