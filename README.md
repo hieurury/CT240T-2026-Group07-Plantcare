@@ -24,8 +24,7 @@
 - **Kế hoạch & phác đồ điều trị:** Gợi ý các biện pháp khắc phục, hướng dẫn xử lý thuốc bảo vệ thực vật hoặc phương pháp sinh học phù hợp.
 - **Quản lý danh sách cây trồng:** Theo dõi nhật ký phát triển, hồ sơ bệnh án và tình trạng từng loại cây theo khu vực/vườn.
 - **Lập lịch chăm sóc tự động:** Đặt nhắc nhở định kỳ về tưới nước, bón phân, cắt tỉa và kiểm tra sức khỏe cây.
-- **Cảnh báo sớm:** Đưa ra cảnh báo nguy cơ bùng phát sâu bệnh theo thời vụ và điều kiện thời tiết.
-
+- **Thẩm định tình trạng sức khỏe của cây:** Cho phép tải ảnh nhiều góc độ (đảm bảo lá cây rõ nét) để kiểm tra tiến độ khỏe mạnh của cây.
 ---
 
 ## Công nghệ dùng
