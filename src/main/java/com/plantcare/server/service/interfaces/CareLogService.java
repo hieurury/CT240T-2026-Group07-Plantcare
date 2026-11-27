@@ -18,4 +18,6 @@ public interface CareLogService {
 
     CareLogResponse getById(Integer id);
 
+    void delete(Integer id);
+
 }

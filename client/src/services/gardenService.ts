@@ -313,6 +313,13 @@ export const gardenApiService = {
   },
 
   /**
+   * Xóa nhật ký chăm sóc (dùng khi hoàn tác thao tác đánh dấu hoàn thành nhầm)
+   */
+  deleteCareLog: async (id: number): Promise<void> => {
+    await apiClient.delete(`/care-logs/${id}`);
+  },
+
+  /**
    * Tạo cây mới và tự động liên kết vào vườn của người dùng
    */
   createPlant: async (data: CreatePlantInput): Promise<PlantDTO> => {

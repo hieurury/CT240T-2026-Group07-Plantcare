@@ -21,6 +21,8 @@ export interface ScheduleDay {
   fullDate: string; // YYYY-MM-DD
   /** Ngày đã qua: không thả được việc vào đây */
   isPast: boolean;
+  /** Ngày trong tương lai: chưa thể đánh dấu đã chăm sóc */
+  isFuture: boolean;
   isCompletedDay?: boolean;
   badgeCount?: string;
   isRestDay?: boolean;

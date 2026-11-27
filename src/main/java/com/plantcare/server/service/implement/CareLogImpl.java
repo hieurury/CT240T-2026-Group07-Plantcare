@@ -1,5 +1,6 @@
 package com.plantcare.server.service.implement;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -76,6 +77,15 @@ public class CareLogImpl implements CareLogService {
         }
     }
 
+    // Không cho phép ghi nhận nhật ký chăm sóc cho ngày trong tương lai
+    private void validatePerformedAtNotFuture(LocalDate performedAt) {
+        if (performedAt != null && performedAt.isAfter(LocalDate.now())) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_REQUEST,
+                    "Không thể ghi nhận chăm sóc cho ngày trong tương lai");
+        }
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<CareLogResponse> getAll() {
@@ -117,6 +127,7 @@ public class CareLogImpl implements CareLogService {
         CareSchedule careSchedule = careScheduleRepository.findById(request.getCareScheduleId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARE_SCHEDULE_NOT_FOUND));
         validateScheduleAccess(careSchedule);
+        validatePerformedAtNotFuture(request.getPerformedAt());
         CareLog entity = mapper.toEntity(request, careSchedule);
 
         return mapper.toResponse(repository.save(entity));
@@ -131,6 +142,7 @@ public class CareLogImpl implements CareLogService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARE_LOG_NOT_FOUND));
         validateScheduleAccess(entity.getCareSchedule());
         validateScheduleAccess(careSchedule);
+        validatePerformedAtNotFuture(request.getPerformedAt());
         mapper.update(entity, request, careSchedule);
         return mapper.toResponse(repository.save(entity));
     }
@@ -142,6 +154,15 @@ public class CareLogImpl implements CareLogService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARE_LOG_NOT_FOUND));
         validateScheduleAccess(entity.getCareSchedule());
         return mapper.toResponse(entity);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Integer id) {
+        CareLog entity = repository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CARE_LOG_NOT_FOUND));
+        validateScheduleAccess(entity.getCareSchedule());
+        repository.delete(entity);
     }
 
 }

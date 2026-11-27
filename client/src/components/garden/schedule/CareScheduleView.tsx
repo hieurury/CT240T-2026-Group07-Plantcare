@@ -46,7 +46,7 @@ import {
   type DefaultScheduleTemplate,
   type DiseaseReferenceItem,
 } from './defaultSchedulePresets';
-import { isScheduleDueOnDate, toLocalDateString } from './scheduleDateUtils';
+import { deleteCareLogsForDate, isScheduleDueOnDate, toLocalDateString } from './scheduleDateUtils';
 
 const PlantThumb: React.FC<{ plant: PlantDTO; sizeClass?: string; iconSize?: number }> = ({
   plant,
@@ -161,8 +161,12 @@ export const CareScheduleView: React.FC = () => {
   const [aiHistory, setAiHistory] = useState<AIDiagnosisHistoryItemDTO[]>([]);
   // Tuần đang xem so với tuần này: 0 = tuần này, -1 = tuần trước, 1 = tuần sau
   const [weekOffset, setWeekOffset] = useState(0);
-  // Các tác vụ đã đánh dấu xong (id gồm cả ngày nên không lẫn giữa các tuần)
-  const [completedTaskIds, setCompletedTaskIds] = useState<Set<string>>(() => new Set());
+  // Ánh xạ `task-<scheduleId>-<yyyy-MM-dd>` -> danh sách ID nhật ký đã ghi (hỗ trợ đồng bộ & hoàn tác)
+  const [completedLogIdsByTask, setCompletedLogIdsByTask] = useState<Map<string, number[]>>(
+    () => new Map()
+  );
+  // Khóa các thẻ đang gửi API tạo/xóa log để tránh bấm đúp
+  const [pendingTaskIds, setPendingTaskIds] = useState<Set<string>>(() => new Set());
 
   // Modal tạo lịch mới (2 tab lớn: Lịch mặc định & Tự cấu hình)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -237,7 +241,7 @@ export const CareScheduleView: React.FC = () => {
             time: sch.reminderTime ? sch.reminderTime.substring(0, 5) : '08:00',
             plantName: p.plantName,
             note: cleanNote || 'Tưới ẩm gốc và kiểm tra lá',
-            completed: completedTaskIds.has(taskId),
+            completed: (completedLogIdsByTask.get(taskId)?.length ?? 0) > 0,
           });
         }
       });
@@ -247,6 +251,7 @@ export const CareScheduleView: React.FC = () => {
         dateStr,
         fullDate,
         isPast: fullDate < todayStr,
+        isFuture: fullDate > todayStr,
         badgeCount: dayTasks.length > 0 ? `${dayTasks.length} việc` : undefined,
         isRestDay: dayTasks.length === 0,
         tasks: dayTasks,
@@ -254,7 +259,7 @@ export const CareScheduleView: React.FC = () => {
     }
 
     return days;
-  }, [monday, schedules, plants, completedTaskIds]);
+  }, [monday, schedules, plants, completedLogIdsByTask]);
 
   // Nhãn khoảng ngày của tuần đang xem, ví dụ "02/11 – 08/11/2026"
   const weekRangeLabel = useMemo(() => {
@@ -279,14 +284,17 @@ export const CareScheduleView: React.FC = () => {
         prev && allPlants.some((p) => p.id === prev) ? prev : (allPlants[0]?.id ?? 0)
       );
 
-      // Đồng bộ trạng thái "Đã xong" từ nhật ký chăm sóc đã lưu trên máy chủ
-      const doneSet = new Set<string>();
+      // Đồng bộ trạng thái "Đã xong" và danh sách ID nhật ký từ máy chủ
+      const doneMap = new Map<string, number[]>();
       allLogs.forEach((log) => {
-        if (log.careScheduleId && log.performedAt) {
-          doneSet.add(`task-${log.careScheduleId}-${log.performedAt}`);
+        if (log.careScheduleId && log.performedAt && log.id) {
+          const key = `task-${log.careScheduleId}-${log.performedAt}`;
+          const existing = doneMap.get(key) ?? [];
+          existing.push(log.id);
+          doneMap.set(key, existing);
         }
       });
-      setCompletedTaskIds(doneSet);
+      setCompletedLogIdsByTask(doneMap);
 
       // Nạp thêm dữ liệu gợi ý lịch mặc định (nếu lỗi mạng vẫn fallback dùng bộ preset tích hợp sẵn)
       const [typesRes, diseasesRes, historyRes] = await Promise.allSettled([
@@ -320,35 +328,85 @@ export const CareScheduleView: React.FC = () => {
     };
   }, [loadData]);
 
-  // Đánh dấu hoàn thành task và ghi nhận Care Log lên backend (chỉ đánh dấu 1 lần để tránh trùng log)
+  // Đánh dấu hoàn thành (ngày đã tới/quá khứ) hoặc hoàn tác (xóa log đã ghi nhầm)
   const toggleTask = async (dayIndex: number, taskId: string, scheduleId: number) => {
-    // Bỏ qua cú click do trình duyệt bắn ngay sau khi thả thẻ
-    if (justDragged.current) return;
+    // Bỏ qua cú click do trình duyệt bắn ngay sau khi thả thẻ hoặc khi đang xử lý request
+    if (justDragged.current || pendingTaskIds.has(taskId)) return;
     const day = scheduleDays[dayIndex];
     const task = day?.tasks.find((t) => t.id === taskId);
-    if (!day || !task || task.completed) return;
+    if (!day || !task) return;
+
+    const todayStr = toLocalDateString(new Date());
+    if (!task.completed && (day.isFuture || day.fullDate > todayStr)) {
+      return;
+    }
 
     setActionError(null);
-    setCompletedTaskIds((prev) => {
+    setPendingTaskIds((prev) => {
       const next = new Set(prev);
       next.add(taskId);
       return next;
     });
 
-    try {
-      await gardenApiService.createCareLog({
-        careScheduleId: scheduleId,
-        performedAt: day.fullDate,
-        healthNote: `Hoàn tất chăm sóc theo lịch ngày ${day.dateStr}`,
+    if (!task.completed) {
+      setCompletedLogIdsByTask((prev) => {
+        const next = new Map(prev);
+        next.set(taskId, [-1]);
+        return next;
       });
+
+      try {
+        const created = await gardenApiService.createCareLog({
+          careScheduleId: scheduleId,
+          performedAt: day.fullDate,
+          healthNote: `Hoàn tất chăm sóc theo lịch ngày ${day.dateStr}`,
+        });
+        setCompletedLogIdsByTask((prev) => {
+          const next = new Map(prev);
+          next.set(taskId, created?.id ? [created.id] : []);
+          return next;
+        });
+      } catch (err) {
+        console.warn('Lỗi khi tạo nhật ký:', err);
+        setCompletedLogIdsByTask((prev) => {
+          const next = new Map(prev);
+          next.delete(taskId);
+          return next;
+        });
+        setActionError(`Không thể lưu nhật ký chăm sóc. ${getErrorMessage(err)}`);
+      } finally {
+        setPendingTaskIds((prev) => {
+          const next = new Set(prev);
+          next.delete(taskId);
+          return next;
+        });
+      }
+      return;
+    }
+
+    const previousIds = completedLogIdsByTask.get(taskId) ?? [];
+    setCompletedLogIdsByTask((prev) => {
+      const next = new Map(prev);
+      next.delete(taskId);
+      return next;
+    });
+
+    try {
+      await deleteCareLogsForDate(scheduleId, day.fullDate, previousIds);
     } catch (err) {
-      console.warn('Lỗi khi tạo nhật ký:', err);
-      setCompletedTaskIds((prev) => {
+      console.warn('Lỗi khi hoàn tác nhật ký:', err);
+      setCompletedLogIdsByTask((prev) => {
+        const next = new Map(prev);
+        next.set(taskId, previousIds);
+        return next;
+      });
+      setActionError(`Không thể hoàn tác trạng thái chăm sóc. ${getErrorMessage(err)}`);
+    } finally {
+      setPendingTaskIds((prev) => {
         const next = new Set(prev);
         next.delete(taskId);
         return next;
       });
-      setActionError(`Không thể lưu nhật ký chăm sóc. ${getErrorMessage(err)}`);
     }
   };
 
@@ -778,6 +836,8 @@ export const CareScheduleView: React.FC = () => {
                       key={task.id}
                       task={task}
                       fullDate={day.fullDate}
+                      isFuture={day.isFuture}
+                      isPending={pendingTaskIds.has(task.id)}
                       onToggle={() => toggleTask(dayIdx, task.id, task.scheduleId)}
                       onEdit={() => setEditingScheduleId(task.scheduleId)}
                       onDelete={() => handleDeleteSchedule(task.scheduleId)}
@@ -788,10 +848,6 @@ export const CareScheduleView: React.FC = () => {
             </DroppableDayColumn>
           ))}
         </WeekDndBoard>
-        <p className="text-[11px] text-ink-faint">
-          Mẹo: kéo một việc sang ngày khác để dời cả lịch chăm sóc đó (chu kỳ giữ nguyên). Không thả
-          được vào ngày đã qua.
-        </p>
       </div>
 
       {/* 3. Khối tóm tắt tiến độ */}
@@ -840,7 +896,7 @@ export const CareScheduleView: React.FC = () => {
 
           <div>
             <p className="text-xs text-primary-950/90 leading-relaxed">
-              Các lịch chăm sóc được đồng bộ tự động với máy chủ cơ sở dữ liệu. Bấm vào từng tác vụ để xác nhận hoàn thành và lưu vào nhật ký chăm sóc.
+              Các lịch chăm sóc được đồng bộ tự động với máy chủ cơ sở dữ liệu. Bấm vào tác vụ đã đến ngày để đánh dấu hoàn thành, hoặc bấm lại để hoàn tác.
             </p>
           </div>
         </div>

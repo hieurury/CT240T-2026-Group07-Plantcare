@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ArrowRight, Sprout, X } from 'lucide-react';
+import { Search, Sprout, X } from 'lucide-react';
 import type { GardenPlantItem } from '../../../types/garden';
 import GardenPlantCard from './GardenPlantCard';
 
@@ -7,7 +7,6 @@ interface GardenPlantGridProps {
   plants: GardenPlantItem[];
   onSelectPlant?: (plant: GardenPlantItem) => void;
   onOpenTreatment?: (plant: GardenPlantItem) => void;
-  onViewAll?: () => void;
 }
 
 type CategoryFilter = 'all' | 'indoor' | 'succulent' | 'aquatic' | 'balcony';
@@ -16,7 +15,6 @@ export const GardenPlantGrid: React.FC<GardenPlantGridProps> = ({
   plants,
   onSelectPlant,
   onOpenTreatment,
-  onViewAll,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
@@ -65,21 +63,6 @@ export const GardenPlantGrid: React.FC<GardenPlantGridProps> = ({
             Danh sách theo dõi sức khỏe thực vật thời gian thực
           </p>
         </div>
-
-        {plants.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery('');
-              setSelectedCategory('all');
-              onViewAll?.();
-            }}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-800 transition cursor-pointer"
-          >
-            <span>Xem tất cả ({plants.length})</span>
-            <ArrowRight size={14} />
-          </button>
-        )}
       </div>
 
       {/* Search Input */}

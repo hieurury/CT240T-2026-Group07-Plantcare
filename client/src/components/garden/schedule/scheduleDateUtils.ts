@@ -1,3 +1,4 @@
+import { gardenApiService } from '../../../services/gardenService';
 import type { DiaryActivityType } from '../../../types/garden';
 import { inferCareTaskType } from './defaultSchedulePresets';
 
@@ -61,5 +62,23 @@ export const mapCareNotesToDiaryActivity = (
         return { type: 'health-check', typeLabel: 'Kiểm tra sức khỏe' };
       }
       return { type: 'fungus', typeLabel: inferred.typeLabel || 'Phòng & Trị bệnh' };
+  }
+};
+
+/** Xóa nhật ký hoàn thành của một lịch trong ngày cụ thể (có fallback tải lại ID nếu cache chưa có). */
+export const deleteCareLogsForDate = async (
+  scheduleId: number,
+  performedAt: string,
+  cachedLogIds: number[] = []
+): Promise<void> => {
+  let idsToDelete = cachedLogIds.filter((id) => Number.isFinite(id) && id > 0);
+  if (idsToDelete.length === 0) {
+    const scheduleLogs = await gardenApiService.getCareLogsBySchedule(scheduleId);
+    idsToDelete = scheduleLogs
+      .filter((log) => log.performedAt === performedAt && log.id > 0)
+      .map((log) => log.id);
+  }
+  if (idsToDelete.length > 0) {
+    await Promise.all(idsToDelete.map((id) => gardenApiService.deleteCareLog(id)));
   }
 };

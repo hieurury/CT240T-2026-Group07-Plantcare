@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   GardenOverviewView,
@@ -26,6 +26,7 @@ import {
   stripActionPrefix,
 } from '../../components/garden/schedule/defaultSchedulePresets';
 import {
+  deleteCareLogsForDate,
   isScheduleDueOnDate,
   toLocalDateString,
 } from '../../components/garden/schedule/scheduleDateUtils';
@@ -74,6 +75,8 @@ export const MyGardenOverviewPage: React.FC = () => {
   const [diagnosisHistory, setDiagnosisHistory] = useState<AIDiagnosisHistoryItemDTO[]>([]);
   const [tasks, setTasks] = useState<CareTaskItem[]>([]);
   const [selectedPlant, setSelectedPlant] = useState<GardenPlantItem | null>(null);
+  const todayLogIdsByScheduleRef = useRef<Map<number, number[]>>(new Map());
+  const pendingTaskIdsRef = useRef<Set<string>>(new Set());
 
   // Tải dữ liệu thực từ server
   const loadGardenData = useCallback(async (showFullLoader = true) => {
@@ -100,11 +103,15 @@ export const MyGardenOverviewPage: React.FC = () => {
 
       const todayStr = toLocalDateString(new Date());
       const plantMap = new Map<number, PlantDTO>(activePlants.map((p) => [p.id, p]));
-      const completedTodayIds = new Set<number>(
-        careLogsData
-          .filter((log) => log.performedAt === todayStr && log.careScheduleId)
-          .map((log) => log.careScheduleId as number)
-      );
+      const logIdsBySchedule = new Map<number, number[]>();
+      careLogsData.forEach((log) => {
+        if (log.performedAt === todayStr && log.careScheduleId && log.id) {
+          const existing = logIdsBySchedule.get(log.careScheduleId) ?? [];
+          existing.push(log.id);
+          logIdsBySchedule.set(log.careScheduleId, existing);
+        }
+      });
+      todayLogIdsByScheduleRef.current = logIdsBySchedule;
 
       // Chỉ lấy các lịch đang bật và đến hạn thực hiện trong ngày hôm nay
       const todaySchedules = schedulesData.filter(
@@ -122,7 +129,7 @@ export const MyGardenOverviewPage: React.FC = () => {
           plantName: p.plantName,
           time: s.reminderTime ? s.reminderTime.substring(0, 5) : '08:00',
           location: p.location || 'Trong nhà',
-          completed: completedTodayIds.has(s.id),
+          completed: (logIdsBySchedule.get(s.id)?.length ?? 0) > 0,
         };
       });
 
@@ -147,27 +154,43 @@ export const MyGardenOverviewPage: React.FC = () => {
     };
   }, [loadGardenData]);
 
-  // Đánh dấu hoàn thành task và ghi log vào server (không cho tick lặp tránh tạo trùng CareLog)
+  // Đánh dấu hoàn thành hoặc hoàn tác task hôm nay và đồng bộ CareLog với máy chủ
   const handleToggleTask = async (taskId: string) => {
     const task = tasks.find((t) => t.id === taskId);
-    if (!task || task.completed) return;
+    if (!task || pendingTaskIdsRef.current.has(taskId)) return;
 
+    const scheduleId = Number(taskId);
+    const todayStr = toLocalDateString(new Date());
+    const nextCompleted = !task.completed;
+    const previousLogIds = todayLogIdsByScheduleRef.current.get(scheduleId) ?? [];
+
+    pendingTaskIdsRef.current.add(taskId);
     setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, completed: true } : t))
+      prev.map((t) => (t.id === taskId ? { ...t, completed: nextCompleted } : t))
     );
 
     try {
-      const todayStr = toLocalDateString(new Date());
-      await gardenApiService.createCareLog({
-        careScheduleId: Number(taskId),
-        performedAt: todayStr,
-        healthNote: 'Đã hoàn thành chăm sóc cây đúng lịch chu kỳ',
-      });
+      if (nextCompleted) {
+        const created = await gardenApiService.createCareLog({
+          careScheduleId: scheduleId,
+          performedAt: todayStr,
+          healthNote: 'Đã hoàn thành chăm sóc cây đúng lịch chu kỳ',
+        });
+        if (created?.id) {
+          todayLogIdsByScheduleRef.current.set(scheduleId, [...previousLogIds, created.id]);
+        }
+      } else {
+        await deleteCareLogsForDate(scheduleId, todayStr, previousLogIds);
+        todayLogIdsByScheduleRef.current.delete(scheduleId);
+      }
     } catch (err) {
-      console.warn('Không thể lưu nhật ký chăm sóc lên server:', err);
+      console.warn('Không thể đồng bộ nhật ký chăm sóc với máy chủ:', err);
+      todayLogIdsByScheduleRef.current.set(scheduleId, previousLogIds);
       setTasks((prev) =>
-        prev.map((t) => (t.id === taskId ? { ...t, completed: false } : t))
+        prev.map((t) => (t.id === taskId ? { ...t, completed: !nextCompleted } : t))
       );
+    } finally {
+      pendingTaskIdsRef.current.delete(taskId);
     }
   };
 
@@ -188,11 +211,15 @@ export const MyGardenOverviewPage: React.FC = () => {
 
     const todayStr = toLocalDateString(new Date());
     try {
-      await gardenApiService.createCareLog({
+      const created = await gardenApiService.createCareLog({
         careScheduleId: targetSchedule.id,
         performedAt: todayStr,
         healthNote: 'Đã tưới nước nhanh từ hồ sơ cây trồng',
       });
+      if (created?.id) {
+        const existing = todayLogIdsByScheduleRef.current.get(targetSchedule.id) ?? [];
+        todayLogIdsByScheduleRef.current.set(targetSchedule.id, [...existing, created.id]);
+      }
       setTasks((prev) =>
         prev.map((t) => (t.id === String(targetSchedule.id) ? { ...t, completed: true } : t))
       );
