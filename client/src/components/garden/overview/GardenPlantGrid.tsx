@@ -6,6 +6,7 @@ import GardenPlantCard from './GardenPlantCard';
 interface GardenPlantGridProps {
   plants: GardenPlantItem[];
   onSelectPlant?: (plant: GardenPlantItem) => void;
+  onOpenTreatment?: (plant: GardenPlantItem) => void;
   onViewAll?: () => void;
 }
 
@@ -14,6 +15,7 @@ type CategoryFilter = 'all' | 'indoor' | 'succulent' | 'aquatic' | 'balcony';
 export const GardenPlantGrid: React.FC<GardenPlantGridProps> = ({
   plants,
   onSelectPlant,
+  onOpenTreatment,
   onViewAll,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -67,8 +69,12 @@ export const GardenPlantGrid: React.FC<GardenPlantGridProps> = ({
         {plants.length > 0 && (
           <button
             type="button"
-            onClick={onViewAll}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-800 transition"
+            onClick={() => {
+              setSearchQuery('');
+              setSelectedCategory('all');
+              onViewAll?.();
+            }}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-800 transition cursor-pointer"
           >
             <span>Xem tất cả ({plants.length})</span>
             <ArrowRight size={14} />
@@ -145,6 +151,7 @@ export const GardenPlantGrid: React.FC<GardenPlantGridProps> = ({
                 key={plant.id}
                 plant={plant}
                 onSelectPlant={onSelectPlant}
+                onOpenTreatment={onOpenTreatment}
               />
             ))}
           </div>

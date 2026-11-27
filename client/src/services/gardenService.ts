@@ -86,6 +86,7 @@ export interface CareLogDTO {
   healthNote?: string;
   logImageUrl?: string;
   createdAt?: string;
+  careScheduleId?: number;
 }
 
 export interface UserPlantDTO {
@@ -187,7 +188,7 @@ export const setCurrentUserId = (id: number): void => {
 
 export const gardenApiService = {
   /**
-   * Lấy danh sách cây thuộc sở hữu của người dùng hiện tại
+   * Lấy danh sách cây thuộc sở hữu của người dùng hiện tại (ưu tiên /user-plants/user/{id}/plants để tương thích luồng chẩn đoán)
    */
   getUserPlants: async (userId?: number, options?: { throwOnError?: boolean }): Promise<PlantDTO[]> => {
     try {
@@ -198,7 +199,7 @@ export const gardenApiService = {
           // Mảng rỗng vẫn là kết quả hợp lệ; không để endpoint dự phòng lỗi
           // biến một vườn trống thành lỗi tải dữ liệu.
           if (Array.isArray(response.data)) {
-            return response.data;
+            return response.data.filter((plant) => !plant.isDeleted);
           }
         } catch {
           // Thử endpoint dùng token khi endpoint theo userId thất bại.
@@ -207,11 +208,25 @@ export const gardenApiService = {
       // Mặc định gọi /user-plants/my-plants, server tự trích xuất người dùng từ token.
       const response = await apiClient.get<PlantDTO[]>('/user-plants/my-plants');
       if (!Array.isArray(response.data)) throw new Error('Dữ liệu danh sách cây không hợp lệ.');
-      return response.data;
+      return response.data.filter((plant) => !plant.isDeleted);
     } catch (error) {
       // Màn chẩn đoán cần phân biệt lỗi mạng với một vườn thực sự rỗng.
       if (options?.throwOnError) throw error;
       console.warn('Không thể lấy danh sách cây của người dùng:', error);
+      return [];
+    }
+  },
+
+  /**
+   * Lấy danh sách cây của người dùng hiện tại trực tiếp theo JWT token (/user-plants/my-plants, đồng nhất với Trang chủ)
+   */
+  getMyPlants: async (): Promise<PlantDTO[]> => {
+    try {
+      const response = await apiClient.get<PlantDTO[]>('/user-plants/my-plants');
+      if (!Array.isArray(response.data)) return [];
+      return response.data.filter((plant) => !plant.isDeleted);
+    } catch (error) {
+      console.warn('Không thể lấy danh sách cây từ /user-plants/my-plants:', error);
       return [];
     }
   },
@@ -264,6 +279,14 @@ export const gardenApiService = {
    */
   deleteCareSchedule: async (id: number): Promise<void> => {
     await apiClient.delete(`/care-schedule/${id}`);
+  },
+
+  /**
+   * Lấy toàn bộ nhật ký chăm sóc của người dùng hiện tại
+   */
+  getAllCareLogs: async (): Promise<CareLogDTO[]> => {
+    const response = await apiClient.get<CareLogDTO[]>('/care-logs');
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   /**

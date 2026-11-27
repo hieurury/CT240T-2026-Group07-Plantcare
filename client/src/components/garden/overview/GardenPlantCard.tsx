@@ -6,9 +6,14 @@ import { normalizeImageUrl } from '../../../services/gardenService';
 interface GardenPlantCardProps {
   plant: GardenPlantItem;
   onSelectPlant?: (plant: GardenPlantItem) => void;
+  onOpenTreatment?: (plant: GardenPlantItem) => void;
 }
 
-export const GardenPlantCard: React.FC<GardenPlantCardProps> = ({ plant, onSelectPlant }) => {
+export const GardenPlantCard: React.FC<GardenPlantCardProps> = ({
+  plant,
+  onSelectPlant,
+  onOpenTreatment,
+}) => {
   const getBadgeStyle = () => {
     switch (plant.healthStatus) {
       case 'healthy':
@@ -123,9 +128,13 @@ export const GardenPlantCard: React.FC<GardenPlantCardProps> = ({ plant, onSelec
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onSelectPlant?.(plant);
+                  if (onOpenTreatment) {
+                    onOpenTreatment(plant);
+                  } else {
+                    onSelectPlant?.(plant);
+                  }
                 }}
-                className="inline-flex items-center gap-0.5 font-bold text-danger hover:underline"
+                className="inline-flex items-center gap-0.5 font-bold text-danger hover:underline cursor-pointer"
               >
                 <span>Phác đồ</span>
                 <ChevronRight size={14} />

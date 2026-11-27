@@ -15,6 +15,8 @@ public interface CareLogRepository extends JpaRepository<CareLog, Integer> {
 
     List<CareLog> findAllByCareScheduleId(Integer id);
 
+    List<CareLog> findByCareSchedulePlantIdIn(List<Integer> plantIds);
+
     /** Xoa moi nhat ky cua mot lich (care_logs.care_schedule_id la khoa ngoai NOT NULL). */
     @Modifying
     @Query("delete from CareLog c where c.careSchedule.id = :careScheduleId")

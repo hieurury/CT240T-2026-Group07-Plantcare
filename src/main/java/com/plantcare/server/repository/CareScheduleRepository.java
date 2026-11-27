@@ -12,4 +12,6 @@ public interface CareScheduleRepository extends JpaRepository<CareSchedule, Inte
 
     List<CareSchedule> findByPlantId(Integer plantId);
 
+    List<CareSchedule> findByPlantIdIn(List<Integer> plantIds);
+
 }

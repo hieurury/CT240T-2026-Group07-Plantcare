@@ -13,10 +13,10 @@ export const Diary30DaysStatsWidget: React.FC<Diary30DaysStatsWidgetProps> = ({ 
     stats.pruneCount +
     stats.aiCheckCount;
 
-  const waterPercent = (stats.waterCount / total) * 100;
-  const fertilizerPercent = (stats.fertilizerCount / total) * 100;
-  const prunePercent = (stats.pruneCount / total) * 100;
-  const aiPercent = (stats.aiCheckCount / total) * 100;
+  const waterPercent = total > 0 ? (stats.waterCount / total) * 100 : 0;
+  const fertilizerPercent = total > 0 ? (stats.fertilizerCount / total) * 100 : 0;
+  const prunePercent = total > 0 ? (stats.pruneCount / total) * 100 : 0;
+  const aiPercent = total > 0 ? (stats.aiCheckCount / total) * 100 : 0;
 
   return (
     <div className="rounded-xl bg-surface p-5 sm:p-6 shadow-sm space-y-5">
@@ -96,10 +96,10 @@ export const Diary30DaysStatsWidget: React.FC<Diary30DaysStatsWidgetProps> = ({ 
           <p className="mt-1 text-xs font-medium text-ink-muted">Lần tạo tán thông thoáng</p>
         </div>
 
-        {/* Card 4: Quét chẩn đoán là AI */}
+        {/* Card 4: Quét chẩn đoán lá AI */}
         <div className="rounded-xl bg-[#fef2f2] p-4 text-center">
           <p className="text-2xl font-bold text-danger">{stats.aiCheckCount}</p>
-          <p className="mt-1 text-xs font-medium text-ink-muted">Quét chẩn đoán là AI</p>
+          <p className="mt-1 text-xs font-medium text-ink-muted">Quét chẩn đoán lá AI</p>
         </div>
       </div>
     </div>
