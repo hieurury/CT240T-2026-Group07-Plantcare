@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sprout,
   X,
@@ -11,18 +11,23 @@ import {
   Check,
   ImageIcon,
   Sparkles,
+  AlertCircle,
 } from 'lucide-react';
 import {
   gardenApiService,
+  normalizeImageUrl,
   type PlantTypeDTO,
   type PlantDTO,
 } from '../../../services/gardenService';
+import { getErrorMessage } from '../../../services/apiClient';
 import { toLocalDateString } from '../schedule/scheduleDateUtils';
 
 interface AddPlantModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onPlantAdded: (newPlant: PlantDTO) => void;
+  onPlantAdded?: (newPlant: PlantDTO) => void;
+  editingPlant?: PlantDTO | null;
+  onPlantUpdated?: (updatedPlant: PlantDTO) => void;
 }
 
 const QUICK_LOCATIONS = [
@@ -34,58 +39,43 @@ const QUICK_LOCATIONS = [
   'Cửa sổ',
 ];
 
-export const AddPlantModal: React.FC<AddPlantModalProps> = ({
-  isOpen,
+type AddPlantModalFormProps = Omit<AddPlantModalProps, 'isOpen'>;
+
+const AddPlantModalForm: React.FC<AddPlantModalFormProps> = ({
   onClose,
   onPlantAdded,
+  editingPlant,
+  onPlantUpdated,
 }) => {
-  const [plantName, setPlantName] = useState('');
-  const [plantTypeId, setPlantTypeId] = useState<number | undefined>(undefined);
-  const [location, setLocation] = useState('');
-  const [plantingDate, setPlantingDate] = useState(() => toLocalDateString());
+  const isEditing = Boolean(editingPlant);
+  const existingImageUrl = editingPlant?.imageUrl
+    ? normalizeImageUrl(editingPlant.imageUrl)
+    : null;
+
+  const [plantName, setPlantName] = useState(editingPlant?.plantName ?? '');
+  const [plantTypeId, setPlantTypeId] = useState<number | undefined>(
+    editingPlant?.plantTypeId ?? undefined
+  );
+  const [location, setLocation] = useState(editingPlant?.location ?? '');
+  const [plantingDate, setPlantingDate] = useState(() =>
+    editingPlant ? (editingPlant.plantingDate ?? '') : toLocalDateString()
+  );
   const [healthStatus, setHealthStatus] = useState<
     'HEALTHY' | 'MONITORING' | 'DISEASED'
-  >('HEALTHY');
-  const [notes, setNotes] = useState('');
+  >(editingPlant?.healthStatus ?? 'HEALTHY');
+  const [notes, setNotes] = useState(editingPlant?.notes ?? '');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(existingImageUrl);
 
   const [plantTypes, setPlantTypes] = useState<PlantTypeDTO[]>([]);
-  const [isLoadingTypes, setIsLoadingTypes] = useState(false);
+  const [isLoadingTypes, setIsLoadingTypes] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const resetForm = useCallback(() => {
-    setPlantName('');
-    setPlantTypeId(undefined);
-    setLocation('');
-    setPlantingDate(toLocalDateString());
-    setHealthStatus('HEALTHY');
-    setNotes('');
-    setSelectedFile(null);
-    setPreviewUrl((prev) => {
-      if (prev && prev.startsWith('blob:')) {
-        URL.revokeObjectURL(prev);
-      }
-      return null;
-    });
-    setErrorMessage(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  }, []);
-
-  // Tải danh mục loại cây khi mở modal; làm mới form khi đóng modal
   useEffect(() => {
-    if (!isOpen) {
-      resetForm();
-      return;
-    }
-
     let isMounted = true;
-    setIsLoadingTypes(true);
     gardenApiService
       .getPlantTypes()
       .then((types) => {
@@ -101,9 +91,21 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, resetForm]);
+  }, []);
 
-  // Clean up object URL khi unmount hoặc chọn ảnh mới
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isSubmitting, onClose]);
+
+  // Thu hồi object URL khi đổi ảnh hoặc đóng modal
   useEffect(() => {
     return () => {
       if (previewUrl && previewUrl.startsWith('blob:')) {
@@ -111,8 +113,6 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
       }
     };
   }, [previewUrl]);
-
-  if (!isOpen) return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -134,12 +134,9 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
     setPreviewUrl(url);
   };
 
-  const handleRemoveImage = () => {
-    if (previewUrl && previewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(previewUrl);
-    }
+  const handleRemoveSelectedImage = () => {
     setSelectedFile(null);
-    setPreviewUrl(null);
+    setPreviewUrl(existingImageUrl);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -151,29 +148,50 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
       setErrorMessage('Vui lòng nhập tên cây trồng');
       return;
     }
+    if (location.trim().length > 100) {
+      setErrorMessage('Vị trí đặt chậu không được vượt quá 100 ký tự');
+      return;
+    }
 
     try {
       setIsSubmitting(true);
       setErrorMessage(null);
 
-      const createdPlant = await gardenApiService.createPlant({
-        plantName: plantName.trim(),
-        location: location.trim() || undefined,
-        plantingDate: plantingDate || undefined,
-        notes: notes.trim() || undefined,
-        plantTypeId: plantTypeId,
-        healthStatus: healthStatus,
-        image: selectedFile,
-      });
+      if (isEditing && editingPlant) {
+        const updatedPlant = await gardenApiService.updatePlant(editingPlant.id, {
+          plantName: plantName.trim(),
+          location: location.trim(),
+          plantingDate: plantingDate || undefined,
+          notes: notes.trim(),
+          plantTypeId,
+          healthStatus,
+          image: selectedFile,
+        });
+        onPlantUpdated?.(updatedPlant);
+      } else {
+        const createdPlant = await gardenApiService.createPlant({
+          plantName: plantName.trim(),
+          location: location.trim() || undefined,
+          plantingDate: plantingDate || undefined,
+          notes: notes.trim() || undefined,
+          plantTypeId,
+          healthStatus,
+          image: selectedFile,
+        });
+        onPlantAdded?.(createdPlant);
+      }
 
-      onPlantAdded(createdPlant);
       onClose();
     } catch (err: unknown) {
-      console.error('Lỗi khi tạo cây mới:', err);
-      const apiErr = err as { response?: { data?: { message?: string } } };
+      console.error(isEditing ? 'Lỗi khi cập nhật cây:' : 'Lỗi khi tạo cây mới:', err);
+      const fallback = isEditing
+        ? 'Không thể cập nhật thông tin cây. Vui lòng kiểm tra lại thông tin và kết nối mạng.'
+        : 'Không thể thêm cây vào vườn. Vui lòng kiểm tra lại thông tin và kết nối mạng.';
+      const serverMessage = getErrorMessage(err);
       setErrorMessage(
-        apiErr.response?.data?.message ||
-          'Không thể thêm cây vào vườn. Vui lòng kiểm tra lại thông tin và kết nối mạng.'
+        serverMessage && serverMessage !== 'Đã có lỗi xảy ra. Vui lòng thử lại sau.'
+          ? serverMessage
+          : fallback
       );
     } finally {
       setIsSubmitting(false);
@@ -185,32 +203,41 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
-      onClick={onClose}
+      onClick={() => {
+        if (!isSubmitting) onClose();
+      }}
     >
       <div
-        className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-surface rounded-2xl shadow-xl overflow-hidden border border-surface-muted transition-all my-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="plant-modal-title"
+        className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-surface rounded-lg shadow-lg overflow-hidden transition-all my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-surface-muted bg-surface/80 backdrop-blur-xs sticky top-0 z-10">
+        <div className="flex items-center justify-between px-6 py-4 bg-surface shadow-xs sticky top-0 z-10">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary-100 text-primary-700 shadow-xs">
+            <span className="flex size-9 items-center justify-center rounded-md bg-primary-100 text-primary-700 shadow-xs">
               <Sprout size={18} />
             </span>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-ink">
-                Thêm cây mới vào vườn
+              <h3 id="plant-modal-title" className="text-base sm:text-lg font-semibold text-ink">
+                {isEditing ? 'Chỉnh sửa thông tin cây' : 'Thêm cây mới vào vườn'}
               </h3>
               <p className="text-xs text-ink-muted">
-                Tạo hồ sơ cây trồng để quản lý và theo dõi chu kỳ chăm sóc
+                {isEditing
+                  ? 'Cập nhật hồ sơ, vị trí, trạng thái sức khỏe hoặc ảnh cây trồng'
+                  : 'Tạo hồ sơ cây trồng để quản lý và theo dõi chu kỳ chăm sóc'}
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              if (!isSubmitting) onClose();
+            }}
             disabled={isSubmitting}
-            className="p-1.5 text-ink-faint hover:text-ink rounded-lg hover:bg-surface-muted transition cursor-pointer"
+            className="p-1.5 text-ink-faint hover:text-ink rounded-md hover:bg-surface-muted transition cursor-pointer disabled:opacity-50"
             aria-label="Đóng"
           >
             <X size={18} />
@@ -218,10 +245,14 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-5 flex-1">
+        <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-5 flex-1 custom-scrollbar">
           {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-              {errorMessage}
+            <div
+              role="alert"
+              className="flex items-start gap-2 p-3.5 rounded-md bg-danger-bg text-danger text-xs font-medium shadow-xs"
+            >
+              <AlertCircle size={15} className="shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
             </div>
           )}
 
@@ -295,10 +326,11 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
             </label>
             <input
               type="text"
+              maxLength={100}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Ví dụ: Ban công hướng Nam, Kệ sách phòng khách..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-muted text-ink placeholder:text-ink-faint text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 transition"
+              className="w-full px-3.5 py-2.5 rounded-md bg-surface-muted text-ink placeholder:text-ink-faint text-sm shadow-inset focus:bg-surface focus:outline-none focus:shadow-focus transition"
             />
             <div className="flex flex-wrap gap-1.5 pt-1">
               {QUICK_LOCATIONS.map((loc) => (
@@ -394,35 +426,41 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
             />
 
             {previewUrl ? (
-              <div className="relative rounded-xl overflow-hidden bg-surface-muted max-h-48 border border-surface-muted group">
+              <div className="relative rounded-md overflow-hidden bg-surface-muted max-h-48 shadow-xs group">
                 <img
                   src={previewUrl}
                   alt="Ảnh cây xem trước"
                   className="w-full h-44 object-cover"
                 />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-lg bg-surface text-ink text-xs font-medium shadow-sm hover:bg-surface-muted transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-md bg-surface text-ink text-xs font-medium shadow-sm hover:bg-surface-muted transition cursor-pointer"
                   >
                     Đổi ảnh
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleRemoveImage}
-                    className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium shadow-sm hover:bg-rose-700 transition cursor-pointer"
-                  >
-                    Xóa ảnh
-                  </button>
+                  {selectedFile !== null && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveSelectedImage}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium shadow-sm transition cursor-pointer ${
+                        existingImageUrl
+                          ? 'bg-surface text-ink hover:bg-surface-muted'
+                          : 'bg-danger text-white hover:opacity-90'
+                      }`}
+                    >
+                      {existingImageUrl ? 'Khôi phục ảnh cũ' : 'Xóa ảnh'}
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed border-surface-muted hover:border-primary-400 bg-surface-muted/50 hover:bg-primary-50/30 transition cursor-pointer"
+                className="flex flex-col items-center justify-center p-5 rounded-md bg-surface-muted shadow-inset hover:bg-primary-50 transition cursor-pointer"
               >
-                <div className="size-10 rounded-full bg-surface shadow-xs flex items-center justify-center text-primary-600 mb-2">
+                <div className="size-10 rounded-md bg-surface shadow-xs flex items-center justify-center text-primary-600 mb-2">
                   <Upload size={18} />
                 </div>
                 <p className="text-xs font-medium text-ink">
@@ -451,29 +489,31 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-3 border-t border-surface-muted flex items-center justify-end gap-2.5">
+          <div className="pt-3 flex items-center justify-end gap-2.5">
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-muted transition cursor-pointer"
+              onClick={() => {
+                if (!isSubmitting) onClose();
+              }}
+              className="px-4 py-2.5 rounded-md bg-surface text-xs font-semibold text-ink-muted shadow-xs hover:text-ink hover:bg-surface-muted transition cursor-pointer disabled:opacity-50"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 active:scale-98 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-primary-500 hover:bg-primary-600 active:bg-primary-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 size={15} className="animate-spin" />
-                  <span>Đang thêm cây...</span>
+                  <span>{isEditing ? 'Đang lưu thay đổi...' : 'Đang thêm cây...'}</span>
                 </>
               ) : (
                 <>
                   <Check size={15} />
-                  <span>Thêm vào vườn</span>
+                  <span>{isEditing ? 'Lưu thay đổi' : 'Thêm vào vườn'}</span>
                 </>
               )}
             </button>
@@ -481,6 +521,26 @@ export const AddPlantModal: React.FC<AddPlantModalProps> = ({
         </form>
       </div>
     </div>
+  );
+};
+
+export const AddPlantModal: React.FC<AddPlantModalProps> = ({
+  isOpen,
+  onClose,
+  onPlantAdded,
+  editingPlant,
+  onPlantUpdated,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <AddPlantModalForm
+      key={editingPlant ? `edit-${editingPlant.id}` : 'create'}
+      onClose={onClose}
+      onPlantAdded={onPlantAdded}
+      editingPlant={editingPlant}
+      onPlantUpdated={onPlantUpdated}
+    />
   );
 };
 

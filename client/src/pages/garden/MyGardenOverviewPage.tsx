@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AddPlantModal,
   GardenOverviewView,
   PlantDetailModal,
 } from '../../components/garden';
@@ -20,7 +21,7 @@ import {
   type PlantTypeDTO,
   type CareScheduleDTO,
 } from '../../services/gardenService';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2, Plus, X } from 'lucide-react';
 import {
   inferCareTaskType,
   stripActionPrefix,
@@ -75,6 +76,8 @@ export const MyGardenOverviewPage: React.FC = () => {
   const [diagnosisHistory, setDiagnosisHistory] = useState<AIDiagnosisHistoryItemDTO[]>([]);
   const [tasks, setTasks] = useState<CareTaskItem[]>([]);
   const [selectedPlant, setSelectedPlant] = useState<GardenPlantItem | null>(null);
+  const [editingPlant, setEditingPlant] = useState<PlantDTO | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const todayLogIdsByScheduleRef = useRef<Map<number, number[]>>(new Map());
   const pendingTaskIdsRef = useRef<Set<string>>(new Set());
 
@@ -144,13 +147,15 @@ export const MyGardenOverviewPage: React.FC = () => {
   useEffect(() => {
     loadGardenData();
 
-    const handlePlantAdded = () => {
+    const handlePlantChanged = () => {
       loadGardenData(false);
     };
 
-    window.addEventListener('garden:plant-added', handlePlantAdded);
+    window.addEventListener('garden:plant-added', handlePlantChanged);
+    window.addEventListener('garden:plant-updated', handlePlantChanged);
     return () => {
-      window.removeEventListener('garden:plant-added', handlePlantAdded);
+      window.removeEventListener('garden:plant-added', handlePlantChanged);
+      window.removeEventListener('garden:plant-updated', handlePlantChanged);
     };
   }, [loadGardenData]);
 
@@ -374,6 +379,29 @@ export const MyGardenOverviewPage: React.FC = () => {
     ? realPlants.find((p) => p.id === Number(selectedPlant.id))
     : undefined;
 
+  const handleOpenEditPlant = () => {
+    if (!selectedRawPlant) return;
+    setSelectedPlant(null);
+    setEditingPlant(selectedRawPlant);
+  };
+
+  const handlePlantUpdated = async (updated: PlantDTO) => {
+    setEditingPlant(null);
+    await loadGardenData(false);
+    setNotice(`Đã cập nhật thông tin "${updated.plantName}".`);
+    window.dispatchEvent(new CustomEvent('garden:plant-updated', { detail: updated }));
+  };
+
+  const handleDeletePlant = async () => {
+    if (!selectedRawPlant) return;
+    const target = selectedRawPlant;
+    await gardenApiService.deletePlant(target.id);
+    setSelectedPlant(null);
+    await loadGardenData(false);
+    setNotice(`Đã xóa "${target.plantName}" khỏi vườn cây.`);
+    window.dispatchEvent(new CustomEvent('garden:plant-updated'));
+  };
+
   const modalPlant: PlantDetailModalPlant | null = selectedPlant
     ? {
         id: Number(selectedPlant.id),
@@ -419,6 +447,23 @@ export const MyGardenOverviewPage: React.FC = () => {
         </button>
       </div>
 
+      {notice && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-md bg-primary-50 px-4 py-3 text-xs font-medium text-primary-800 shadow-xs"
+        >
+          <span>{notice}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label="Đóng thông báo"
+            className="shrink-0 rounded p-0.5 text-primary-700 hover:bg-primary-100 transition cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       <GardenOverviewView
         stats={calculatedStats}
         tasks={tasks}
@@ -444,6 +489,15 @@ export const MyGardenOverviewPage: React.FC = () => {
             navigate(`/my-garden?tab=health-assessment&plantId=${plantId}&action=add-note`);
           }
         }}
+        onEdit={selectedRawPlant ? handleOpenEditPlant : undefined}
+        onDelete={selectedRawPlant ? handleDeletePlant : undefined}
+      />
+
+      <AddPlantModal
+        isOpen={Boolean(editingPlant)}
+        editingPlant={editingPlant}
+        onClose={() => setEditingPlant(null)}
+        onPlantUpdated={handlePlantUpdated}
       />
     </div>
   );

@@ -319,12 +319,14 @@ export const CareScheduleView: React.FC = () => {
   useEffect(() => {
     loadData();
 
-    const handlePlantAdded = () => {
+    const handlePlantChanged = () => {
       loadData();
     };
-    window.addEventListener('garden:plant-added', handlePlantAdded);
+    window.addEventListener('garden:plant-added', handlePlantChanged);
+    window.addEventListener('garden:plant-updated', handlePlantChanged);
     return () => {
-      window.removeEventListener('garden:plant-added', handlePlantAdded);
+      window.removeEventListener('garden:plant-added', handlePlantChanged);
+      window.removeEventListener('garden:plant-updated', handlePlantChanged);
     };
   }, [loadData]);
 
