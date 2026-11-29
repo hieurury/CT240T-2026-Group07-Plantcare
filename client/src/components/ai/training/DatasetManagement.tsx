@@ -6,13 +6,11 @@ import {
   Input,
   Pagination,
   Segmented,
-  Select,
   Table,
-  Tooltip,
 } from 'antd';
 import type { TableColumnsType } from 'antd';
 import viVN from 'antd/locale/vi_VN';
-import { FilterOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { CheckCircle2 } from 'lucide-react';
 import type { AdminFeedbackRow } from '../../../services/aiFeedbackService';
 import { normalizeImageUrl } from '../../../services/gardenService';
@@ -26,8 +24,6 @@ export interface DatasetManagementProps {
   onVerified?: () => void;
   className?: string;
 }
-
-type FeedbackFilter = 'ALL' | 'WRONG' | 'UNRATED';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50].map((n) => ({ value: n, label: String(n) }));
 
@@ -52,18 +48,15 @@ export default function DatasetManagement({
   onVerified,
 }: DatasetManagementProps) {
   const [keyword, setKeyword] = useState('');
-  const [feedbackFilter, setFeedbackFilter] = useState<FeedbackFilter>('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState<AdminFeedbackRow | null>(null);
 
   const filtered = useMemo(() => {
     const q = keyword.trim().toLowerCase();
-    return items.filter((row) => {
-      if (feedbackFilter === 'WRONG' && row.userFeedback !== false) return false;
-      if (feedbackFilter === 'UNRATED' && row.userFeedback != null) return false;
-      if (!q) return true;
-      return [
+    if (!q) return items;
+    return items.filter((row) =>
+      [
         row.originalPredictedName,
         row.originalPredictedCode,
         row.userComment,
@@ -71,9 +64,9 @@ export default function DatasetManagement({
       ]
         .join(' ')
         .toLowerCase()
-        .includes(q);
-    });
-  }, [items, keyword, feedbackFilter]);
+        .includes(q),
+    );
+  }, [items, keyword]);
 
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -254,30 +247,6 @@ export default function DatasetManagement({
             }}
             className="min-w-0 flex-1 sm:max-w-sm"
           />
-          <Select<FeedbackFilter>
-            value={feedbackFilter}
-            onChange={(v) => {
-              setFeedbackFilter(v);
-              setPage(1);
-            }}
-            style={{ width: 170 }}
-            options={[
-              { value: 'ALL', label: 'Tất cả đánh giá' },
-              { value: 'WRONG', label: 'Báo cáo sai' },
-              { value: 'UNRATED', label: 'Chưa đánh giá' },
-            ]}
-          />
-          <Tooltip title="Xóa bộ lọc">
-            <Button
-              icon={<FilterOutlined />}
-              onClick={() => {
-                setKeyword('');
-                setFeedbackFilter('ALL');
-                setPage(1);
-              }}
-              disabled={!keyword && feedbackFilter === 'ALL'}
-            />
-          </Tooltip>
         </div>
 
         <Table<AdminFeedbackRow>
