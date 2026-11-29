@@ -69,6 +69,8 @@ export interface CreatePlantInput {
   image?: File | null;
 }
 
+export type UpdatePlantInput = CreatePlantInput;
+
 export interface CareScheduleDTO {
   id: number;
   plantId: number;
@@ -184,6 +186,44 @@ export const getCurrentUserId = (): number | null => {
 
 export const setCurrentUserId = (id: number): void => {
   localStorage.setItem('userId', String(id));
+};
+
+const buildPlantFormData = (
+  data: CreatePlantInput,
+  options: { includeUserId?: boolean; includeEmptyTextFields?: boolean } = {}
+): FormData => {
+  const formData = new FormData();
+  formData.append('plantName', data.plantName.trim());
+
+  const trimmedLocation = data.location?.trim() ?? '';
+  if (trimmedLocation || options.includeEmptyTextFields) {
+    formData.append('location', trimmedLocation);
+  }
+
+  if (data.plantingDate) {
+    formData.append('plantingDate', data.plantingDate);
+  }
+
+  const trimmedNotes = data.notes?.trim() ?? '';
+  if (trimmedNotes || options.includeEmptyTextFields) {
+    formData.append('notes', trimmedNotes);
+  }
+
+  if (data.plantTypeId !== undefined) {
+    formData.append('plantTypeId', String(data.plantTypeId));
+  }
+  if (data.healthStatus) {
+    formData.append('healthStatus', data.healthStatus);
+  }
+  if (options.includeUserId) {
+    const uid = getCurrentUserId();
+    if (uid) formData.append('userId', String(uid));
+  }
+  if (data.image) {
+    formData.append('image', data.image);
+  }
+
+  return formData;
 };
 
 export const gardenApiService = {
@@ -323,21 +363,25 @@ export const gardenApiService = {
    * Tạo cây mới và tự động liên kết vào vườn của người dùng
    */
   createPlant: async (data: CreatePlantInput): Promise<PlantDTO> => {
-    const formData = new FormData();
-    formData.append('plantName', data.plantName.trim());
-    if (data.location) formData.append('location', data.location.trim());
-    if (data.plantingDate) formData.append('plantingDate', data.plantingDate);
-    if (data.notes) formData.append('notes', data.notes.trim());
-    if (data.plantTypeId) formData.append('plantTypeId', String(data.plantTypeId));
-    if (data.healthStatus) formData.append('healthStatus', data.healthStatus);
-    const uid = getCurrentUserId();
-    if (uid) formData.append('userId', String(uid));
-    if (data.image) {
-      formData.append('image', data.image);
-    }
-
+    const formData = buildPlantFormData(data, { includeUserId: true });
     const response = await apiClient.post<PlantDTO>('/plants', formData);
     return response.data;
+  },
+
+  /**
+   * Cập nhật thông tin cây trồng (giữ nguyên ảnh cũ nếu không gửi image mới)
+   */
+  updatePlant: async (plantId: number, data: UpdatePlantInput): Promise<PlantDTO> => {
+    const formData = buildPlantFormData(data, { includeEmptyTextFields: true });
+    const response = await apiClient.put<PlantDTO>(`/plants/${plantId}`, formData);
+    return response.data;
+  },
+
+  /**
+   * Xóa mềm cây khỏi vườn người dùng
+   */
+  deletePlant: async (plantId: number): Promise<void> => {
+    await apiClient.delete(`/plants/${plantId}`);
   },
 
   /**
