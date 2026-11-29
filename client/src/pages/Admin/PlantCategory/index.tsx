@@ -4,7 +4,6 @@ import { ConfigProvider, Segmented } from "antd";
 import viVN from "antd/locale/vi_VN";
 import {
   Droplets,
-  FilePlus,
   Layers,
   Leaf,
   Sprout,
@@ -137,9 +136,9 @@ export default function AdminPlantCategoryPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        message.success("Đã xóa loại cây");
         setIsOpenPlantCateDetailModal(false);
         await loadCategories();
+        message.success("Đã xóa loại cây");
       } else {
         message.error(
           (await res.text().catch(() => "")) || "Xóa loại cây thất bại",
@@ -163,9 +162,9 @@ export default function AdminPlantCategoryPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
       if (res.ok) {
-        message.success("Đã xóa cây");
         setIsOpenDetailModal(false);
         await loadPlants();
+        message.success("Đã xóa cây");
       } else {
         message.error((await res.text().catch(() => "")) || "Xóa cây thất bại");
       }
@@ -258,13 +257,6 @@ export default function AdminPlantCategoryPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-emerald-600 shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-200"
-          >
-            <FilePlus className="h-3.5 w-3.5" />
-            <span>Nhập từ Excel</span>
-          </button>
           <button
             type="button"
             className="flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors duration-200 hover:scale-101 hover:cursor-pointer hover:bg-emerald-700"
