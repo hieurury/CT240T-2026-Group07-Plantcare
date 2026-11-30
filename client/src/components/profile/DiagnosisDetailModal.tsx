@@ -75,6 +75,11 @@ export const DiagnosisDetailModal: React.FC<DiagnosisDetailModalProps> = ({
     !item.plantId ||
     item.plantName === 'Chưa gắn với cây' ||
     item.plantName === 'Chẩn đoán tự do';
+  const linkedPlant = !isUnlinked
+    ? plants.find((plant) => Number(plant.id) === Number(item.plantId))
+    : undefined;
+  const diagnosisImage = normalizeImageUrl(item.image);
+  const displayImage = normalizeImageUrl(linkedPlant?.imageUrl) || diagnosisImage;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
@@ -107,12 +112,20 @@ export const DiagnosisDetailModal: React.FC<DiagnosisDetailModalProps> = ({
           {/* Main Card with Image and Plant info */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl bg-[#edfbf1] border border-emerald-100/90 shadow-2xs">
             <img
-              src={normalizeImageUrl(item.image)}
+              key={`${item.id}-${displayImage}`}
+              src={displayImage || undefined}
               alt={item.plantName}
               className="size-20 rounded-xl object-cover border border-emerald-200/80 shadow-xs shrink-0"
               onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=200&q=80';
+                const image = e.currentTarget;
+                if (image.dataset.fallback === 'placeholder') return;
+                if (diagnosisImage && displayImage !== diagnosisImage && !image.dataset.fallback) {
+                  image.dataset.fallback = 'diagnosis';
+                  image.src = diagnosisImage;
+                } else {
+                  image.dataset.fallback = 'placeholder';
+                  image.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="80"%3E%3Crect width="80" height="80" fill="%23f1f5f9"/%3E%3Ctext x="40" y="45" text-anchor="middle" font-size="24" fill="%2394a3b8"%3E?%3C/text%3E%3C/svg%3E';
+                }
               }}
             />
             <div className="flex-1 min-w-0 w-full">

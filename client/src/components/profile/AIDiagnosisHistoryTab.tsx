@@ -66,7 +66,7 @@ const toItem = (item: HistoryResponse): DiagnosisItem => {
     plantId: item.plantId,
     plantName: item.plantName || 'Chưa gắn với cây',
     scientificName: '',
-    image: normalizeImageUrl(item.thumbnailUrl || item.originalImageUrl),
+    image: normalizeImageUrl(item.originalImageUrl || item.thumbnailUrl),
     date: item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '—',
     createdAt: item.createdAt,
     issue: item.commonName || 'Chưa có kết quả',
@@ -296,44 +296,42 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
   }, [plants, diagnoses]);
 
   // Filter diagnoses based on search, plant source/type, and time
-  const filteredData = useMemo(() => {
-    return diagnoses.filter((item) => {
-      const matchSearch =
-        item.plantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.scientificName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.issue.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredData = diagnoses.filter((item) => {
+    const matchSearch =
+      item.plantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.scientificName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.issue.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const isUnlinked =
-        !item.plantId ||
-        item.plantName === 'Chưa gắn với cây' ||
-        item.plantName === 'Chẩn đoán tự do';
+    const isUnlinked =
+      !item.plantId ||
+      item.plantName === 'Chưa gắn với cây' ||
+      item.plantName === 'Chẩn đoán tự do';
 
-      let matchPlant = true;
-      if (plantFilter === 'UNLINKED') {
-        matchPlant = isUnlinked;
-      } else if (plantFilter === 'GARDEN_ALL') {
-        matchPlant = !isUnlinked;
-      } else if (plantFilter.startsWith('plant_')) {
-        const targetPlantId = Number(plantFilter.replace('plant_', ''));
-        const targetPlantName = uniquePlantOptions.find((o) => o.key === plantFilter)?.name;
-        matchPlant =
-          (item.plantId && Number(item.plantId) === targetPlantId) ||
-          (Boolean(targetPlantName) &&
-            item.plantName.trim().toLowerCase() === targetPlantName!.trim().toLowerCase());
-      }
+    let matchPlant = true;
+    if (plantFilter === 'UNLINKED') {
+      matchPlant = isUnlinked;
+    } else if (plantFilter === 'GARDEN_ALL') {
+      matchPlant = !isUnlinked;
+    } else if (plantFilter.startsWith('plant_')) {
+      const targetPlantId = Number(plantFilter.replace('plant_', ''));
+      const targetPlantName = uniquePlantOptions.find((o) => o.key === plantFilter)?.name;
+      matchPlant =
+        (item.plantId && Number(item.plantId) === targetPlantId) ||
+        (Boolean(targetPlantName) &&
+          item.plantName.trim().toLowerCase() === targetPlantName!.trim().toLowerCase());
+    }
 
-      const now = new Date();
-      const cutoff = new Date(now);
-      const months = timeFilter === '3_MONTHS' ? 3 : timeFilter === '1_YEAR' ? 12 : 6;
-      cutoff.setMonth(cutoff.getMonth() - months);
-      const timestamp = item.createdAt ? new Date(item.createdAt).getTime() : NaN;
-      const matchTime =
-        timeFilter === 'ALL' ||
-        (timestamp >= cutoff.getTime() && timestamp <= now.getTime());
+    const now = new Date();
+    const cutoff = new Date(now);
+    const months = timeFilter === '3_MONTHS' ? 3 : timeFilter === '1_YEAR' ? 12 : 6;
+    cutoff.setMonth(cutoff.getMonth() - months);
+    const timestamp = item.createdAt ? new Date(item.createdAt).getTime() : NaN;
+    const matchTime =
+      timeFilter === 'ALL' ||
+      (timestamp >= cutoff.getTime() && timestamp <= now.getTime());
 
-      return matchSearch && matchPlant && matchTime;
-    });
-  }, [diagnoses, searchQuery, plantFilter, timeFilter, uniquePlantOptions]);
+    return matchSearch && matchPlant && matchTime;
+  });
 
   // Paginated items
   const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
@@ -342,8 +340,8 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
     return filteredData.slice(startIndex, startIndex + pageSize);
   }, [filteredData, currentPage, pageSize]);
 
-  // Metrics
-  const confidenceValues = filteredData.flatMap((item) =>
+  // Thống kê toàn bộ lịch sử, độc lập với bộ lọc của bảng.
+  const confidenceValues = diagnoses.flatMap((item) =>
     item.confidence == null ? [] : [item.confidence]
   );
   const averageConfidence = confidenceValues.length
@@ -470,7 +468,7 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
             <div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-xl font-bold text-slate-900 tracking-tight">
-                  {filteredData.length}
+                  {diagnoses.length}
                 </span>
                 <span className="text-xs font-semibold text-slate-700">lượt chẩn đoán</span>
               </div>
@@ -611,6 +609,11 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
                     !item.plantId ||
                     item.plantName === 'Chưa gắn với cây' ||
                     item.plantName === 'Chẩn đoán tự do';
+                  const linkedPlant = !isUnlinked
+                    ? plants.find((plant) => Number(plant.id) === Number(item.plantId))
+                    : undefined;
+                  const diagnosisImage = normalizeImageUrl(item.image);
+                  const displayImage = normalizeImageUrl(linkedPlant?.imageUrl) || diagnosisImage;
 
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/80 transition-colors group">
@@ -618,12 +621,20 @@ export const AIDiagnosisHistoryTab: React.FC = () => {
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <img
-                            src={normalizeImageUrl(item.image)}
+                            key={`${item.id}-${displayImage}`}
+                            src={displayImage || undefined}
                             alt={item.plantName}
                             className="size-11 rounded-xl object-cover border border-emerald-100 shadow-2xs shrink-0"
                             onError={(e) => {
-                              (e.target as HTMLImageElement).src =
-                                'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=150&q=80';
+                              const image = e.currentTarget;
+                              if (image.dataset.fallback === 'placeholder') return;
+                              if (diagnosisImage && displayImage !== diagnosisImage && !image.dataset.fallback) {
+                                image.dataset.fallback = 'diagnosis';
+                                image.src = diagnosisImage;
+                              } else {
+                                image.dataset.fallback = 'placeholder';
+                                image.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="80"%3E%3Crect width="80" height="80" fill="%23f1f5f9"/%3E%3Ctext x="40" y="45" text-anchor="middle" font-size="24" fill="%2394a3b8"%3E?%3C/text%3E%3C/svg%3E';
+                              }
                             }}
                           />
                           <div className="min-w-0">
